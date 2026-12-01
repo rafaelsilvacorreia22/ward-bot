@@ -780,7 +780,19 @@ const ESTILO = `
   .comunidades-titulo { display: flex; align-items: center; gap: 18px; margin: 0 0 22px; font-family: "Big Shoulders Display", sans-serif; font-weight: 700; font-size: .85rem; letter-spacing: .32em; text-transform: uppercase; color: var(--texto); white-space: nowrap; }
   .comunidades-titulo::before, .comunidades-titulo::after { content: ""; flex: 1; height: 1px; background: var(--linha); }
   .faixa-rolante { overflow: hidden; -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); }
-  .trilho { display: flex; gap: 56px; width: max-content; padding: 6px 0; animation: rolar-comunidades 40s linear infinite; }
+  .trilho { display: flex; gap: 56px; width: max-content; padding: 6px 0; animation: rolar-comunidades 90s linear infinite; }
+  .trilho-copia { display: contents; }
+  .comunidades-fixas { display: flex; flex-wrap: wrap; justify-content: center; gap: 48px; padding: 6px 0; }
+  /* Entrada mais calma que a das outras seções: cada logo aparece devagar,
+     uma depois da outra. */
+  .com-revelar .comunidades-fixas.escalonar > * { transition-duration: 1.2s, 1.2s; }
+  .com-revelar .comunidades-fixas.escalonar.visivel > :nth-child(1) { transition-delay: .2s; }
+  .com-revelar .comunidades-fixas.escalonar.visivel > :nth-child(2) { transition-delay: .5s; }
+  .com-revelar .comunidades-fixas.escalonar.visivel > :nth-child(3) { transition-delay: .8s; }
+  .com-revelar .comunidades-fixas.escalonar.visivel > :nth-child(4) { transition-delay: 1.1s; }
+  .com-revelar .comunidades-fixas.escalonar.visivel > :nth-child(5) { transition-delay: 1.4s; }
+  .com-revelar .comunidades-fixas.escalonar.visivel > :nth-child(6) { transition-delay: 1.7s; }
+  .com-revelar .comunidades-fixas.escalonar.visivel > :nth-child(7) { transition-delay: 2s; }
   .faixa-rolante:hover .trilho { animation-play-state: paused; }
   .comunidade { display: inline-flex; flex: none; transition: transform .2s; }
   .comunidade:hover { transform: scale(1.08); }
@@ -1482,11 +1494,12 @@ export function secaoNumeros(vitrine) {
   // Só as principais (a lista guardada antes desta regra podia ter mais).
   const comunidades = (vitrine?.comunidades ?? [])
     .filter((c) => c?.nome && (c.membros ?? 0) >= 100)
-    .slice(0, 6);
-  // A faixa precisa de itens suficientes para não ficar com buraco: repete a
-  // lista até encher, e duplica para o loop da animação emendar.
-  let rodada = [...comunidades];
-  while (rodada.length && rodada.length < 8) rodada = rodada.concat(comunidades);
+    .slice(0, 10);
+  // Poucos servidores: ficam parados, centralizados, entrando um de cada
+  // vez. A partir de 8, viram uma faixa rolando devagar — sem repetir a
+  // lista para "encher" (a cópia que existe é só para o loop emendar e fica
+  // fora da tela).
+  const rolar = comunidades.length >= 8;
   const iniciais = (nome) =>
     escapar(
       String(nome)
@@ -1514,14 +1527,19 @@ export function secaoNumeros(vitrine) {
           ${numero("comandos", n(vitrine?.comandos), "Comandos usados", "/build, /counter e /patch no Discord")}
         </div>
         ${
-          rodada.length
-            ? `<div class="comunidades revelar">
-                <p class="comunidades-titulo"><span>Comunidades que usam o Ward</span></p>
-                <div class="faixa-rolante" aria-label="${escapar(comunidades.map((c) => c.nome).join(", "))}">
-                  <div class="trilho">${rodada.map(item).join("")}${rodada.map(item).join("")}</div>
-                </div>
-              </div>`
-            : ""
+          !comunidades.length
+            ? ""
+            : rolar
+              ? `<div class="comunidades revelar">
+                  <p class="comunidades-titulo"><span>Comunidades que usam o Ward</span></p>
+                  <div class="faixa-rolante" aria-label="${escapar(comunidades.map((c) => c.nome).join(", "))}">
+                    <div class="trilho">${comunidades.map(item).join("")}<span class="trilho-copia" aria-hidden="true">${comunidades.map(item).join("")}</span></div>
+                  </div>
+                </div>`
+              : `<div class="comunidades revelar">
+                  <p class="comunidades-titulo"><span>Comunidades que usam o Ward</span></p>
+                  <div class="comunidades-fixas escalonar">${comunidades.map(item).join("")}</div>
+                </div>`
         }
       </div>
     </section>`;

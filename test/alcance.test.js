@@ -59,3 +59,14 @@ test("comunidade sem ícone mostra as iniciais do nome", async () => {
   const pequeno = secaoNumeros({ alcance: { servidores: 2, membros: 2000 }, comunidades: [{ id: "2", nome: "Servidor Pequeno", membros: 40 }] });
   assert.doesNotMatch(pequeno, /Servidor Pequeno/, "servidor pequeno fica de fora");
 });
+
+test("poucas comunidades ficam paradas e sem repetir; muitas rolam", async () => {
+  const { secaoNumeros } = await import("../src/paginas.js");
+  const servidores = (n) => Array.from({ length: n }, (_, i) => ({ id: String(i), nome: `Servidor ${i}`, icone: "x", membros: 500 }));
+  const poucos = secaoNumeros({ alcance: { servidores: 4, membros: 2000 }, comunidades: servidores(4) });
+  assert.match(poucos, /comunidades-fixas/);
+  assert.doesNotMatch(poucos, /faixa-rolante/);
+  assert.equal((poucos.match(/alt="Servidor 0"/g) ?? []).length, 1, "cada servidor aparece uma vez");
+  const muitos = secaoNumeros({ alcance: { servidores: 9, membros: 2000 }, comunidades: servidores(9) });
+  assert.match(muitos, /faixa-rolante/);
+});
