@@ -3064,11 +3064,7 @@ export function paginaQuemSomos() {
     <a class="voltar" href="/">← início</a>
     <div class="sobre-topo">
       <h1>Quem somos</h1>
-      <div class="ornamento"><i></i></div>
-      <p>O Ward nasceu de uma vontade simples: saber o que mudou no patch, as notícias e as promoções do
-      League of Legends <strong>sem sair da call do Discord</strong>. A ideia virou projeto, e hoje o Ward
-      leva essas informações direto para os canais das comunidades, assim que elas saem.</p>
-    </div>
+      <div class="ornamento"><i></i></div>    </div>
 
     <div class="sobre-pilares">
       ${pilar("Feito no Brasil", "Um projeto brasileiro e independente, em português, pensado para as comunidades daqui. Cada melhoria vem do que os servidores que usam o Ward pedem.")}
