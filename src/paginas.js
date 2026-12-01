@@ -3071,7 +3071,6 @@ export function paginaQuemSomos() {
     </div>
 
     <div class="sobre-pilares">
-      ${pilar("O que o Ward faz", "Posta sozinho as notas de patch, notícias, skins novas, promoções da semana e vídeos do LoL. E responde comandos como <code>/build</code> e <code>/counter</code> na hora, dentro do servidor.")}
       ${pilar("Feito no Brasil", "Um projeto brasileiro e independente, em português, pensado para as comunidades daqui. Cada melhoria vem do que os servidores que usam o Ward pedem.")}
       ${pilar("Sem vínculo com a Riot", "O Ward não tem ligação com a Riot Games. As informações vêm das fontes públicas do jogo e são organizadas para chegar mais rápido e mais fácil de ler.")}
       ${pilar("Gratuito e aberto", "Adicionar o Ward não custa nada, e o código é aberto no <a href=\"https://github.com/rafaelsilvacorreia22/ward-bot\" target=\"_blank\" rel=\"noopener\">GitHub</a>, para quem quiser ver como ele funciona por dentro.")}
