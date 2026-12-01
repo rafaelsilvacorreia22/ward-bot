@@ -769,6 +769,8 @@ const ESTILO = `
   .dica { position: fixed; z-index: 50; pointer-events: none; max-width: 280px; padding: 6px 10px; font-size: .82rem; background: var(--fundo); color: var(--texto); border: 1px solid var(--linha); box-shadow: 0 6px 18px rgba(0,0,0,.35); }
   .toast-salvo { position: fixed; left: 50%; bottom: 24px; translate: -50% 0; z-index: 60; padding: 10px 18px; background: var(--superficie); border: 1px solid var(--verde); color: var(--texto); font-weight: 600; box-shadow: 0 6px 18px rgba(0,0,0,.4); clip-path: var(--degrau-p); }
   .toast-salvo.erro { border-color: var(--alerta); color: var(--alerta); }
+  .alcance { margin: -12px 0 26px; font-size: 1rem; color: var(--texto-fraco); }
+  .alcance strong { color: var(--latao-claro); font-family: "Big Shoulders Display", sans-serif; font-size: 1.35rem; letter-spacing: .02em; }
   .opcional { font-style: normal; font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; color: var(--texto-fraco); border: 1px solid var(--linha); padding: 1px 6px; margin-left: 6px; }
   .dica-cargo { margin: 14px 0 4px; }
   .link-vivo { display: inline-block; margin-top: 10px; font-size: .9rem; color: var(--latao); }
@@ -1429,6 +1431,16 @@ function rodape() {
   `;
 }
 
+// "36 mil", "1,2 mil", "850": arredonda para baixo (nunca promete a mais).
+export function numeroDeJogadores(n) {
+  n = Number(n) || 0;
+  if (n < 1000) return String(n);
+  if (n < 10000) return `${(Math.floor(n / 100) / 10).toString().replace(".", ",")} mil`;
+  if (n < 1000000) return `${Math.floor(n / 1000)} mil`;
+  const milhoes = Math.floor(n / 100000) / 10;
+  return `${milhoes.toString().replace(".", ",")} ${milhoes >= 2 ? "milhões" : "milhão"}`;
+}
+
 export function landing(clientId, vitrine) {
   const patch = vitrine?.patch || VERSAO_ARTE;
   const noticias = Array.isArray(vitrine?.noticias) ? vitrine.noticias : [];
@@ -1500,6 +1512,11 @@ export function landing(clientId, vitrine) {
           <li><span class="ponto"></span>Skins novas e em promoção</li>
           <li><span class="ponto"></span><code>/build</code> do meta</li>
         </ul>
+        ${
+          vitrine?.alcance?.membros >= 100
+            ? `<p class="alcance">Avisos chegando a <strong>${numeroDeJogadores(vitrine.alcance.membros)} jogadores</strong> em ${vitrine.alcance.servidores} servidores</p>`
+            : ""
+        }
         <div class="acoes">
           <a class="botao destaque" href="${convite(clientId)}">Adicionar ao Discord</a>
           <a class="botao vazado" href="#funcoes">Ver o que ele faz</a>
@@ -2119,6 +2136,40 @@ function numeroDestaque(rotulo, valor, { variacao = null, periodo = "vs. 7 dias 
     </div>`;
 }
 
+// Instalações dos últimos 30 dias: de onde vieram (etiqueta do link, canal
+// do site ou "fora do site" — botão da lista de bots, perfil do bot no
+// Discord) e quais servidores entraram e saíram.
+function cartaoInstalacoes(dados, servidores, info) {
+  const lista = dados?.lista ?? [];
+  const saidas = dados?.saidas ?? [];
+  const nomes = new Map(servidores.map((g) => [g.id, g.name]));
+  const porOrigem = new Map();
+  for (const l of lista) porOrigem.set(l.origem, (porOrigem.get(l.origem) ?? 0) + 1);
+  const barras = barrasHorizontais(
+    [...porOrigem.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .map(([o, v]) => ({ rotulo: escapar(o), rotuloTexto: o, valor: v })),
+    "Nenhuma instalação registrada ainda — a contagem começou em 01/12/2026."
+  );
+  const quando = (iso) => dataCurtaPainel(String(iso).slice(0, 10));
+  const nomeDe = (id) => escapar(nomes.get(id) ?? "servidor de onde o bot já saiu");
+  const linhas = lista
+    .slice(0, 10)
+    .map(
+      (l) => `<tr><td>${quando(l.criado)}</td><td><a href="#s${escapar(l.guild_id)}">${nomeDe(l.guild_id)}</a></td><td>${escapar(l.origem)}</td></tr>`
+    )
+    .join("");
+  return `
+      <div class="cartao">
+        <h2>Instalações</h2>
+        <p class="fraco">Últimos 30 dias: <strong>${fmt(lista.length)}</strong> entrada${lista.length === 1 ? "" : "s"}
+        e <strong>${fmt(saidas.length)}</strong> saída${saidas.length === 1 ? "" : "s"}. Para saber de onde veio quem adiciona pelas listas de bots,
+        use nelas o link <code>wardbot.com.br/convidar?ref=nome-da-lista</code>.</p>
+        ${barras}
+        ${linhas ? `<table class="tabela-estat colunas" style="margin-top:14px"><tr><th>Dia</th><th>Servidor</th><th>Origem</th></tr>${linhas}</table>` : ""}
+      </div>`;
+}
+
 // Sinais de servidor que vale olhar de perto (bot, conta falsa, teste).
 function sinaisDoServidor(g, info) {
   const sinais = [];
@@ -2283,7 +2334,7 @@ export function paginaUso(servidores, configs, uso, estadoGlobal = {}) {
         <p class="fraco">Por onde cada pessoa chegou pela primeira vez (30 dias). Use links com <code>?ref=</code> para saber de onde vem quem clica no app do Discord.</p>
         ${barrasHorizontais(canais, "Ninguém contado ainda.")}
       </div>
-      <div class="cartao">
+<div class="cartao">
         <h2>Caminho até adicionar</h2>
         <p class="fraco">Das pessoas que entraram no site nos últimos 30 dias.</p>
         ${barrasHorizontais(
@@ -2445,6 +2496,7 @@ export function paginaUso(servidores, configs, uso, estadoGlobal = {}) {
     }
     ${kpis}
     ${saude}
+    ${cartaoInstalacoes(estadoGlobal.instalacoes, servidores, info)}
     ${est ? graficos : `<div class="cartao"><p class="fraco">Não consegui carregar as estatísticas agora.</p></div>`}
     <h2 class="titulo-servidores" id="servidores">Servidores <span class="fraco">(${servidores.length})</span></h2>
     <p class="fraco">Os com sinais de bot ou teste aparecem primeiro. "Ver perfil do dono" abre o perfil dele no Discord
@@ -2824,6 +2876,41 @@ export function paginaPromocoes(dados) {
     </div>
     <p class="aviso">Dados de preço: OP.GG. Arte das skins: Riot Games. O Ward não é endossado pela Riot Games.</p>
   `;
+}
+
+// Depois de adicionar o bot, o Discord traz a pessoa de volta para cá.
+// O próximo passo que importa é escolher os canais — sem isso o Ward não
+// posta nada sozinho.
+export function paginaConviteObrigado(guildId) {
+  return `
+    <div class="centro">
+      <h1>O Ward chegou no seu servidor!</h1>
+      <div class="ornamento"><i></i></div>
+      <p>Falta um passo: escolher em qual canal cada aviso deve chegar (patch, notícias, skins e vídeos).
+      Leva menos de um minuto.</p>
+      <p><a class="botao destaque" href="/dashboard/${escapar(guildId)}">Configurar os avisos agora</a></p>
+      <div class="cartao" style="text-align:left">
+        <h2>Já dá para usar no Discord</h2>
+        <ul>
+          <li><code>/build Jinx</code> — a build que mais ganha no patch, com itens, runas e habilidades</li>
+          <li><code>/build-aram Jinx</code> — o mesmo para o ARAM</li>
+          <li><code>/counter Fizz</code> — contra quem o campeão vai bem e contra quem sofre</li>
+          <li><code>/patch</code> — o resumo do patch atual</li>
+        </ul>
+        <p class="fraco">Os comandos aparecem para todo mundo do servidor em até alguns minutos.</p>
+      </div>
+    </div>`;
+}
+
+export function paginaConviteCancelado() {
+  return `
+    <div class="centro">
+      <h1>O Ward não foi adicionado</h1>
+      <div class="ornamento"><i></i></div>
+      <p>A autorização foi cancelada ou nenhum servidor foi escolhido. Para adicionar, você precisa ter
+      permissão de <strong>Gerenciar servidor</strong> no servidor escolhido.</p>
+      <p><a class="botao destaque" href="/convidar">Tentar de novo</a> <a class="botao vazado" href="/">Voltar ao início</a></p>
+    </div>`;
 }
 
 // Lista pública de campeões, cada um levando à sua build. O filtro é só no

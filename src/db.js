@@ -382,6 +382,12 @@ export async function registrarBuildPedida(env, campeao, modo) {
     .run();
 }
 
+// Último retrato do alcance (servidores e membros somados), para o número
+// "ao vivo" da página inicial e das listas de bots.
+export async function ultimaMetrica(env) {
+  return env.DB.prepare("SELECT dia, servidores, membros FROM metricas_diarias ORDER BY dia DESC LIMIT 1").first();
+}
+
 export async function salvarMetricaDiaria(env, servidores, membros) {
   await env.DB.prepare(
     `INSERT INTO metricas_diarias (dia, servidores, membros) VALUES (?, ?, ?)
@@ -470,4 +476,92 @@ export async function salvarEstado(env, chave, valor) {
   )
     .bind(chave, valor)
     .run();
+}
+
+// ---------- instalações (ver migracoes/0017) ----------
+
+export async function criarConvite(env, state, origem) {
+  await env.DB.batch([
+    env.DB.prepare("INSERT INTO convites (state, origem) VALUES (?, ?)").bind(state, origem),
+    env.DB.prepare("DELETE FROM convites WHERE criado < datetime('now', '-2 days')"),
+  ]);
+}
+
+export async function origemDoConvite(env, state) {
+  const linha = await env.DB.prepare("SELECT origem FROM convites WHERE state = ?").bind(state).first();
+  return linha?.origem ?? null;
+}
+
+// Por onde a pessoa chegou ao site na primeira vez (contador de acessos).
+export async function origemDaPessoa(env, hash) {
+  const linha = await env.DB.prepare("SELECT origem FROM pessoas WHERE hash = ?").bind(hash).first();
+  return linha?.origem ?? null;
+}
+
+export async function registrarInstalacao(env, guildId, origem, via) {
+  await env.DB.batch([
+    env.DB.prepare("INSERT INTO instalacoes (guild_id, origem, via) VALUES (?, ?, ?)").bind(guildId, origem, via),
+    env.DB.prepare(
+      `INSERT INTO servidores_vistos (guild_id) VALUES (?)
+       ON CONFLICT(guild_id) DO UPDATE SET saiu = NULL`
+    ).bind(guildId),
+  ]);
+}
+
+// Compara a lista atual de servidores do bot com a anterior: quem é novo
+// (ou voltou) e quem saiu. Na primeira vez só anota todo mundo, sem contar
+// ninguém como instalação nova.
+export async function sincronizarServidoresVistos(env, idsAtuais) {
+  const { results } = await env.DB.prepare("SELECT guild_id, saiu FROM servidores_vistos").all();
+  const atuais = new Set(idsAtuais);
+  const conhecidos = new Map(results.map((r) => [r.guild_id, r.saiu]));
+  const primeiraVez = conhecidos.size === 0;
+  const novos = idsAtuais.filter((id) => !conhecidos.has(id) || conhecidos.get(id) !== null);
+  const sairam = results.filter((r) => r.saiu === null && !atuais.has(r.guild_id)).map((r) => r.guild_id);
+
+  const consultas = [
+    ...novos.map((id) =>
+      env.DB.prepare(
+        `INSERT INTO servidores_vistos (guild_id) VALUES (?) ON CONFLICT(guild_id) DO UPDATE SET saiu = NULL`
+      ).bind(id)
+    ),
+    ...sairam.map((id) => env.DB.prepare("UPDATE servidores_vistos SET saiu = datetime('now') WHERE guild_id = ?").bind(id)),
+  ];
+  for (let i = 0; i < consultas.length; i += 40) await env.DB.batch(consultas.slice(i, i + 40));
+  if (primeiraVez) return { novos: [], sairam: [], primeiraVez };
+
+  // Novo que já passou pelo site nos últimos 2 dias já tem a instalação
+  // anotada (com a origem certa); os outros entram como "fora do site".
+  let jaAnotados = new Set();
+  if (novos.length) {
+    const { results: ja } = await env.DB.prepare(
+      `SELECT DISTINCT guild_id FROM instalacoes WHERE criado >= datetime('now', '-2 days')
+       AND guild_id IN (${novos.map(() => "?").join(",")})`
+    )
+      .bind(...novos)
+      .all();
+    jaAnotados = new Set(ja.map((r) => r.guild_id));
+  }
+  const semOrigem = novos.filter((id) => !jaAnotados.has(id));
+  if (semOrigem.length) {
+    await env.DB.batch(
+      semOrigem.map((id) =>
+        env.DB.prepare("INSERT INTO instalacoes (guild_id, origem, via) VALUES (?, 'fora do site', 'detectado')").bind(id)
+      )
+    );
+  }
+  return { novos, sairam };
+}
+
+// Para o painel admin: instalações e saídas dos últimos 30 dias.
+export async function instalacoesRecentes(env) {
+  const [lista, saidas] = await env.DB.batch([
+    env.DB.prepare(
+      "SELECT guild_id, origem, via, criado FROM instalacoes WHERE criado >= datetime('now', '-30 days') ORDER BY criado DESC LIMIT 50"
+    ),
+    env.DB.prepare(
+      "SELECT guild_id, saiu FROM servidores_vistos WHERE saiu IS NOT NULL AND saiu >= datetime('now', '-30 days') ORDER BY saiu DESC"
+    ),
+  ]);
+  return { lista: lista.results, saidas: saidas.results };
 }

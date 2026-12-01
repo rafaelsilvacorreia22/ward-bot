@@ -38,6 +38,8 @@ import {
   paginaUso,
   paginaListaBuilds,
   paginaPromocoes,
+  paginaConviteObrigado,
+  paginaConviteCancelado,
   paginaBuild,
 } from "./paginas.js";
 import {
@@ -69,6 +71,13 @@ import {
   pegarInfoServidores,
   limparComandosPorDia,
   salvarMetricaDiaria,
+  ultimaMetrica,
+  criarConvite,
+  origemDoConvite,
+  origemDaPessoa,
+  registrarInstalacao,
+  sincronizarServidoresVistos,
+  instalacoesRecentes,
   limparVisitantesAntigos,
   estatisticasDoSite,
 } from "./db.js";
@@ -811,13 +820,14 @@ async function montarVitrine(env) {
   };
 
   try {
-    const [patch, noticias, build, promocoes, skins, video] = await Promise.all([
+    const [patch, noticias, build, promocoes, skins, video, alcance] = await Promise.all([
       pegarEstado(env, "last_patch_version"),
       pegarEstado(env, "vitrine_noticias"),
       pegarEstado(env, "vitrine_build"),
       pegarEstado(env, "vitrine_promocoes"),
       pegarEstado(env, "vitrine_skins"),
       pegarEstado(env, "vitrine_youtube"),
+      ultimaMetrica(env).catch(() => null),
     ]);
     const comoLista = (texto) => {
       const valor = ler(texto, []);
@@ -830,6 +840,7 @@ async function montarVitrine(env) {
       promocoes: comoLista(promocoes),
       skins: comoLista(skins),
       video: ler(video, null),
+      alcance,
     };
   } catch (err) {
     console.log("Não consegui montar a vitrine da inicial:", err.message);
@@ -1038,7 +1049,7 @@ async function rotear(request, env, ctx) {
       if (!sessao || !dono || sessao.usuario_id !== dono) {
         return new Response("Essa página é só para quem cuida do bot.", { status: 401 });
       }
-      const [servidores, configs, uso, opggErro, opggErroEm, buildsEmCache, emojisCompletos, avisosAoDono, estatisticas, usoRecente, serieComandos] =
+      const [servidores, configs, uso, opggErro, opggErroEm, buildsEmCache, emojisCompletos, avisosAoDono, estatisticas, usoRecente, serieComandos, instalacoes] =
         await Promise.all([
           listarServidoresDoBot(env),
           listarTodasConfigs(env),
@@ -1054,6 +1065,7 @@ async function rotear(request, env, ctx) {
           }),
           usoRecentePorServidor(env).catch(() => new Map()),
           comandosPorDia(env).catch(() => []),
+          instalacoesRecentes(env).catch(() => ({ lista: [], saidas: [] })),
         ]);
       const infoServidores = await infoDosServidores(env, servidores);
       // Aproveita a lista que acabou de chegar para atualizar o retrato de
@@ -1080,6 +1092,7 @@ async function rotear(request, env, ctx) {
           usoRecente,
           serieComandos,
           infoServidores,
+          instalacoes,
           podeAvisarDono: !temChave,
           resultadoAviso: {
             tipo: url.searchParams.get("aviso"),
@@ -1422,15 +1435,48 @@ async function rotear(request, env, ctx) {
 
     // Todo botão "Adicionar ao Discord" do site passa por aqui: conta o
     // clique e segue para a tela de autorização do Discord.
+    //
+    // Origem da instalação: a etiqueta do link (/convidar?ref=topgg, usada
+    // nas listas de bots) ou, sem ela, por onde a pessoa chegou ao site. Vai
+    // num código (state) que o Discord devolve em /convite/obrigado junto com
+    // o servidor escolhido — é assim que se sabe quem de fato instalou.
     if (url.pathname === "/convidar" && request.method === "GET") {
       ctx.waitUntil(registrarEvento(env, "convite").catch(ignorar("index")));
-      ctx.waitUntil(codigoDaPessoa(request, env).then((h) => marcarPessoa(env, h, "convidou")).catch(ignorar("index")));
-      return new Response(null, {
-        status: 302,
-        headers: {
-          Location: `https://discord.com/oauth2/authorize?client_id=${env.DISCORD_CLIENT_ID}&scope=bot+applications.commands&permissions=19456`,
-        },
-      });
+      const hash = await codigoDaPessoa(request, env);
+      ctx.waitUntil(marcarPessoa(env, hash, "convidou").catch(ignorar("index")));
+      const etiqueta = /^[a-z0-9._-]{1,30}$/i.test(url.searchParams.get("ref") ?? "") ? url.searchParams.get("ref").toLowerCase() : null;
+      const origem = etiqueta ?? (await origemDaPessoa(env, hash).catch(() => null)) ?? "site";
+      const state = crypto.randomUUID();
+      // A volta para o site só funciona com o endereço /convite/obrigado
+      // cadastrado nos Redirects do Developer Portal — senão o Discord recusa
+      // o convite. Por isso fica atrás de uma chave no banco
+      // (bot_state "convite_retorno" = "ligado"), ligada depois do cadastro.
+      const retornoLigado = (await pegarEstado(env, "convite_retorno").catch(() => null)) === "ligado";
+      const comRetorno = retornoLigado && (await criarConvite(env, state, origem).then(() => true, () => false));
+      const autorizar = new URL("https://discord.com/oauth2/authorize");
+      autorizar.searchParams.set("client_id", env.DISCORD_CLIENT_ID);
+      autorizar.searchParams.set("scope", "bot applications.commands");
+      autorizar.searchParams.set("permissions", "19456");
+      if (comRetorno) {
+        autorizar.searchParams.set("redirect_uri", `${SITE}/convite/obrigado`);
+        autorizar.searchParams.set("response_type", "code");
+        autorizar.searchParams.set("state", state);
+      }
+      return new Response(null, { status: 302, headers: { Location: autorizar.toString() } });
+    }
+
+    // Volta do Discord depois de adicionar o bot: anota a instalação com a
+    // origem e mostra o próximo passo (configurar os avisos). O "code" que o
+    // Discord manda junto não é usado — só o servidor e o state importam.
+    if (url.pathname === "/convite/obrigado" && request.method === "GET") {
+      const guildId = url.searchParams.get("guild_id");
+      const state = url.searchParams.get("state") ?? "";
+      if (!guildId || !/^d{5,25}$/.test(guildId) || url.searchParams.get("error")) {
+        return paginaHtml("Instalação não concluída — Ward", paginaConviteCancelado(), { indexar: false });
+      }
+      const origem = (await origemDoConvite(env, state).catch(() => null)) ?? "site";
+      ctx.waitUntil(registrarInstalacao(env, guildId, origem, "site").catch(ignorar("index")));
+      return paginaHtml("Ward adicionado! — Ward", paginaConviteObrigado(guildId), { indexar: false });
     }
 
     if (url.pathname === "/dashboard" && request.method === "GET") {
@@ -1723,6 +1769,11 @@ export default {
                 )
                 .then(() => ({ ok: true }), (err) => ({ erro: err.message }))
             : { pulado: true };
+        // Quem entrou e quem saiu desde a última rodada (instalações que não
+        // passaram pelo site, como o botão das listas de bots).
+        const instalacoes = await listarServidoresDoBot(env)
+          .then((s) => sincronizarServidoresVistos(env, s.map((g) => g.id)))
+          .then((r) => ({ novos: r.novos?.length ?? 0, sairam: r.sairam?.length ?? 0 }), (err) => ({ erro: err.message }));
         if (new Date(evento.scheduledTime ?? Date.now()).getUTCHours() === 6 && minuto < 15) {
           await limparVisitantesAntigos(env).catch(ignorar("index"));
           await limparComandosPorDia(env).catch(ignorar("index"));
@@ -1732,7 +1783,7 @@ export default {
         // Primeiro lote do que acabou de entrar na fila; o resto sai nas
         // rodadas de 2 minutos.
         const fila = await drenarFila(env, 20).catch((err) => ({ erro: err.message }));
-        console.log("cron:", JSON.stringify({ patch, noticias, promocoes, skins, youtube, metricas, comandos, vitrine, fila }));
+        console.log("cron:", JSON.stringify({ patch, noticias, promocoes, skins, youtube, metricas, instalacoes, comandos, vitrine, fila }));
 
         // O que não rodou nesta rodada (pulado) fica undefined e não mexe no
         // estado do alerta. O OP.GG é usado pelos comandos, não pelo cron —

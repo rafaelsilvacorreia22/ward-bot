@@ -78,7 +78,7 @@ export function mensagemPromocoes(lista) {
     texto(`## Skins em promoção na loja\n${fim ? `Até <t:${fim}:D> (<t:${fim}:R>)` : "Promoção da semana"}`),
     divisoria(),
     texto(linhas.join("\n") || "Nenhuma skin em promoção agora."),
-    texto("-# Preços em RP · dados OP.GG"),
+    texto("-# Preços em RP"),
     linhaDeBotoes(botaoLink("Ver todas com imagem e preço", "https://wardbot.com.br/promocoes")),
   ]);
 }
@@ -93,7 +93,7 @@ export function embedPromocoes(lista) {
     description: linhas.join("\n").slice(0, 4000),
     color: 0xc8a24a,
     image: destaque ? { url: urlSplashSkin(destaque.arquivoCampeao, destaque.skinId) } : undefined,
-    footer: { text: lista[0]?.termina ? `Promoção até ${dataCurta(lista[0].termina)} · dados OP.GG` : "dados OP.GG" },
+    footer: lista[0]?.termina ? { text: `Promoção até ${dataCurta(lista[0].termina)}` } : undefined,
   };
 }
 

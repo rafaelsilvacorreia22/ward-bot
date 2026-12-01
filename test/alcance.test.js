@@ -1,0 +1,42 @@
+// Número de jogadores na inicial, instalações no painel e páginas do convite.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { numeroDeJogadores, landing, paginaUso, paginaConviteObrigado, paginaConviteCancelado } from "../src/paginas.js";
+import { mensagemPromocoes } from "../src/avisos.js";
+
+test("número de jogadores arredonda para baixo", () => {
+  assert.deepEqual([850, 1234, 9999, 36116, 1250000, 2300000].map(numeroDeJogadores), [
+    "850", "1,2 mil", "9,9 mil", "36 mil", "1,2 milhão", "2,3 milhões",
+  ]);
+});
+
+test("inicial mostra o alcance quando existe", () => {
+  assert.match(landing("1", { alcance: { membros: 36116, servidores: 16 } }), /Avisos chegando a <strong>36 mil jogadores<\/strong> em 16 servidores/);
+  assert.doesNotMatch(landing("1", {}), /Avisos chegando a/);
+});
+
+test("painel mostra instalações por origem e saídas", () => {
+  const html = paginaUso([{ id: "10000000000000001", name: "Novo Server", approximate_member_count: 9 }], [], [], {
+    instalacoes: {
+      lista: [
+        { guild_id: "10000000000000001", origem: "topgg", via: "site", criado: "2026-12-01 10:00:00" },
+        { guild_id: "10000000000000002", origem: "fora do site", via: "detectado", criado: "2026-11-30 10:00:00" },
+      ],
+      saidas: [{ guild_id: "3", saiu: "2026-11-30 12:00:00" }],
+    },
+  });
+  assert.match(html, /<h2>Instalações<\/h2>/);
+  assert.match(html, /<strong>2<\/strong> entradas/);
+  assert.match(html, /<strong>1<\/strong> saída\b/);
+  assert.match(html, /Novo Server/);
+  assert.match(html, /topgg/);
+});
+
+test("páginas do convite", () => {
+  assert.match(paginaConviteObrigado("123456789012345678"), /href="\/dashboard\/123456789012345678"/);
+  assert.match(paginaConviteCancelado(), /href="\/convidar"/);
+});
+
+test("post de promoções não cita o OP.GG", () => {
+  assert.doesNotMatch(JSON.stringify(mensagemPromocoes([{ nome: "A", skinId: 1001, arquivoCampeao: "Ahri", preco: 1, precoCheio: 2, desconto: 50, termina: "2026-12-06T00:00:00Z" }])), /OP\.?GG/i);
+});

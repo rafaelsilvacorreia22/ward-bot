@@ -155,7 +155,7 @@ export function embedDaBuild({ campeao, build, dados, emojis, versao, origin }) 
       (build.tier ? ` · Tier ${build.tier}` : "") +
       (outras.length ? `\nTambém jogado em: ${outras.join(", ")} — use a opção \`rota\`.` : ""),
     fields: campos,
-    footer: { text: `Dados: OP.GG · patch ${versaoPublica(versao)} · atualiza sozinho conforme o meta` },
+    footer: { text: `Patch ${versaoPublica(versao)} · atualiza sozinho conforme o meta` },
   };
 }
 
@@ -232,7 +232,7 @@ export const COMANDOS = {
         build = await buscarBuild(env, campeao, modo, rota);
       } catch (err) {
         await editarResposta(interacao, {
-          content: "Não consegui buscar a build agora (o OP.GG não respondeu). Tenta de novo em instantes.",
+          content: "Não consegui buscar a build agora (a fonte das estatísticas não respondeu). Tenta de novo em instantes.",
         });
         return;
       }
@@ -323,7 +323,7 @@ export function embedDosCounters({ campeao, counters, emojis, versao, porId, ori
       { name: "✅ Vai bem contra", value: counters.fortes.map(linha).join("\n") || "Sem amostra suficiente." },
       { name: "⚠️ Sofre contra", value: counters.fracos.map(linha).join("\n") || "Sem amostra suficiente." },
     ],
-    footer: { text: `Dados: OP.GG · patch ${versaoPublica(versao)} · partida normal` },
+    footer: { text: `Patch ${versaoPublica(versao)} · partida normal` },
   };
 }
 
@@ -346,7 +346,7 @@ COMANDOS.counter = {
       counters = await buscarCounters(env, campeao, rota);
     } catch {
       await editarResposta(interacao, {
-        content: "Não consegui buscar os counters agora (o OP.GG não respondeu). Tenta de novo em instantes.",
+        content: "Não consegui buscar os counters agora (a fonte das estatísticas não respondeu). Tenta de novo em instantes.",
       });
       return;
     }
