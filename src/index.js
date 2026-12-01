@@ -815,10 +815,13 @@ async function checarYoutube(env, apenasGuild) {
 // os 12 maiores com pelo menos 5 membros (servidor de teste vazio fica de fora).
 const MINIMO_MEMBROS_VITRINE = 5;
 const MAXIMO_SERVIDORES_VITRINE = 12;
+// Servidores que não aparecem no site (pedido do dono do bot):
+// CABARÉH e Xoxa radidi.
+const OCULTOS_NA_VITRINE = new Set(["1571215631209079005", "1527155708120793219"]);
 
 function servidoresParaVitrine(servidores) {
   return servidores
-    .filter((g) => (g.approximate_member_count ?? 0) >= MINIMO_MEMBROS_VITRINE)
+    .filter((g) => (g.approximate_member_count ?? 0) >= MINIMO_MEMBROS_VITRINE && !OCULTOS_NA_VITRINE.has(g.id))
     .sort((a, b) => (b.approximate_member_count ?? 0) - (a.approximate_member_count ?? 0))
     .slice(0, MAXIMO_SERVIDORES_VITRINE)
     .map((g) => ({ id: g.id, nome: g.name, icone: g.icon ?? null, membros: g.approximate_member_count ?? 0 }));
@@ -860,7 +863,7 @@ async function montarVitrine(env) {
       // Sem a lista ainda (o cron de hora em hora não rodou desde o deploy),
       // busca uma vez agora e guarda — as próximas visitas leem do banco.
       comunidades: comoLista(comunidades).length
-        ? comoLista(comunidades)
+        ? comoLista(comunidades).filter((c) => !OCULTOS_NA_VITRINE.has(c.id))
         : await listarServidoresDoBot(env)
             .then(async (s) => {
               const lista = servidoresParaVitrine(s);
