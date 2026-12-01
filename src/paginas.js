@@ -1109,6 +1109,7 @@ ${opcoes.caminho ? `<meta property="og:url" content="${SITE}${escapar(opcoes.cam
   <a class="marca" href="/"><img src="/favicon.webp" alt=""> Ward</a>
   <div class="topo-dir">
     <a class="topo-link" href="/build">Builds</a>
+    <a class="topo-link" href="/quem-somos">Quem somos</a>
     <a class="topo-link" href="/dashboard">Painel</a>
     <button class="tema" type="button" id="alternar-tema" aria-label="Alternar tema claro e escuro">
       <span class="lua">${ICONE_LUA}</span><span class="sol">${ICONE_SOL}</span>
@@ -1455,7 +1456,7 @@ Games, Inc.`;
 function rodape() {
   return `
     <footer class="rodape">
-      <a href="/privacidade">Política de privacidade</a> · <a href="/termos">Termos de uso</a>
+      <a href="/quem-somos">Quem somos</a> · <a href="/privacidade">Política de privacidade</a> · <a href="/termos">Termos de uso</a>
       <p class="legal">${RODAPE_LEGAL}</p>
     </footer>
   `;
@@ -2998,6 +2999,117 @@ export function paginaConviteObrigado(guildId) {
         <p class="fraco">Os comandos aparecem para todo mundo do servidor em até alguns minutos.</p>
       </div>
     </div>`;
+}
+
+// Quem somos: de onde veio o Ward, o que ele faz e quem cuida dele. O cartão
+// do criador imita um perfil do Discord (faixa no alto, avatar redondo
+// "furando" a faixa, bolinha de status e o "Sobre mim").
+export function paginaQuemSomos() {
+  const pilar = (titulo, texto) => `
+      <div class="cartao sobre-pilar">
+        <h2>${titulo}</h2>
+        <p>${texto}</p>
+      </div>`;
+  return `
+    <style>
+      .sobre-topo { text-align: center; max-width: 680px; margin: 0 auto 34px; }
+      .sobre-topo h1 { margin-bottom: 10px; }
+      .sobre-topo p { font-size: 1.08rem; line-height: 1.7; }
+      .sobre-pilares { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; margin: 0 0 40px; }
+      main.conteudo .sobre-pilares .cartao { margin: 0; }
+      .sobre-pilar h2 { font-size: 1.15rem; margin-bottom: 8px; }
+      .sobre-pilar p { margin: 0; color: var(--texto-fraco); line-height: 1.6; }
+      .sobre-titulo { text-align: center; margin: 10px 0 18px; }
+
+      .perfil {
+        max-width: 440px; margin: 0 auto 40px; overflow: hidden;
+        border-radius: 14px; background: var(--superficie-2);
+        border: 1px solid var(--linha);
+        box-shadow: 0 18px 50px rgba(0, 0, 0, .35);
+      }
+      .perfil-faixa {
+        height: 110px;
+        background:
+          radial-gradient(120% 140% at 85% -20%, color-mix(in srgb, var(--latao) 45%, transparent) 0%, transparent 55%),
+          linear-gradient(135deg, #1f8f78 0%, #2fbba0 45%, #11463f 100%);
+      }
+      .perfil-corpo { position: relative; padding: 0 20px 20px; }
+      .perfil-avatar {
+        position: relative; width: 112px; height: 112px; margin-top: -56px;
+        border-radius: 50%; border: 6px solid var(--superficie-2);
+        background: radial-gradient(circle at 50% 40%, #2a3134 0%, #14181a 100%);
+      }
+      .perfil-avatar img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; transform: scale(1.12); }
+      .perfil-avatar::after {
+        content: ""; position: absolute; right: 2px; bottom: 4px;
+        width: 22px; height: 22px; border-radius: 50%;
+        background: #23a55a; border: 5px solid var(--superficie-2);
+      }
+      .perfil-nome { margin: 12px 0 0; font-size: 1.45rem; line-height: 1.2; }
+      .perfil-cargo { margin: 2px 0 0; color: var(--texto-fraco); font-size: .95rem; }
+      .perfil-selos { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 0; padding: 0; list-style: none; }
+      .perfil-selos li {
+        font-size: .78rem; padding: 3px 10px; border-radius: 999px;
+        background: color-mix(in srgb, var(--verde) 16%, var(--superficie));
+        color: var(--texto); border: 1px solid color-mix(in srgb, var(--verde) 40%, transparent);
+      }
+      .perfil-caixa { margin-top: 16px; padding: 14px 16px; border-radius: 10px; background: var(--superficie); }
+      .perfil-caixa h3 { margin: 0 0 6px; font-size: .75rem; letter-spacing: .08em; text-transform: uppercase; color: var(--texto-fraco); }
+      .perfil-caixa p { margin: 0; line-height: 1.6; }
+      .perfil-caixa p + p { margin-top: 8px; }
+      .perfil-acoes { margin-top: 16px; text-align: center; }
+      .sobre-fim { text-align: center; }
+    </style>
+
+    <a class="voltar" href="/">← início</a>
+    <div class="sobre-topo">
+      <h1>Quem somos</h1>
+      <div class="ornamento"><i></i></div>
+      <p>O Ward nasceu de uma vontade simples: saber o que mudou no patch, as notícias e as promoções do
+      League of Legends <strong>sem sair da call do Discord</strong>. A ideia virou projeto, e hoje o Ward
+      leva essas informações direto para os canais das comunidades, assim que elas saem.</p>
+    </div>
+
+    <div class="sobre-pilares">
+      ${pilar("O que o Ward faz", "Posta sozinho as notas de patch, notícias, skins novas, promoções da semana e vídeos do LoL. E responde comandos como <code>/build</code> e <code>/counter</code> na hora, dentro do servidor.")}
+      ${pilar("Feito no Brasil", "Um projeto brasileiro e independente, em português, pensado para as comunidades daqui. Cada melhoria vem do que os servidores que usam o Ward pedem.")}
+      ${pilar("Sem vínculo com a Riot", "O Ward não tem ligação com a Riot Games. As informações vêm das fontes públicas do jogo e são organizadas para chegar mais rápido e mais fácil de ler.")}
+      ${pilar("Gratuito e aberto", "Adicionar o Ward não custa nada, e o código é aberto no <a href=\"https://github.com/rafaelsilvacorreia22/ward-bot\" target=\"_blank\" rel=\"noopener\">GitHub</a>, para quem quiser ver como ele funciona por dentro.")}
+    </div>
+
+    <h2 class="sobre-titulo">Quem cuida do Ward</h2>
+    <article class="perfil">
+      <div class="perfil-faixa" aria-hidden="true"></div>
+      <div class="perfil-corpo">
+        <div class="perfil-avatar">
+          <img src="/criador.webp" alt="Fantasma de capuz verde, o personagem do criador do Ward" width="112" height="112">
+        </div>
+        <h3 class="perfil-nome">Rafael</h3>
+        <p class="perfil-cargo">Criador do Ward</p>
+        <ul class="perfil-selos">
+          <li>Desenvolvedor</li>
+          <li>Jogador de LoL</li>
+          <li>Feito no Brasil</li>
+        </ul>
+        <div class="perfil-caixa">
+          <h3>Sobre mim</h3>
+          <p>Jogador de LoL e de Discord. O Ward começou para resolver um problema das minhas próprias calls:
+          toda atualização, alguém perguntava o que tinha mudado e ninguém queria sair do jogo para procurar.</p>
+          <p>Hoje cuido do bot e do site, e o que guia o projeto é o que as comunidades pedem.</p>
+        </div>
+        <div class="perfil-acoes">
+          <a class="botao vazado discreto" href="https://github.com/rafaelsilvacorreia22" target="_blank" rel="noopener">Ver no GitHub ↗</a>
+        </div>
+      </div>
+    </article>
+
+    <div class="cartao sobre-fim">
+      <h2>Leve o Ward para a sua comunidade</h2>
+      <p>Leva menos de um minuto para adicionar e escolher os canais.</p>
+      <a class="botao destaque" href="/convidar?ref=quem-somos">Adicionar ao Discord</a>
+    </div>
+    ${rodape()}
+  `;
 }
 
 export function paginaConviteCancelado() {

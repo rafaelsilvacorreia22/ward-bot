@@ -69,3 +69,11 @@ test("poucas comunidades ficam paradas e sem repetir; muitas rolam", async () =>
   assert.match(muitos, /faixa-rolante/);
   assert.equal((muitos.match(/class="comunidade"/g) ?? []).length, 24, "12 servidores + a cópia do loop");
 });
+
+test("página quem somos tem o cartão do criador", async () => {
+  const { paginaQuemSomos } = await import("../src/paginas.js");
+  const html = paginaQuemSomos();
+  assert.match(html, /<h1>Quem somos<\/h1>/);
+  assert.match(html, /src="\/criador\.webp"/);
+  assert.match(html, /Sem vínculo com a Riot/);
+});

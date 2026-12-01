@@ -38,6 +38,7 @@ import {
   paginaUso,
   paginaListaBuilds,
   paginaPromocoes,
+  paginaQuemSomos,
   paginaConviteObrigado,
   paginaConviteCancelado,
   paginaBuild,
@@ -1312,6 +1313,7 @@ async function rotear(request, env, ctx) {
         entrada("/", "1.0"),
         entrada("/build", "0.9"),
         entrada("/promocoes", "0.8"),
+        entrada("/quem-somos", "0.6"),
         ...campeoes.flatMap((c) => {
           const base = `/build/${encodeURIComponent(c.arquivoImagem)}`;
           return [entrada(base, "0.8"), entrada(`${base}?modo=aram`, "0.6")];
@@ -1402,6 +1404,13 @@ async function rotear(request, env, ctx) {
         landing(env.DISCORD_CLIENT_ID, await montarVitrine(env)),
         { cheio: true, caminho: "/" }
       );
+    }
+
+    if (url.pathname === "/quem-somos" && request.method === "GET") {
+      return paginaHtml("Quem somos — Ward", paginaQuemSomos(), {
+        caminho: "/quem-somos",
+        descricao: "O Ward é um bot brasileiro e independente que leva patch, notícias e promoções do LoL direto para o Discord. Conheça o projeto e quem cuida dele.",
+      });
     }
 
     // Páginas públicas exigidas pela Riot pra aprovar a Production API Key.
