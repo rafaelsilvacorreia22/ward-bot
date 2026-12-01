@@ -769,8 +769,23 @@ const ESTILO = `
   .dica { position: fixed; z-index: 50; pointer-events: none; max-width: 280px; padding: 6px 10px; font-size: .82rem; background: var(--fundo); color: var(--texto); border: 1px solid var(--linha); box-shadow: 0 6px 18px rgba(0,0,0,.35); }
   .toast-salvo { position: fixed; left: 50%; bottom: 24px; translate: -50% 0; z-index: 60; padding: 10px 18px; background: var(--superficie); border: 1px solid var(--verde); color: var(--texto); font-weight: 600; box-shadow: 0 6px 18px rgba(0,0,0,.4); clip-path: var(--degrau-p); }
   .toast-salvo.erro { border-color: var(--alerta); color: var(--alerta); }
-  .alcance { margin: -12px 0 26px; font-size: 1rem; color: var(--texto-fraco); }
-  .alcance strong { color: var(--latao-claro); font-family: "Big Shoulders Display", sans-serif; font-size: 1.35rem; letter-spacing: .02em; }
+  .numeros-faixa { padding-top: 10px; }
+  .numeros { display: grid; gap: 18px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+  .numero-ward { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; padding: 28px 18px 26px; background: var(--superficie); border: 1px solid var(--linha); clip-path: var(--degrau); }
+  .numero-icone { display: grid; place-items: center; width: 48px; height: 48px; margin-bottom: 6px; color: var(--latao); border: 1px solid var(--latao-escuro); clip-path: var(--degrau-p); }
+  .numero-ward strong { font-family: "Big Shoulders Display", sans-serif; font-weight: 800; font-size: 2.6rem; line-height: 1; color: var(--texto); }
+  .numero-titulo { font-family: "Big Shoulders Display", sans-serif; font-weight: 700; font-size: .85rem; letter-spacing: .3em; text-transform: uppercase; color: var(--latao); }
+  .numero-texto { font-size: .85rem; color: var(--texto-fraco); }
+  .comunidades { margin-top: 46px; }
+  .comunidades-titulo { display: flex; align-items: center; gap: 18px; margin: 0 0 22px; font-family: "Big Shoulders Display", sans-serif; font-weight: 700; font-size: .85rem; letter-spacing: .32em; text-transform: uppercase; color: var(--texto); white-space: nowrap; }
+  .comunidades-titulo::before, .comunidades-titulo::after { content: ""; flex: 1; height: 1px; background: var(--linha); }
+  .faixa-rolante { overflow: hidden; -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); }
+  .trilho { display: flex; gap: 64px; width: max-content; animation: rolar-comunidades 45s linear infinite; }
+  .faixa-rolante:hover .trilho { animation-play-state: paused; }
+  .comunidade { display: inline-flex; align-items: center; gap: 12px; font-family: "Big Shoulders Display", sans-serif; font-weight: 800; font-style: italic; font-size: 1.7rem; letter-spacing: -.01em; text-transform: uppercase; color: var(--texto-fraco); opacity: .75; white-space: nowrap; }
+  .comunidade img { width: 28px; height: 28px; border-radius: 8px; opacity: .9; }
+  @keyframes rolar-comunidades { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+  @media (prefers-reduced-motion: reduce) { .trilho { animation: none; flex-wrap: wrap; justify-content: center; width: auto; } .faixa-rolante { -webkit-mask-image: none; mask-image: none; } }
   .opcional { font-style: normal; font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; color: var(--texto-fraco); border: 1px solid var(--linha); padding: 1px 6px; margin-left: 6px; }
   .dica-cargo { margin: 14px 0 4px; }
   .link-vivo { display: inline-block; margin-top: 10px; font-size: .9rem; color: var(--latao); }
@@ -1441,6 +1456,57 @@ export function numeroDeJogadores(n) {
   return `${milhoes.toString().replace(".", ",")} ${milhoes >= 2 ? "milhões" : "milhão"}`;
 }
 
+// Fim da inicial: os números do Ward (servidores, jogadores alcançados,
+// comandos usados) e uma faixa rolando com o nome das comunidades que usam
+// o bot. Tudo vem do banco (retrato de hora em hora feito pelo cron) — a
+// página não chama o Discord.
+const ICONES_NUMEROS = {
+  servidores: `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01"/></svg>`,
+  jogadores: `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M17.5 14.7c2.2.6 3.6 2.4 4 5.3"/></svg>`,
+  comandos: `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3 3-3 3M13 15h4"/></svg>`,
+};
+
+export function secaoNumeros(vitrine) {
+  const alcance = vitrine?.alcance;
+  if (!alcance?.servidores) return "";
+  const n = (v) => Number(v ?? 0).toLocaleString("pt-BR");
+  const numero = (icone, valor, titulo, texto) => `
+      <div class="numero-ward">
+        <span class="numero-icone">${ICONES_NUMEROS[icone]}</span>
+        <strong>${valor}</strong>
+        <span class="numero-titulo">${titulo}</span>
+        <span class="numero-texto">${texto}</span>
+      </div>`;
+  const comunidades = (vitrine?.comunidades ?? []).filter((c) => c?.nome);
+  // A faixa precisa de itens suficientes para não ficar com buraco: repete a
+  // lista até encher, e duplica para o loop da animação emendar.
+  let rodada = [...comunidades];
+  while (rodada.length && rodada.length < 8) rodada = rodada.concat(comunidades);
+  const item = (c) => `<span class="comunidade">${
+    c.icone ? `<img src="https://cdn.discordapp.com/icons/${escapar(c.id)}/${escapar(c.icone)}.png?size=64" alt="" width="28" height="28" loading="lazy">` : ""
+  }${escapar(c.nome)}</span>`;
+  return `
+    <section class="faixa numeros-faixa">
+      <div class="limite">
+        <div class="numeros escalonar">
+          ${numero("servidores", n(alcance.servidores), "Servidores ativos", "Comunidades usando o Ward agora")}
+          ${numero("jogadores", n(alcance.membros), "Jogadores alcançados", "Membros nos servidores com o Ward")}
+          ${numero("comandos", n(vitrine?.comandos), "Comandos usados", "/build, /counter e /patch no Discord")}
+        </div>
+        ${
+          rodada.length
+            ? `<div class="comunidades revelar">
+                <p class="comunidades-titulo"><span>Comunidades que usam o Ward</span></p>
+                <div class="faixa-rolante" aria-label="${escapar(comunidades.map((c) => c.nome).join(", "))}">
+                  <div class="trilho">${rodada.map(item).join("")}${rodada.map(item).join("")}</div>
+                </div>
+              </div>`
+            : ""
+        }
+      </div>
+    </section>`;
+}
+
 export function landing(clientId, vitrine) {
   const patch = vitrine?.patch || VERSAO_ARTE;
   const noticias = Array.isArray(vitrine?.noticias) ? vitrine.noticias : [];
@@ -1512,11 +1578,6 @@ export function landing(clientId, vitrine) {
           <li><span class="ponto"></span>Skins novas e em promoção</li>
           <li><span class="ponto"></span><code>/build</code> do meta</li>
         </ul>
-        ${
-          vitrine?.alcance?.membros >= 100
-            ? `<p class="alcance">Avisos chegando a <strong>${numeroDeJogadores(vitrine.alcance.membros)} jogadores</strong> em ${vitrine.alcance.servidores} servidores</p>`
-            : ""
-        }
         <div class="acoes">
           <a class="botao destaque" href="${convite(clientId)}">Adicionar ao Discord</a>
           <a class="botao vazado" href="#funcoes">Ver o que ele faz</a>
@@ -1683,6 +1744,8 @@ export function landing(clientId, vitrine) {
         </div>
       </div>
     </section>
+
+    ${secaoNumeros(vitrine)}
 
     ${rodape()}
   `;

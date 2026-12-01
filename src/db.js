@@ -388,6 +388,13 @@ export async function ultimaMetrica(env) {
   return env.DB.prepare("SELECT dia, servidores, membros FROM metricas_diarias ORDER BY dia DESC LIMIT 1").first();
 }
 
+// Total de comandos usados no Discord desde sempre (sem as ações do painel),
+// para os números da página inicial.
+export async function totalDeComandos(env) {
+  const linha = await env.DB.prepare("SELECT SUM(total) AS total FROM command_usage WHERE comando NOT LIKE 'painel:%'").first();
+  return linha?.total ?? 0;
+}
+
 export async function salvarMetricaDiaria(env, servidores, membros) {
   await env.DB.prepare(
     `INSERT INTO metricas_diarias (dia, servidores, membros) VALUES (?, ?, ?)

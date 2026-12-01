@@ -72,6 +72,7 @@ import {
   limparComandosPorDia,
   salvarMetricaDiaria,
   ultimaMetrica,
+  totalDeComandos,
   criarConvite,
   origemDoConvite,
   origemDaPessoa,
@@ -810,6 +811,17 @@ async function checarYoutube(env, apenasGuild) {
 // últimas notícias). Vem tudo do que o cron já guardou no banco: a inicial
 // nunca chama a Riot nem o site do LoL. É decoração — se faltar, a página sai
 // sem ela, nunca quebra.
+// Servidores mostrados na faixa "Comunidades que usam o Ward" da inicial:
+// só os de pelo menos 30 membros (servidor de teste ou recém-criado fica de
+// fora), dos maiores para os menores, no máximo 24.
+function servidoresParaVitrine(servidores) {
+  return servidores
+    .filter((g) => (g.approximate_member_count ?? 0) >= 30)
+    .sort((a, b) => (b.approximate_member_count ?? 0) - (a.approximate_member_count ?? 0))
+    .slice(0, 24)
+    .map((g) => ({ id: g.id, nome: g.name, icone: g.icon ?? null, membros: g.approximate_member_count ?? 0 }));
+}
+
 async function montarVitrine(env) {
   const ler = (texto, reserva) => {
     try {
@@ -820,7 +832,7 @@ async function montarVitrine(env) {
   };
 
   try {
-    const [patch, noticias, build, promocoes, skins, video, alcance] = await Promise.all([
+    const [patch, noticias, build, promocoes, skins, video, alcance, comunidades, comandos] = await Promise.all([
       pegarEstado(env, "last_patch_version"),
       pegarEstado(env, "vitrine_noticias"),
       pegarEstado(env, "vitrine_build"),
@@ -828,6 +840,8 @@ async function montarVitrine(env) {
       pegarEstado(env, "vitrine_skins"),
       pegarEstado(env, "vitrine_youtube"),
       ultimaMetrica(env).catch(() => null),
+      pegarEstado(env, "vitrine_servidores"),
+      totalDeComandos(env).catch(() => 0),
     ]);
     const comoLista = (texto) => {
       const valor = ler(texto, []);
@@ -841,6 +855,8 @@ async function montarVitrine(env) {
       skins: comoLista(skins),
       video: ler(video, null),
       alcance,
+      comunidades: comoLista(comunidades),
+      comandos,
     };
   } catch (err) {
     console.log("Não consegui montar a vitrine da inicial:", err.message);
@@ -1764,9 +1780,10 @@ export default {
         const metricas =
           minuto < 15
             ? await listarServidoresDoBot(env)
-                .then((s) =>
-                  salvarMetricaDiaria(env, s.length, s.reduce((t, g) => t + (g.approximate_member_count ?? 0), 0))
-                )
+                .then(async (s) => {
+                  await salvarMetricaDiaria(env, s.length, s.reduce((t, g) => t + (g.approximate_member_count ?? 0), 0));
+                  await salvarEstado(env, "vitrine_servidores", JSON.stringify(servidoresParaVitrine(s)));
+                })
                 .then(() => ({ ok: true }), (err) => ({ erro: err.message }))
             : { pulado: true };
         // Quem entrou e quem saiu desde a última rodada (instalações que não

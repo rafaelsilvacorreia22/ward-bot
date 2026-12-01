@@ -10,9 +10,18 @@ test("número de jogadores arredonda para baixo", () => {
   ]);
 });
 
-test("inicial mostra o alcance quando existe", () => {
-  assert.match(landing("1", { alcance: { membros: 36116, servidores: 16 } }), /Avisos chegando a <strong>36 mil jogadores<\/strong> em 16 servidores/);
-  assert.doesNotMatch(landing("1", {}), /Avisos chegando a/);
+test("inicial mostra os números e as comunidades", () => {
+  const html = landing("1", {
+    alcance: { membros: 36116, servidores: 16 },
+    comandos: 210,
+    comunidades: [{ id: "421363688486731786", nome: "League of Legends Brasil", icone: "abc", membros: 33000 }],
+  });
+  assert.match(html, /<strong>16<\/strong>\s*<span class="numero-titulo">Servidores ativos/);
+  assert.match(html, /<strong>36\.116<\/strong>/);
+  assert.match(html, /<strong>210<\/strong>/);
+  assert.match(html, /League of Legends Brasil/);
+  assert.match(html, /cdn\.discordapp\.com\/icons\/421363688486731786\/abc\.png/);
+  assert.doesNotMatch(landing("1", {}), /Servidores ativos/);
 });
 
 test("painel mostra instalações por origem e saídas", () => {
