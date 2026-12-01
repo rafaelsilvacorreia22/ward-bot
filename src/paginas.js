@@ -780,10 +780,14 @@ const ESTILO = `
   .comunidades-titulo { display: flex; align-items: center; gap: 18px; margin: 0 0 22px; font-family: "Big Shoulders Display", sans-serif; font-weight: 700; font-size: .85rem; letter-spacing: .32em; text-transform: uppercase; color: var(--texto); white-space: nowrap; }
   .comunidades-titulo::before, .comunidades-titulo::after { content: ""; flex: 1; height: 1px; background: var(--linha); }
   .faixa-rolante { overflow: hidden; -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); }
-  .trilho { display: flex; gap: 64px; width: max-content; animation: rolar-comunidades 45s linear infinite; }
+  .trilho { display: flex; gap: 14px; width: max-content; padding: 4px 0; animation: rolar-comunidades 50s linear infinite; }
   .faixa-rolante:hover .trilho { animation-play-state: paused; }
-  .comunidade { display: inline-flex; align-items: center; gap: 12px; font-family: "Big Shoulders Display", sans-serif; font-weight: 800; font-style: italic; font-size: 1.7rem; letter-spacing: -.01em; text-transform: uppercase; color: var(--texto-fraco); opacity: .75; white-space: nowrap; }
-  .comunidade img { width: 28px; height: 28px; border-radius: 8px; opacity: .9; }
+  .comunidade { display: inline-flex; align-items: center; gap: 12px; padding: 10px 18px 10px 10px; background: var(--superficie); border: 1px solid var(--latao-escuro); clip-path: var(--degrau-p); white-space: nowrap; }
+  .comunidade img, .comunidade-sigla { width: 36px; height: 36px; border-radius: 10px; flex: none; }
+  .comunidade-sigla { display: grid; place-items: center; background: var(--superficie-2); color: var(--latao); font-family: "Big Shoulders Display", sans-serif; font-weight: 800; font-size: .95rem; }
+  .comunidade-texto { display: flex; flex-direction: column; line-height: 1.2; }
+  .comunidade-texto strong { font-size: .95rem; font-weight: 600; color: var(--texto); }
+  .comunidade-texto small { font-size: .75rem; color: var(--texto-fraco); }
   @keyframes rolar-comunidades { from { transform: translateX(0); } to { transform: translateX(-50%); } }
   @media (prefers-reduced-motion: reduce) { .trilho { animation: none; flex-wrap: wrap; justify-content: center; width: auto; } .faixa-rolante { -webkit-mask-image: none; mask-image: none; } }
   .opcional { font-style: normal; font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; color: var(--texto-fraco); border: 1px solid var(--linha); padding: 1px 6px; margin-left: 6px; }
@@ -1482,9 +1486,22 @@ export function secaoNumeros(vitrine) {
   // lista até encher, e duplica para o loop da animação emendar.
   let rodada = [...comunidades];
   while (rodada.length && rodada.length < 8) rodada = rodada.concat(comunidades);
+  const iniciais = (nome) =>
+    escapar(
+      String(nome)
+        .replace(/[^\p{L}\p{N}\s]/gu, "")
+        .trim()
+        .split(/\s+/)
+        .map((p) => [...p][0] ?? "")
+        .join("")
+        .slice(0, 2)
+        .toUpperCase() || "W"
+    );
   const item = (c) => `<span class="comunidade">${
-    c.icone ? `<img src="https://cdn.discordapp.com/icons/${escapar(c.id)}/${escapar(c.icone)}.png?size=64" alt="" width="28" height="28" loading="lazy">` : ""
-  }${escapar(c.nome)}</span>`;
+    c.icone
+      ? `<img src="https://cdn.discordapp.com/icons/${escapar(c.id)}/${escapar(c.icone)}.png?size=64" alt="" width="36" height="36" loading="lazy">`
+      : `<span class="comunidade-sigla">${iniciais(c.nome)}</span>`
+  }<span class="comunidade-texto"><strong>${escapar(c.nome)}</strong><small>${numeroDeJogadores(c.membros)} membros</small></span></span>`;
   return `
     <section class="faixa numeros-faixa">
       <div class="limite">

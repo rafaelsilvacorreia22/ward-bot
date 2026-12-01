@@ -49,3 +49,10 @@ test("páginas do convite", () => {
 test("post de promoções não cita o OP.GG", () => {
   assert.doesNotMatch(JSON.stringify(mensagemPromocoes([{ nome: "A", skinId: 1001, arquivoCampeao: "Ahri", preco: 1, precoCheio: 2, desconto: 50, termina: "2026-12-06T00:00:00Z" }])), /OP\.?GG/i);
 });
+
+test("comunidade sem ícone mostra as iniciais do nome", async () => {
+  const { secaoNumeros } = await import("../src/paginas.js");
+  const html = secaoNumeros({ alcance: { servidores: 2, membros: 2000 }, comunidades: [{ id: "1", nome: "Gamepass Brasil 🇧🇷", icone: null, membros: 1900 }] });
+  assert.match(html, /<span class="comunidade-sigla">GB<\/span>/);
+  assert.match(html, /1,9 mil membros/);
+});

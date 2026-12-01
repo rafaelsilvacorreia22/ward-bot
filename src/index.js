@@ -855,7 +855,17 @@ async function montarVitrine(env) {
       skins: comoLista(skins),
       video: ler(video, null),
       alcance,
-      comunidades: comoLista(comunidades),
+      // Sem a lista ainda (o cron de hora em hora não rodou desde o deploy),
+      // busca uma vez agora e guarda — as próximas visitas leem do banco.
+      comunidades: comoLista(comunidades).length
+        ? comoLista(comunidades)
+        : await listarServidoresDoBot(env)
+            .then(async (s) => {
+              const lista = servidoresParaVitrine(s);
+              await salvarEstado(env, "vitrine_servidores", JSON.stringify(lista));
+              return lista;
+            })
+            .catch(() => []),
       comandos,
     };
   } catch (err) {
