@@ -56,8 +56,6 @@ test("comunidade sem ícone mostra as iniciais do nome", async () => {
   assert.match(html, /<span class="comunidade-sigla"[^>]*>GB<\/span>/);
   assert.match(html, /aria-label="Gamepass Brasil/, "nome continua acessível");
   assert.doesNotMatch(html, /membros<\/small>/, "não mostra a quantidade de membros");
-  const pequeno = secaoNumeros({ alcance: { servidores: 2, membros: 2000 }, comunidades: [{ id: "2", nome: "Servidor Pequeno", membros: 40 }] });
-  assert.doesNotMatch(pequeno, /Servidor Pequeno/, "servidor pequeno fica de fora");
 });
 
 test("poucas comunidades ficam paradas e sem repetir; muitas rolam", async () => {
@@ -67,6 +65,7 @@ test("poucas comunidades ficam paradas e sem repetir; muitas rolam", async () =>
   assert.match(poucos, /comunidades-fixas/);
   assert.doesNotMatch(poucos, /faixa-rolante/);
   assert.equal((poucos.match(/alt="Servidor 0"/g) ?? []).length, 1, "cada servidor aparece uma vez");
-  const muitos = secaoNumeros({ alcance: { servidores: 9, membros: 2000 }, comunidades: servidores(9) });
+  const muitos = secaoNumeros({ alcance: { servidores: 16, membros: 2000 }, comunidades: servidores(16) });
   assert.match(muitos, /faixa-rolante/);
+  assert.equal((muitos.match(/class="comunidade"/g) ?? []).length, 24, "12 servidores + a cópia do loop");
 });

@@ -812,9 +812,9 @@ async function checarYoutube(env, apenasGuild) {
 // nunca chama a Riot nem o site do LoL. É decoração — se faltar, a página sai
 // sem ela, nunca quebra.
 // Servidores mostrados na faixa "Comunidades que usam o Ward" da inicial:
-// só os principais — pelo menos 100 membros, os 10 maiores.
-const MINIMO_MEMBROS_VITRINE = 100;
-const MAXIMO_SERVIDORES_VITRINE = 10;
+// os 12 maiores com pelo menos 5 membros (servidor de teste vazio fica de fora).
+const MINIMO_MEMBROS_VITRINE = 5;
+const MAXIMO_SERVIDORES_VITRINE = 12;
 
 function servidoresParaVitrine(servidores) {
   return servidores
@@ -842,7 +842,7 @@ async function montarVitrine(env) {
       pegarEstado(env, "vitrine_skins"),
       pegarEstado(env, "vitrine_youtube"),
       ultimaMetrica(env).catch(() => null),
-      pegarEstado(env, "vitrine_servidores"),
+      pegarEstado(env, "vitrine_servidores_v2"),
       totalDeComandos(env).catch(() => 0),
     ]);
     const comoLista = (texto) => {
@@ -864,7 +864,7 @@ async function montarVitrine(env) {
         : await listarServidoresDoBot(env)
             .then(async (s) => {
               const lista = servidoresParaVitrine(s);
-              await salvarEstado(env, "vitrine_servidores", JSON.stringify(lista));
+              await salvarEstado(env, "vitrine_servidores_v2", JSON.stringify(lista));
               return lista;
             })
             .catch(() => []),
@@ -1794,7 +1794,7 @@ export default {
             ? await listarServidoresDoBot(env)
                 .then(async (s) => {
                   await salvarMetricaDiaria(env, s.length, s.reduce((t, g) => t + (g.approximate_member_count ?? 0), 0));
-                  await salvarEstado(env, "vitrine_servidores", JSON.stringify(servidoresParaVitrine(s)));
+                  await salvarEstado(env, "vitrine_servidores_v2", JSON.stringify(servidoresParaVitrine(s)));
                 })
                 .then(() => ({ ok: true }), (err) => ({ erro: err.message }))
             : { pulado: true };

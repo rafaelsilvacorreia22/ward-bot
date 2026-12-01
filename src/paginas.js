@@ -779,8 +779,9 @@ const ESTILO = `
   .comunidades { margin-top: 46px; }
   .comunidades-titulo { display: flex; align-items: center; gap: 18px; margin: 0 0 22px; font-family: "Big Shoulders Display", sans-serif; font-weight: 700; font-size: .85rem; letter-spacing: .32em; text-transform: uppercase; color: var(--texto); white-space: nowrap; }
   .comunidades-titulo::before, .comunidades-titulo::after { content: ""; flex: 1; height: 1px; background: var(--linha); }
-  .faixa-rolante { overflow: hidden; -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); }
-  .trilho { display: flex; gap: 56px; width: max-content; padding: 6px 0; animation: rolar-comunidades 90s linear infinite; }
+  .faixa-rolante { overflow: hidden; -webkit-mask-image: linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent); mask-image: linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent); }
+  .trilho-copia .comunidade, .trilho > .comunidade { flex: none; }
+  .trilho { display: flex; gap: 56px; width: max-content; padding: 6px 0; animation: rolar-comunidades 70s linear infinite; }
   .trilho-copia { display: contents; }
   .comunidades-fixas { display: flex; flex-wrap: wrap; justify-content: center; gap: 48px; padding: 6px 0; }
   /* Entrada mais calma que a das outras seções: cada logo aparece devagar,
@@ -1491,15 +1492,11 @@ export function secaoNumeros(vitrine) {
         <span class="numero-titulo">${titulo}</span>
         <span class="numero-texto">${texto}</span>
       </div>`;
-  // Só as principais (a lista guardada antes desta regra podia ter mais).
-  const comunidades = (vitrine?.comunidades ?? [])
-    .filter((c) => c?.nome && (c.membros ?? 0) >= 100)
-    .slice(0, 10);
-  // Poucos servidores: ficam parados, centralizados, entrando um de cada
-  // vez. A partir de 8, viram uma faixa rolando devagar — sem repetir a
-  // lista para "encher" (a cópia que existe é só para o loop emendar e fica
-  // fora da tela).
-  const rolar = comunidades.length >= 8;
+  const comunidades = (vitrine?.comunidades ?? []).filter((c) => c?.nome).slice(0, 12);
+  // A faixa rola devagar e as logos somem nas bordas. Com poucos servidores
+  // (menos de 6) não dá para rolar sem a mesma logo aparecer duas vezes na
+  // tela, então ficam paradas no centro.
+  const rolar = comunidades.length >= 6;
   const iniciais = (nome) =>
     escapar(
       String(nome)
