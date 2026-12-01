@@ -3057,7 +3057,7 @@ export function paginaQuemSomos() {
       .perfil-caixa h3 { margin: 0 0 6px; font-size: .75rem; letter-spacing: .08em; text-transform: uppercase; color: var(--texto-fraco); }
       .perfil-caixa p { margin: 0; line-height: 1.6; }
       .perfil-caixa p + p { margin-top: 8px; }
-      .perfil-acoes { margin-top: 16px; text-align: center; }
+      .perfil-acoes { margin-top: 16px; display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
       .sobre-fim { text-align: center; }
     </style>
 
@@ -3092,12 +3092,15 @@ export function paginaQuemSomos() {
         </ul>
         <div class="perfil-caixa">
           <h3>Sobre mim</h3>
-          <p>Jogador de LoL e de Discord. O Ward começou para resolver um problema das minhas próprias calls:
-          toda atualização, alguém perguntava o que tinha mudado e ninguém queria sair do jogo para procurar.</p>
-          <p>Hoje cuido do bot e do site, e o que guia o projeto é o que as comunidades pedem.</p>
+          <p>Jogador de LoL e usuário de Discord há muito tempo. O Ward começou para resolver um problema
+          bem comum: sair do Discord para procurar as atualizações e novidades do LoL, ou alguém perguntar na
+          call o que tinha mudado e ninguém querer ir até o site para ver.</p>
+          <p>Hoje cuido do bot e do site, e o que guia o projeto é o que as comunidades pedem. Tem alguma
+          sugestão? Fique à vontade para me mandar na DM. Por enquanto ainda não temos um servidor de suporte.</p>
         </div>
         <div class="perfil-acoes">
-          <a class="botao vazado discreto" href="https://github.com/rafaelsilvacorreia22" target="_blank" rel="noopener">Ver no GitHub ↗</a>
+          <a class="botao destaque discreto" href="https://discord.com/users/360283677139402752" target="_blank" rel="noopener">Falar comigo no Discord ↗</a>
+          <a class="botao vazado discreto" href="https://github.com/rafaelsilvacorreia22" target="_blank" rel="noopener">GitHub ↗</a>
         </div>
       </div>
     </article>
