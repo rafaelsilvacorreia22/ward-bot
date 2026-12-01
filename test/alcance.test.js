@@ -53,7 +53,8 @@ test("post de promoções não cita o OP.GG", () => {
 test("comunidade sem ícone mostra as iniciais do nome", async () => {
   const { secaoNumeros } = await import("../src/paginas.js");
   const html = secaoNumeros({ alcance: { servidores: 2, membros: 2000 }, comunidades: [{ id: "1", nome: "Gamepass Brasil 🇧🇷", icone: null, membros: 1900 }] });
-  assert.match(html, /<span class="comunidade-sigla">GB<\/span>/);
+  assert.match(html, /<span class="comunidade-sigla"[^>]*>GB<\/span>/);
+  assert.match(html, /aria-label="Gamepass Brasil/, "nome continua acessível");
   assert.doesNotMatch(html, /membros<\/small>/, "não mostra a quantidade de membros");
   const pequeno = secaoNumeros({ alcance: { servidores: 2, membros: 2000 }, comunidades: [{ id: "2", nome: "Servidor Pequeno", membros: 40 }] });
   assert.doesNotMatch(pequeno, /Servidor Pequeno/, "servidor pequeno fica de fora");

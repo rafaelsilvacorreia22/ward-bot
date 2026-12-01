@@ -780,14 +780,12 @@ const ESTILO = `
   .comunidades-titulo { display: flex; align-items: center; gap: 18px; margin: 0 0 22px; font-family: "Big Shoulders Display", sans-serif; font-weight: 700; font-size: .85rem; letter-spacing: .32em; text-transform: uppercase; color: var(--texto); white-space: nowrap; }
   .comunidades-titulo::before, .comunidades-titulo::after { content: ""; flex: 1; height: 1px; background: var(--linha); }
   .faixa-rolante { overflow: hidden; -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); }
-  .trilho { display: flex; gap: 14px; width: max-content; padding: 4px 0; animation: rolar-comunidades 50s linear infinite; }
+  .trilho { display: flex; gap: 56px; width: max-content; padding: 6px 0; animation: rolar-comunidades 40s linear infinite; }
   .faixa-rolante:hover .trilho { animation-play-state: paused; }
-  .comunidade { display: inline-flex; align-items: center; gap: 12px; padding: 10px 18px 10px 10px; background: var(--superficie); border: 1px solid var(--latao-escuro); clip-path: var(--degrau-p); white-space: nowrap; }
-  .comunidade img, .comunidade-sigla { width: 36px; height: 36px; border-radius: 10px; flex: none; }
-  .comunidade-sigla { display: grid; place-items: center; background: var(--superficie-2); color: var(--latao); font-family: "Big Shoulders Display", sans-serif; font-weight: 800; font-size: .95rem; }
-  .comunidade-texto { display: flex; flex-direction: column; line-height: 1.2; }
-  .comunidade-texto strong { font-size: .95rem; font-weight: 600; color: var(--texto); }
-  .comunidade-texto small { font-size: .75rem; color: var(--texto-fraco); }
+  .comunidade { display: inline-flex; flex: none; transition: transform .2s; }
+  .comunidade:hover { transform: scale(1.08); }
+  .comunidade img, .comunidade-sigla { width: 72px; height: 72px; border-radius: 22px; }
+  .comunidade-sigla { display: grid; place-items: center; background: var(--superficie-2); color: var(--latao); font-family: "Big Shoulders Display", sans-serif; font-weight: 800; font-size: 1.5rem; }
   @keyframes rolar-comunidades { from { transform: translateX(0); } to { transform: translateX(-50%); } }
   @media (prefers-reduced-motion: reduce) { .trilho { animation: none; flex-wrap: wrap; justify-content: center; width: auto; } .faixa-rolante { -webkit-mask-image: none; mask-image: none; } }
   .opcional { font-style: normal; font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; color: var(--texto-fraco); border: 1px solid var(--linha); padding: 1px 6px; margin-left: 6px; }
@@ -1500,11 +1498,13 @@ export function secaoNumeros(vitrine) {
         .slice(0, 2)
         .toUpperCase() || "W"
     );
-  const item = (c) => `<span class="comunidade">${
+  // Só a logo de cada servidor; o nome fica no texto alternativo e ao passar
+  // o mouse.
+  const item = (c) => `<span class="comunidade" title="${escapar(c.nome)}">${
     c.icone
-      ? `<img src="https://cdn.discordapp.com/icons/${escapar(c.id)}/${escapar(c.icone)}.png?size=64" alt="" width="36" height="36" loading="lazy">`
-      : `<span class="comunidade-sigla">${iniciais(c.nome)}</span>`
-  }<span class="comunidade-texto"><strong>${escapar(c.nome)}</strong></span></span>`;
+      ? `<img src="https://cdn.discordapp.com/icons/${escapar(c.id)}/${escapar(c.icone)}.png?size=128" alt="${escapar(c.nome)}" width="72" height="72" loading="lazy">`
+      : `<span class="comunidade-sigla" role="img" aria-label="${escapar(c.nome)}">${iniciais(c.nome)}</span>`
+  }</span>`;
   return `
     <section class="faixa numeros-faixa">
       <div class="limite">
