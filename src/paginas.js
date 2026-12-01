@@ -3033,9 +3033,9 @@ export function paginaQuemSomos() {
           radial-gradient(120% 140% at 85% -20%, color-mix(in srgb, var(--latao) 45%, transparent) 0%, transparent 55%),
           linear-gradient(135deg, #1f8f78 0%, #2fbba0 45%, #11463f 100%);
       }
-      .perfil-corpo { position: relative; padding: 0 20px 20px; }
+      .perfil-corpo { position: relative; padding: 0 20px 20px; text-align: center; }
       .perfil-avatar {
-        position: relative; width: 112px; height: 112px; margin-top: -56px;
+        position: relative; width: 112px; height: 112px; margin: -56px auto 0;
         border-radius: 50%; border: 6px solid var(--superficie-2);
         background: radial-gradient(circle at 50% 40%, #2a3134 0%, #14181a 100%);
       }
@@ -3047,7 +3047,7 @@ export function paginaQuemSomos() {
       }
       .perfil-nome { margin: 12px 0 0; font-size: 1.45rem; line-height: 1.2; }
       .perfil-cargo { margin: 2px 0 0; color: var(--texto-fraco); font-size: .95rem; }
-      .perfil-selos { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 0; padding: 0; list-style: none; }
+      .perfil-selos { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 12px 0 0; padding: 0; list-style: none; }
       .perfil-selos li {
         font-size: .78rem; padding: 3px 10px; border-radius: 999px;
         background: color-mix(in srgb, var(--verde) 16%, var(--superficie));
