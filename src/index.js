@@ -812,13 +812,15 @@ async function checarYoutube(env, apenasGuild) {
 // nunca chama a Riot nem o site do LoL. É decoração — se faltar, a página sai
 // sem ela, nunca quebra.
 // Servidores mostrados na faixa "Comunidades que usam o Ward" da inicial:
-// só os de pelo menos 30 membros (servidor de teste ou recém-criado fica de
-// fora), dos maiores para os menores, no máximo 24.
+// só os principais — pelo menos 100 membros, os 6 maiores.
+const MINIMO_MEMBROS_VITRINE = 100;
+const MAXIMO_SERVIDORES_VITRINE = 6;
+
 function servidoresParaVitrine(servidores) {
   return servidores
-    .filter((g) => (g.approximate_member_count ?? 0) >= 30)
+    .filter((g) => (g.approximate_member_count ?? 0) >= MINIMO_MEMBROS_VITRINE)
     .sort((a, b) => (b.approximate_member_count ?? 0) - (a.approximate_member_count ?? 0))
-    .slice(0, 24)
+    .slice(0, MAXIMO_SERVIDORES_VITRINE)
     .map((g) => ({ id: g.id, nome: g.name, icone: g.icon ?? null, membros: g.approximate_member_count ?? 0 }));
 }
 

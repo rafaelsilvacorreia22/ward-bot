@@ -1481,7 +1481,10 @@ export function secaoNumeros(vitrine) {
         <span class="numero-titulo">${titulo}</span>
         <span class="numero-texto">${texto}</span>
       </div>`;
-  const comunidades = (vitrine?.comunidades ?? []).filter((c) => c?.nome);
+  // Só as principais (a lista guardada antes desta regra podia ter mais).
+  const comunidades = (vitrine?.comunidades ?? [])
+    .filter((c) => c?.nome && (c.membros ?? 0) >= 100)
+    .slice(0, 6);
   // A faixa precisa de itens suficientes para não ficar com buraco: repete a
   // lista até encher, e duplica para o loop da animação emendar.
   let rodada = [...comunidades];
@@ -1501,7 +1504,7 @@ export function secaoNumeros(vitrine) {
     c.icone
       ? `<img src="https://cdn.discordapp.com/icons/${escapar(c.id)}/${escapar(c.icone)}.png?size=64" alt="" width="36" height="36" loading="lazy">`
       : `<span class="comunidade-sigla">${iniciais(c.nome)}</span>`
-  }<span class="comunidade-texto"><strong>${escapar(c.nome)}</strong><small>${numeroDeJogadores(c.membros)} membros</small></span></span>`;
+  }<span class="comunidade-texto"><strong>${escapar(c.nome)}</strong></span></span>`;
   return `
     <section class="faixa numeros-faixa">
       <div class="limite">
