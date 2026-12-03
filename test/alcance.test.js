@@ -77,3 +77,16 @@ test("página quem somos tem o cartão do criador", async () => {
   assert.match(html, /src="\/criador\.webp"/);
   assert.match(html, /Sem vínculo com a Riot/);
 });
+
+test("painel mostra os prováveis robôs à parte", () => {
+  const html = paginaUso([], [], [], {
+    estatisticas: {
+      totais: { pessoas7: 3, pessoas30: 5 },
+      robos: { total: 50, semana: 28, emBuilds: 49, redes: [{ rede: "Rede <X>", total: 40 }] },
+      porDia: [], vistasPorDia: [], paginas: [], canais: [], eventos: [], builds: [], metricas: [], hoje: "2026-12-03",
+    },
+  });
+  assert.match(html, /<h2>Prováveis robôs<\/h2>/);
+  assert.match(html, /50 robôs fora da conta/);
+  assert.match(html, /Rede &lt;X&gt;/);
+});

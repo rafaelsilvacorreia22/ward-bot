@@ -1032,6 +1032,8 @@ async function receberVista(request, texto, env) {
     hash: await codigoDaPessoa(request, env),
     caminho,
     origem: origemDaVisita(dados.q, dados.r),
+    humano: dados.h === 1,
+    rede: String(request.cf?.asOrganization ?? "").slice(0, 80) || null,
   });
 }
 

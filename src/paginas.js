@@ -1127,11 +1127,12 @@ ${corpo}
   (function () {
     if (location.pathname.indexOf("/admin") === 0) return;
     var enviado = false;
+    var dados = { c: location.pathname, q: location.search, r: document.referrer };
     function enviar() {
       if (enviado || document.visibilityState !== "visible" || document.prerendering) return;
       enviado = true;
       try {
-        navigator.sendBeacon("/v", JSON.stringify({ c: location.pathname, q: location.search, r: document.referrer }));
+        navigator.sendBeacon("/v", JSON.stringify(dados));
         var p = new URLSearchParams(location.search);
         if (p.has("ref") || p.has("utm_source")) {
           p.delete("ref"); p.delete("utm_source");
@@ -1143,6 +1144,16 @@ ${corpo}
     enviar();
     document.addEventListener("visibilitychange", enviar);
     document.addEventListener("prerenderingchange", enviar);
+    // Pessoa mexe na página (rola, toca, move o mouse, aperta tecla); robô
+    // que só carrega e lê não. O primeiro gesto avisa o Ward, uma vez só.
+    var gestos = ["pointerdown", "pointermove", "touchstart", "wheel", "keydown"];
+    function interagiu(e) {
+      if (e && e.isTrusted === false) return;
+      gestos.forEach(function (g) { removeEventListener(g, interagiu, true); });
+      if (navigator.webdriver) return;
+      try { navigator.sendBeacon("/v", JSON.stringify(Object.assign({ h: 1 }, dados))); } catch (e) {}
+    }
+    gestos.forEach(function (g) { addEventListener(g, interagiu, { capture: true, passive: true }); });
   })();
 
   document.getElementById("alternar-tema").addEventListener("click", function () {
@@ -2351,7 +2362,7 @@ export function paginaUso(servidores, configs, uso, estadoGlobal = {}) {
       })}
       ${numeroDestaque("Pessoas no site em 7 dias", fmt(t.pessoas7), {
         serie: dias30.slice(-14).map((d) => pessoasDia.get(d) ?? 0),
-        detalhe: `${fmt(t.pessoas30)} em 30 dias`,
+        detalhe: `${fmt(t.pessoas30)} em 30 dias${est?.robos?.total ? ` · ${fmt(est.robos.total)} robôs fora da conta` : ""}`,
       })}
       ${numeroDestaque("Clicaram em adicionar", fmt(t.convidaram30), {
         detalhe: t.pessoas30 ? `${((t.convidaram30 / t.pessoas30) * 100).toFixed(1).replace(".", ",")}% de quem visitou (30 dias)` : "últimos 30 dias",
@@ -2445,6 +2456,16 @@ export function paginaUso(servidores, configs, uso, estadoGlobal = {}) {
           ],
           "Sem visitas ainda."
         )}
+      </div>
+      <div class="cartao">
+        <h2>Prováveis robôs</h2>
+        <p class="fraco">Abriram páginas mas nunca rolaram, tocaram, mexeram o mouse ou apertaram tecla. Ficam fora de todos os números acima (30 dias).</p>
+        <p><strong>${fmt(est?.robos?.total ?? 0)}</strong> no total · <strong>${fmt(est?.robos?.semana ?? 0)}</strong> nos últimos 7 dias · <strong>${fmt(est?.robos?.emBuilds ?? 0)}</strong> só em páginas de build</p>
+        ${barrasHorizontais(
+          (est?.robos?.redes ?? []).map((r) => ({ rotulo: escapar(r.rede), rotuloTexto: r.rede, valor: r.total })),
+          "Nenhum robô contado ainda."
+        )}
+        <p class="fraco">Rede = empresa dona do endereço de internet, como o Cloudflare informa. Só aparece para quem chegou depois de 03/12.</p>
       </div>
     </div>`;
 

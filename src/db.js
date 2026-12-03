@@ -341,15 +341,19 @@ export function diaBrasil(data = new Date()) {
 // linha com a origem de chegada; pessoa que já existe só atualiza o último
 // dia (e soma um dia se for outro dia). Página repetida no mesmo dia e
 // presença repetida são ignoradas — recarregar não conta de novo.
-export async function registrarVista(env, { hash, caminho, origem }) {
+// humano: a página avisou que a pessoa mexeu nela (ver 0018). Uma vez
+// marcada, a pessoa continua humana.
+export async function registrarVista(env, { hash, caminho, origem, humano = false, rede = null }) {
   const dia = diaBrasil();
   await env.DB.batch([
     env.DB.prepare(
-      `INSERT INTO pessoas (hash, primeiro_dia, ultimo_dia, origem) VALUES (?, ?, ?, ?)
+      `INSERT INTO pessoas (hash, primeiro_dia, ultimo_dia, origem, humano, rede) VALUES (?, ?, ?, ?, ?, ?)
        ON CONFLICT(hash) DO UPDATE SET
          dias = dias + (CASE WHEN ultimo_dia < excluded.ultimo_dia THEN 1 ELSE 0 END),
-         ultimo_dia = excluded.ultimo_dia`
-    ).bind(hash, dia, dia, origem),
+         ultimo_dia = excluded.ultimo_dia,
+         humano = MAX(humano, excluded.humano),
+         rede = COALESCE(rede, excluded.rede)`
+    ).bind(hash, dia, dia, origem, humano ? 1 : 0, rede),
     env.DB.prepare("INSERT OR IGNORE INTO presencas (dia, hash) VALUES (?, ?)").bind(dia, hash),
     env.DB.prepare("INSERT OR IGNORE INTO vistas (dia, hash, caminho) VALUES (?, ?, ?)").bind(dia, hash, caminho),
   ]);
@@ -422,26 +426,26 @@ export async function estatisticasDoSite(env) {
   const dia = (n) => diaBrasil(new Date(Date.now() - n * 86400000));
   const desde = dia(29);
   const desde7 = dia(6);
-  const [porDia, vistasPorDia, totais, paginas, canais, eventos, builds, metricas] = await env.DB.batch([
+  const [porDia, vistasPorDia, totais, paginas, canais, eventos, builds, metricas, robos, redesRobo] = await env.DB.batch([
     env.DB.prepare(
       `SELECT p.dia, COUNT(*) AS pessoas, SUM(CASE WHEN pe.primeiro_dia = p.dia THEN 1 ELSE 0 END) AS novas
        FROM presencas p JOIN pessoas pe ON pe.hash = p.hash
-       WHERE p.dia >= ? GROUP BY p.dia`
+       WHERE p.dia >= ? AND pe.humano = 1 GROUP BY p.dia`
     ).bind(desde),
-    env.DB.prepare("SELECT dia, COUNT(*) AS vistas FROM vistas WHERE dia >= ? GROUP BY dia").bind(desde),
+    env.DB.prepare("SELECT dia, COUNT(*) AS vistas FROM vistas WHERE dia >= ? AND hash IN (SELECT hash FROM pessoas WHERE humano = 1) GROUP BY dia").bind(desde),
     env.DB.prepare(
       `SELECT
-         (SELECT COUNT(DISTINCT hash) FROM presencas WHERE dia >= ?1) AS pessoas30,
-         (SELECT COUNT(DISTINCT hash) FROM presencas WHERE dia >= ?2) AS pessoas7,
-         (SELECT COUNT(*) FROM vistas WHERE dia >= ?1) AS vistas30,
-         (SELECT COUNT(DISTINCT hash) FROM vistas WHERE dia >= ?1 AND caminho LIKE '/build%') AS viramBuild30,
-         (SELECT COUNT(*) FROM pessoas WHERE ultimo_dia >= ?1 AND dias > 1) AS voltaram30,
-         (SELECT COUNT(*) FROM pessoas WHERE ultimo_dia >= ?1 AND convidou = 1) AS convidaram30,
-         (SELECT COUNT(*) FROM pessoas WHERE ultimo_dia >= ?1 AND entrou = 1) AS entraram30,
+         (SELECT COUNT(DISTINCT hash) FROM presencas WHERE dia >= ?1 AND hash IN (SELECT hash FROM pessoas WHERE humano = 1)) AS pessoas30,
+         (SELECT COUNT(DISTINCT hash) FROM presencas WHERE dia >= ?2 AND hash IN (SELECT hash FROM pessoas WHERE humano = 1)) AS pessoas7,
+         (SELECT COUNT(*) FROM vistas WHERE dia >= ?1 AND hash IN (SELECT hash FROM pessoas WHERE humano = 1)) AS vistas30,
+         (SELECT COUNT(DISTINCT hash) FROM vistas WHERE dia >= ?1 AND caminho LIKE '/build%' AND hash IN (SELECT hash FROM pessoas WHERE humano = 1)) AS viramBuild30,
+         (SELECT COUNT(*) FROM pessoas WHERE ultimo_dia >= ?1 AND humano = 1 AND dias > 1) AS voltaram30,
+         (SELECT COUNT(*) FROM pessoas WHERE ultimo_dia >= ?1 AND humano = 1 AND convidou = 1) AS convidaram30,
+         (SELECT COUNT(*) FROM pessoas WHERE ultimo_dia >= ?1 AND humano = 1 AND entrou = 1) AS entraram30,
          (SELECT MIN(primeiro_dia) FROM pessoas) AS inicio`
     ).bind(desde, desde7),
     env.DB.prepare(
-      `SELECT caminho, COUNT(DISTINCT hash) AS pessoas FROM vistas WHERE dia >= ?
+      `SELECT caminho, COUNT(DISTINCT hash) AS pessoas FROM vistas WHERE dia >= ? AND hash IN (SELECT hash FROM pessoas WHERE humano = 1)
        GROUP BY caminho ORDER BY pessoas DESC LIMIT 15`
     ).bind(desde),
     // Canal = por onde a pessoa chegou na primeira vez. É a tabela que diz
@@ -450,11 +454,24 @@ export async function estatisticasDoSite(env) {
     env.DB.prepare(
       `SELECT origem, COUNT(*) AS pessoas, SUM(convidou) AS convidaram, SUM(entrou) AS entraram,
               SUM(CASE WHEN dias > 1 THEN 1 ELSE 0 END) AS voltaram
-       FROM pessoas WHERE primeiro_dia >= ? GROUP BY origem ORDER BY pessoas DESC, convidaram DESC LIMIT 20`
+       FROM pessoas WHERE primeiro_dia >= ? AND humano = 1 GROUP BY origem ORDER BY pessoas DESC, convidaram DESC LIMIT 20`
     ).bind(desde),
     env.DB.prepare("SELECT dia, evento, total FROM eventos WHERE dia >= ?").bind(desde),
     env.DB.prepare("SELECT campeao, modo, total, ultimo FROM builds_pedidas ORDER BY total DESC LIMIT 12"),
     env.DB.prepare("SELECT dia, servidores, membros FROM metricas_diarias WHERE dia >= ? ORDER BY dia").bind(desde),
+    // Quem abriu páginas sem nunca mexer nelas: provável robô. Fica fora de
+    // todos os números acima e aparece à parte, com as páginas e as redes.
+    env.DB.prepare(
+      `SELECT COUNT(*) AS total,
+              SUM(CASE WHEN ultimo_dia >= ?2 THEN 1 ELSE 0 END) AS semana,
+              (SELECT COUNT(DISTINCT v.hash) FROM vistas v JOIN pessoas pe ON pe.hash = v.hash
+                WHERE v.dia >= ?1 AND pe.humano = 0 AND v.caminho LIKE '/build/%') AS emBuilds
+       FROM pessoas WHERE ultimo_dia >= ?1 AND humano = 0`
+    ).bind(desde, desde7),
+    env.DB.prepare(
+      `SELECT COALESCE(rede, 'desconhecida') AS rede, COUNT(*) AS total FROM pessoas
+       WHERE ultimo_dia >= ? AND humano = 0 GROUP BY 1 ORDER BY total DESC LIMIT 6`
+    ).bind(desde),
   ]);
   return {
     porDia: porDia.results,
@@ -465,6 +482,7 @@ export async function estatisticasDoSite(env) {
     eventos: eventos.results,
     builds: builds.results,
     metricas: metricas.results,
+    robos: { ...(robos.results[0] ?? {}), redes: redesRobo.results },
     hoje: diaBrasil(),
   };
 }
