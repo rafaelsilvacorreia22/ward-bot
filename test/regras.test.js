@@ -37,6 +37,7 @@ test("robôs ficam de fora da contagem", () => {
 test("só páginas que existem entram na conta", () => {
   assert.equal(caminhoParaContar("/"), "/");
   assert.equal(caminhoParaContar("/promocoes"), "/promocoes");
+  assert.equal(caminhoParaContar("/quem-somos"), "/quem-somos");
   assert.equal(caminhoParaContar("/build/Fizz"), "/build/Fizz");
   assert.equal(caminhoParaContar("/dashboard/1049008778588201111"), "/dashboard/servidor");
   assert.equal(caminhoParaContar("/admin/uso"), null);

@@ -34,7 +34,7 @@ export function caminhoParaContar(caminho) {
   if (typeof caminho !== "string") return null;
   if (/^\/dashboard\/\d+/.test(caminho)) return "/dashboard/servidor";
   if (/^\/build\/[A-Za-z]{2,20}$/.test(caminho)) return caminho;
-  return ["/", "/build", "/promocoes", "/dashboard", "/privacidade", "/termos"].includes(caminho) ? caminho : null;
+  return ["/", "/build", "/promocoes", "/quem-somos", "/dashboard", "/privacidade", "/termos"].includes(caminho) ? caminho : null;
 }
 
 // Por onde a pessoa chegou. Primeiro vale a etiqueta do link
