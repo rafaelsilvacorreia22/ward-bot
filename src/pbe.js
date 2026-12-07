@@ -56,7 +56,7 @@ export function linhasDosIcones(icones) {
     if (lista.length >= 3) linhas.push(`• **${prefixo}** · ${lista.length} ícones`);
     else soltos.push(...lista);
   }
-  const limpo = (t) => String(t).replace(/^Ícone\s+(de\s+)?/i, "").replace(/\s+[–-]\s+/, ": ");
+  const limpo = (t) => String(t).replace(/^Ícone\s+(de\s+)?/i, "").replace(/\s+[–-]\s+/, " · ");
   return [...soltos.map((i) => `• ${limpo(i.title)}`), ...linhas];
 }
 
