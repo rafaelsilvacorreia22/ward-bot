@@ -241,3 +241,17 @@ export async function varrerPbe(env, { pegarEstado, salvarEstado }) {
   }
   return { skins: skins.length, icones: icones.length, versao: versao.split("+")[0], dados: { skins: await comImagens(skins), icones } };
 }
+
+// Para o botão "postar agora" do painel quando ainda não há post guardado:
+// monta na hora o que o PBE tem de diferente do jogo atual. Só os ícones —
+// dá para comparar os dois arquivos dentro do limite de uma requisição; as
+// skins precisam da varredura aos poucos.
+export async function novidadesAgora() {
+  const [pbe, atual] = await Promise.all([
+    baixar(`${PBE_DADOS}/summoner-icons.json`, true),
+    baixar(`${CDRAGON}/latest/plugins/rcp-be-lol-game-data/global/pt_br/v1/summoner-icons.json`, true),
+  ]);
+  const { version } = await baixar(`${CDRAGON}/pbe/content-metadata.json`).catch(() => ({ version: "" }));
+  const { novos } = iconesDoTexto(pbe, new Set(iconesDoTexto(atual, null).ids));
+  return mensagensDoPbe({ versao: version.split(".").slice(0, 2).join("."), icones: novos });
+}

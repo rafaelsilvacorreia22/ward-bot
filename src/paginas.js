@@ -1857,7 +1857,6 @@ const MENSAGENS_STATUS = {
   promocoes: "✓ Promoções postadas no canal!",
   youtube: "✓ Último vídeo postado no canal!",
   pbe: "✓ Últimas novidades do PBE postadas no canal!",
-  sem_pbe: "O Ward ainda não viu novidade no PBE desde que o aviso foi criado. Assim que aparecer, dá para postar.",
   sem_canal: "Escolhe um canal antes de postar.",
   erro: "Não consegui postar agora — tenta de novo em instantes.",
   noticia: "✓ Notícia postada no canal!",

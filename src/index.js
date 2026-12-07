@@ -113,7 +113,7 @@ import {
 import { traduzirParaPtBr } from "./traducao.js";
 import { buscarNoticias, mensagemDaNoticia } from "./noticias.js";
 import { buscarNotas, mensagensDoPatch, camadasDaArte, FUNDO_PERMITIDO } from "./patchnotes.js";
-import { varrerPbe, mensagensDoPbe } from "./pbe.js";
+import { varrerPbe, mensagensDoPbe, novidadesAgora } from "./pbe.js";
 import { comCargo, ehRobo, caminhoParaContar, origemDaVisita } from "./regras.js";
 
 // Os dois crons do wrangler.jsonc. O texto tem que bater exatamente com o de
@@ -1580,9 +1580,14 @@ async function rotear(request, env, ctx) {
           } else if (tipo === "promocoes") {
             await enviarMensagem(env, canalId, comCargo(mensagemPromocoes(await buscarPromocoes(env)), dados.get(campoCargo[tipo])));
           } else if (tipo === "pbe") {
-            const ultimos = JSON.parse((await pegarEstado(env, "pbe_ultimo_post")) ?? "null");
-            if (!Array.isArray(ultimos) || !ultimos.length) status = "sem_pbe";
-            for (const [i, corpo] of (ultimos ?? []).entries()) {
+            // Sempre posta: o último que o Ward guardou ou, sem nenhum guardado,
+            // o que o PBE tem de novo agora em relação ao jogo.
+            let ultimos = JSON.parse((await pegarEstado(env, "pbe_ultimo_post")) ?? "null");
+            if (!Array.isArray(ultimos) || !ultimos.length) {
+              ultimos = await novidadesAgora();
+              ctx.waitUntil(salvarEstado(env, "pbe_ultimo_post", JSON.stringify(ultimos)).catch(ignorar("index")));
+            }
+            for (const [i, corpo] of ultimos.entries()) {
               await enviarMensagem(env, canalId, i === 0 ? comCargo(corpo, dados.get(campoCargo[tipo])) : corpo);
             }
           } else {
