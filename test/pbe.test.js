@@ -1,7 +1,7 @@
 // Post de novidades do PBE.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mensagemDoPbe, linhasDosIcones, arquivoDoPbe, FUNDO_PBE_PERMITIDO } from "../src/pbe.js";
+import { mensagensDoPbe, linhasDosIcones, arquivoDoPbe, IMAGEM_DO_PBE } from "../src/pbe.js";
 
 const skins = [
   { id: 92073, name: "Riven Vitoriosa", rarity: "kNoRarity", uncenteredSplashPath: "/lol-game-data/assets/ASSETS/Characters/Riven/Skins/Skin73/Images/riven_splash_uncentered_73.SKINS_Riven_Skin73.jpg" },
@@ -15,23 +15,29 @@ const icones = [
 test("caminho do cliente vira arquivo do PBE em minúsculas", () => {
   const u = arquivoDoPbe(skins[1].uncenteredSplashPath);
   assert.equal(u, "https://raw.communitydragon.org/pbe/plugins/rcp-be-lol-game-data/global/default/assets/characters/nami/skins/skin69/images/nami_splash_uncentered_69.skins_nami_skin69.jpg");
-  assert.match(u, FUNDO_PBE_PERMITIDO);
-  assert.doesNotMatch("https://exemplo.com/a.jpg", FUNDO_PBE_PERMITIDO);
+  assert.match(u, IMAGEM_DO_PBE);
+  assert.doesNotMatch("https://exemplo.com/a.jpg", IMAGEM_DO_PBE);
 });
 
 test("ícones da mesma leva viram uma linha", () => {
   assert.deepEqual(linhasDosIcones(icones), ["• Moldura Nami Inverno Mágico", "• **Temporada 2026** · 3 ícones"]);
 });
 
-test("post do PBE: arte da skin mais rara no topo, skins e ícones", () => {
-  const json = JSON.stringify(mensagemDoPbe({ site: "https://wardbot.com.br", versao: "16.24", skins, icones }));
-  assert.match(json, /arte\/pbe\.jpg\?fundo=[^"]*nami_splash/);
-  assert.match(json, /## Skins e ícones novos no PBE/);
-  assert.match(json, /2 skins novas e 4 ícones novos/);
-  assert.match(json, /riven_splash/, "as outras skins ganham imagem própria");
-  assert.match(json, /### Nami Inverno Mágico · Épica/);
-  assert.match(json, /### Ícones novos/);
-  assert.match(json, /profile-icons\/7357\.jpg/);
+test("post do PBE: um card de notícia por skin e um com os ícones", () => {
+  const comImagem = skins.map((x) => ({ ...x, description: "Uma feiticeira de gelo.", imagem: arquivoDoPbe(x.uncenteredSplashPath) }));
+  comImagem[0].imagem = null; // Riven ainda sem arte
+  const msgs = mensagensDoPbe({ versao: "16.24", skins: comImagem, icones });
+  assert.equal(msgs.length, 3, "2 skins + ícones");
+  const [nami, riven, icon] = msgs.map((m) => JSON.stringify(m));
+  assert.match(nami, /## Nami Inverno Mágico/, "a mais rara vem primeiro");
+  assert.match(nami, /Skin Épica/);
+  assert.match(nami, /> Uma feiticeira de gelo\./);
+  assert.match(nami, /nami_splash/);
+  assert.doesNotMatch(nami, /arte\/pbe/, "sem a arte no estilo do patch");
+  assert.match(riven, /Ainda não há imagens desta skin/);
+  assert.doesNotMatch(riven, /"type":12/, "sem galeria quando não tem imagem");
+  assert.match(icon, /4 ícones novos no PBE/);
+  assert.match(icon, /profile-icons\/7357\.jpg/);
 });
 
 test("ícones lidos direto do texto: só os que não eram conhecidos", async () => {

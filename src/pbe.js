@@ -9,7 +9,7 @@
 // Aqui fica só a parte de montar a mensagem; buscar e comparar os arquivos
 // fica para quem chama.
 
-import { CORES, texto, galeria, divisoria, mensagemEmBloco } from "./visual.js";
+import { CORES, texto, galeria, mensagemEmBloco, resumir, citar } from "./visual.js";
 
 const CDRAGON = "https://raw.communitydragon.org";
 
@@ -21,10 +21,8 @@ export function arquivoDoPbe(caminho) {
   return `${CDRAGON}/pbe/plugins/rcp-be-lol-game-data/global/default/${resto}`;
 }
 
-// Arte do topo: a splash em destaque com a camada "PBE" do Ward por cima
-// (ver a rota /arte/pbe.jpg em index.js). Só aceita fundo do PBE.
-export const FUNDO_PBE_PERMITIDO = /^https:\/\/raw\.communitydragon\.org\/pbe\/[a-z0-9_./-]+\.(jpg|png)$/;
-export const urlArteDoPbe = (site, fundo) => `${site}/arte/pbe.jpg?fundo=${encodeURIComponent(fundo)}`;
+// Só imagens vindas do PBE entram no post.
+export const IMAGEM_DO_PBE = /^https:\/\/raw\.communitydragon\.org\/pbe\/[a-z0-9_./-]+\.(jpg|png)$/;
 
 const RARIDADE = {
   kUltimate: "Suprema",
@@ -60,60 +58,79 @@ export function linhasDosIcones(icones) {
   return [...soltos.map((i) => `• ${limpo(i.title)}`), ...linhas];
 }
 
-// Monta o post no mesmo formato das notícias (arte grande no topo, linha
-// pequena de categoria, título e texto curto), com cada skin nova ganhando
-// a própria imagem grande. skins: [{ id, name, rarity, uncenteredSplashPath,
-// splashPath }] do skins.json; icones: [{ id, title, imagePath }] do
-// summoner-icons.json.
-const MAX_SKINS_COM_ARTE = 8;
+// Monta os posts no estilo das notícias, não no do patch: um card por skin
+// nova (a splash grande em cima, o nome, a raridade e a descrição oficial) e
+// um card com os ícones novos. Skin ainda sem imagem ganha o aviso no lugar
+// da arte. skins: [{ id, name, rarity, description, imagem }] (imagem já
+// conferida pela varredura; null quando ainda não existe); icones:
+// [{ id, title, imagePath }].
+const MAX_CARDS_DE_SKIN = 6;
 
-export function mensagemDoPbe({ site, versao, skins = [], icones = [], quando = Date.now() }) {
+export function mensagensDoPbe({ versao, skins = [], icones = [], quando = Date.now() }) {
+  const data = `<t:${Math.floor(quando / 1000)}:D>`;
+  const rodape = `-# Pode mudar até chegar ao jogo · ${data}`;
   const ordenadas = skins.slice().sort((a, b) => peso(a) - peso(b) || a.id - b.id);
-  const splash = (s) => arquivoDoPbe(s.uncenteredSplashPath || s.splashPath);
-  const nomeSkin = (s) => `${s.name}${RARIDADE[s.rarity] ? ` · ${RARIDADE[s.rarity]}` : ""}`;
-  const principal = ordenadas.find((s) => FUNDO_PBE_PERMITIDO.test(splash(s) ?? ""));
+  const mensagens = [];
 
-  const resumo = [
-    skins.length ? `${skins.length} ${skins.length === 1 ? "skin nova" : "skins novas"}` : null,
-    icones.length ? `${icones.length} ${icones.length === 1 ? "ícone novo" : "ícones novos"}` : null,
-  ].filter(Boolean);
-  const titulo = skins.length && icones.length ? "Skins e ícones novos no PBE" : skins.length ? "Skins novas no PBE" : "Ícones novos no PBE";
-
-  const pecas = [
-    principal && galeria([{ url: urlArteDoPbe(site, splash(principal)) }]),
-    texto(
-      `-# 🧪 Novidade no PBE${versao ? ` · versão ${versao}` : ""}\n## ${titulo}\n` +
-        `Chegou ao servidor de testes: ${resumo.join(" e ")}. O que aparece no PBE costuma chegar ao LoL em uma ou duas atualizações.` +
-        (principal ? `\n-# Na arte: ${principal.name}` : "") +
-        `\n-# <t:${Math.floor(quando / 1000)}:D>`
-    ),
-  ];
-
-  // Cada skin com o nome e a splash em tamanho grande (a do topo já
-  // apareceu na arte).
-  const comArte = ordenadas.slice(0, MAX_SKINS_COM_ARTE);
-  for (const s of comArte) {
-    pecas.push(divisoria());
-    pecas.push(texto(`### ${nomeSkin(s)}`));
-    if (s !== principal) pecas.push(galeria([{ url: splash(s) }]));
+  for (const s of ordenadas.slice(0, MAX_CARDS_DE_SKIN)) {
+    const imagem = s.imagem && IMAGEM_DO_PBE.test(s.imagem) ? s.imagem : null;
+    const raridade = RARIDADE[s.rarity];
+    mensagens.push(
+      mensagemEmBloco(CORES.pbe, [
+        imagem && galeria([{ url: imagem }]),
+        texto(
+          `-# 🧪 Novidade no PBE · Skin nova${versao ? ` · versão ${versao}` : ""}\n` +
+            `## ${s.name}\n` +
+            (raridade ? `**Skin ${raridade}**\n` : "") +
+            (s.description ? `${citar(resumir(s.description, 420))}\n` : "") +
+            (imagem ? "" : "-# 🖼️ Ainda não há imagens desta skin no PBE.\n") +
+            rodape
+        ),
+      ])
+    );
   }
-  if (ordenadas.length > comArte.length) {
-    pecas.push(texto(ordenadas.slice(comArte.length).map((s) => `• ${nomeSkin(s)}`).join("\n")));
+  const sobraram = ordenadas.slice(MAX_CARDS_DE_SKIN);
+  if (sobraram.length) {
+    mensagens.push(
+      mensagemEmBloco(CORES.pbe, [
+        texto(
+          `-# 🧪 Novidade no PBE\n## Mais skins novas\n${sobraram
+            .map((s) => `• **${s.name}**${RARIDADE[s.rarity] ? ` · ${RARIDADE[s.rarity]}` : ""}`)
+            .join("\n")}\n${rodape}`
+        ),
+      ])
+    );
   }
 
   if (icones.length) {
-    pecas.push(divisoria());
-    pecas.push(texto(`### Ícones novos\n${linhasDosIcones(icones).join("\n")}`));
     // Os avulsos primeiro (costumam ser os das skins), até 10 imagens.
     const avulsosPrimeiro = icones
       .slice()
       .sort((a, b) => Number(/\s[–-]\s/.test(a.title)) - Number(/\s[–-]\s/.test(b.title)) || a.id - b.id);
-    pecas.push(galeria(avulsosPrimeiro.slice(0, 10).map((i) => ({ url: arquivoDoPbe(i.imagePath) }))));
+    mensagens.push(
+      mensagemEmBloco(CORES.pbe, [
+        galeria(avulsosPrimeiro.slice(0, 10).map((i) => ({ url: arquivoDoPbe(i.imagePath) }))),
+        texto(
+          `-# 🧪 Novidade no PBE · Ícones${versao ? ` · versão ${versao}` : ""}\n` +
+            `## ${icones.length === 1 ? "Ícone novo" : `${icones.length} ícones novos`} no PBE\n` +
+            `${linhasDosIcones(icones).join("\n")}\n${rodape}`
+        ),
+      ])
+    );
   }
+  return mensagens;
+}
 
-  pecas.push(divisoria());
-  pecas.push(texto("-# Fonte: arquivos oficiais do PBE (Riot Games). Pode mudar até chegar ao jogo."));
-  return mensagemEmBloco(CORES.pbe, pecas);
+// Confere se a splash de cada skin nova já existe (às vezes a skin entra no
+// PBE antes da arte). Uma consulta leve por skin nova — são poucas.
+export async function comImagens(skins) {
+  return Promise.all(
+    skins.map(async (s) => {
+      const url = arquivoDoPbe(s.uncenteredSplashPath || s.splashPath);
+      const existe = url ? await fetch(url, { method: "HEAD" }).then((r) => r.ok).catch(() => false) : false;
+      return { id: s.id, name: s.name, rarity: s.rarity, description: s.description ?? "", imagem: existe ? url : null };
+    })
+  );
 }
 
 // ---------- varredura ----------
@@ -161,7 +178,7 @@ export function iconesDoTexto(textoBruto, conhecidos) {
   return { ids, novos };
 }
 
-// Uma rodada da varredura. Devolve { post } quando terminou uma volta e achou
+// Uma rodada da varredura. Devolve { dados } quando terminou uma volta e achou
 // novidade; quem chama envia para os servidores.
 export async function varrerPbe(env, { pegarEstado, salvarEstado }) {
   let estado = null;
@@ -202,6 +219,7 @@ export async function varrerPbe(env, { pegarEstado, salvarEstado }) {
           id: s.id,
           name: s.name,
           rarity: s.rarity,
+          description: s.description ?? "",
           uncenteredSplashPath: s.uncenteredSplashPath,
           splashPath: s.splashPath,
         });
@@ -227,5 +245,5 @@ export async function varrerPbe(env, { pegarEstado, salvarEstado }) {
   if (skins.length + icones.length > LIMITE_NOVIDADES) {
     throw new Error(`PBE: ${skins.length + icones.length} novidades de uma vez — não postei (o espelho mudou de formato?)`);
   }
-  return { skins: skins.length, icones: icones.length, versao: versao.split("+")[0], dados: { skins, icones } };
+  return { skins: skins.length, icones: icones.length, versao: versao.split("+")[0], dados: { skins: await comImagens(skins), icones } };
 }

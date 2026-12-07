@@ -113,7 +113,7 @@ import {
 import { traduzirParaPtBr } from "./traducao.js";
 import { buscarNoticias, mensagemDaNoticia } from "./noticias.js";
 import { buscarNotas, mensagensDoPatch, camadasDaArte, FUNDO_PERMITIDO } from "./patchnotes.js";
-import { FUNDO_PBE_PERMITIDO, varrerPbe, mensagemDoPbe } from "./pbe.js";
+import { varrerPbe, mensagensDoPbe } from "./pbe.js";
 import { comCargo, ehRobo, caminhoParaContar, origemDaVisita } from "./regras.js";
 
 // Os dois crons do wrangler.jsonc. O texto tem que bater exatamente com o de
@@ -786,10 +786,10 @@ async function checarPbe(env) {
   const r = await varrerPbe(env, { pegarEstado, salvarEstado });
   if (!r.dados) return r;
   const versao = r.versao.split(".").slice(0, 2).join(".");
-  const post = mensagemDoPbe({ site: SITE, versao, ...r.dados });
-  await salvarEstado(env, "pbe_ultimo_post", JSON.stringify(post));
+  const posts = mensagensDoPbe({ versao, ...r.dados });
+  await salvarEstado(env, "pbe_ultimo_post", JSON.stringify(posts));
   const alvos = await listarComAvisoLigado(env, "pbe");
-  await enfileirar(env, alvos, (c) => c.canal_do_aviso, [post], "pbe");
+  await enfileirar(env, alvos, (c) => c.canal_do_aviso, posts, "pbe");
   return { skins: r.skins, icones: r.icones, servidores: alvos.length };
 }
 
@@ -1482,30 +1482,6 @@ async function rotear(request, env, ctx) {
       return resposta;
     }
 
-    // Arte do post de novidades do PBE: a splash em destaque com a camada
-    // "PBE" do Ward por cima (public/arte/pbe-base.png). Mesmo esquema da
-    // arte do patch: montada pelo serviço de imagens e guardada em cache.
-    if (url.pathname === "/arte/pbe.jpg" && request.method === "GET") {
-      const fundo = url.searchParams.get("fundo") ?? "";
-      if (!FUNDO_PBE_PERMITIDO.test(fundo)) return new Response("Fundo não permitido.", { status: 400 });
-      const imagem = await fetch(fundo, {
-        cf: {
-          image: {
-            width: 1200,
-            height: 630,
-            fit: "cover",
-            gravity: "auto",
-            format: "jpeg",
-            quality: 88,
-            draw: [{ url: `${SITE}/arte/pbe-base.png`, top: 0, left: 0 }],
-          },
-        },
-      });
-      const resposta = new Response(imagem.body, imagem);
-      resposta.headers.set("Cache-Control", "public, max-age=2592000, immutable");
-      return resposta;
-    }
-
     // Aviso de página vista, mandado pela própria página (ver receberVista).
     // Responde na hora; a conta é feita depois.
     if (url.pathname === "/v" && request.method === "POST") {
@@ -1604,9 +1580,11 @@ async function rotear(request, env, ctx) {
           } else if (tipo === "promocoes") {
             await enviarMensagem(env, canalId, comCargo(mensagemPromocoes(await buscarPromocoes(env)), dados.get(campoCargo[tipo])));
           } else if (tipo === "pbe") {
-            const ultimo = JSON.parse((await pegarEstado(env, "pbe_ultimo_post")) ?? "null");
-            if (ultimo) await enviarMensagem(env, canalId, comCargo(ultimo, dados.get(campoCargo[tipo])));
-            else status = "sem_pbe";
+            const ultimos = JSON.parse((await pegarEstado(env, "pbe_ultimo_post")) ?? "null");
+            if (!Array.isArray(ultimos) || !ultimos.length) status = "sem_pbe";
+            for (const [i, corpo] of (ultimos ?? []).entries()) {
+              await enviarMensagem(env, canalId, i === 0 ? comCargo(corpo, dados.get(campoCargo[tipo])) : corpo);
+            }
           } else {
             const [ultimo] = await buscarVideos(env);
             await enviarMensagem(env, canalId, comCargo(mensagemVideo(ultimo), dados.get(campoCargo[tipo])));
