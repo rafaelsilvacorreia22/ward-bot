@@ -453,7 +453,7 @@ const ESTILO = `
   .titulo-secao h2 { margin-bottom: 14px; }
   .titulo-secao .ornamento { margin-bottom: 0; }
 
-  .funcoes { display: grid; gap: 20px; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); }
+  .funcoes { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
   /* Cada função é um painel alto com a amostra ao vivo embaixo: o que o bot
      faz deixa de ser texto e vira demonstração. */
   .funcao {
@@ -467,18 +467,18 @@ const ESTILO = `
     clip-path: var(--degrau);
   }
   .funcao:hover { background: var(--latao); transform: translateY(-3px); }
-  .funcao-corpo { padding: 28px 26px 20px; flex: 1; }
+  .funcao-corpo { padding: 18px 18px 10px; flex: 1; }
   .funcao-num {
     display: block; font-family: "Big Shoulders Display", sans-serif;
-    font-weight: 800; font-size: 2.6rem; line-height: 1;
+    font-weight: 800; font-size: 1.8rem; line-height: 1;
     color: transparent; -webkit-text-stroke: 1px var(--latao-escuro);
-    margin-bottom: 10px;
+    margin-bottom: 6px;
   }
-  .funcao h3 { color: var(--texto); margin-bottom: 10px; font-size: 1.5rem; }
-  .funcao p { color: var(--texto-fraco); font-size: .95rem; margin: 0; }
+  .funcao h3 { color: var(--texto); margin-bottom: 6px; font-size: 1.2rem; }
+  .funcao p { color: var(--texto-fraco); font-size: .86rem; line-height: 1.45; margin: 0; }
   /* Rodapé da função: a amostra do dado real, separada por filete duplo. */
   .funcao-ao-vivo {
-    margin: 18px 26px 24px; padding-top: 16px;
+    margin: 10px 18px 16px; padding-top: 10px;
     border-top: 2px solid var(--latao-escuro);
     box-shadow: 0 -4px 0 -3px var(--latao-escuro);
   }
@@ -494,12 +494,12 @@ const ESTILO = `
   }
   .valor-vivo {
     font-family: "Big Shoulders Display", sans-serif; font-weight: 700;
-    font-size: 1.55rem; color: var(--latao-claro); margin: 0; line-height: 1.1;
+    font-size: 1.25rem; color: var(--latao-claro); margin: 0; line-height: 1.1;
   }
   .valor-vivo small { display: block; font-family: "Spiegel", sans-serif; font-weight: 400; font-size: .8rem; letter-spacing: 0; text-transform: none; color: var(--texto-fraco); margin-top: 5px; }
   .campeoes-vivo { display: flex; flex-wrap: wrap; gap: 4px; }
-  .campeoes-vivo img { width: 34px; height: 34px; border: 1px solid var(--latao-escuro); background: var(--fundo); }
-  .campeoes-vivo img.quadro-skin { width: 48px; height: 48px; object-fit: cover; }
+  .campeoes-vivo img { width: 28px; height: 28px; border: 1px solid var(--latao-escuro); background: var(--fundo); }
+  .campeoes-vivo img.quadro-skin { width: 40px; height: 40px; object-fit: cover; }
   .video-vivo { display: flex; flex-direction: column; gap: 7px; text-decoration: none; color: var(--texto); font-size: .86rem; line-height: 1.35; }
   .video-vivo img { width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border: 1px solid var(--latao-escuro); }
   .video-vivo:hover img { border-color: var(--latao); }
@@ -1036,12 +1036,12 @@ const ESTILO = `
     .titulo-secao { margin-bottom: 24px; }
     .cartao { padding: 18px; }
     .funcoes { gap: 14px; }
-    .funcao-corpo { padding: 18px 18px 12px; }
-    .funcao-num { font-size: 2rem; margin-bottom: 6px; }
-    .funcao h3 { font-size: 1.25rem; }
-    .funcao p { font-size: .9rem; }
-    .funcao-ao-vivo { margin: 12px 18px 18px; padding-top: 12px; }
-    .valor-vivo { font-size: 1.25rem; }
+    .funcao-corpo { padding: 16px 16px 10px; }
+    .funcao-num { font-size: 1.6rem; margin-bottom: 4px; }
+    .funcao h3 { font-size: 1.15rem; }
+    .funcao p { font-size: .86rem; }
+    .funcao-ao-vivo { margin: 10px 16px 14px; padding-top: 10px; }
+    .valor-vivo { font-size: 1.15rem; }
     .previa-msg { padding: 13px; }
     .comando { padding: 12px 16px; }
     .marca { font-size: 1rem; letter-spacing: .16em; }
@@ -1647,7 +1647,7 @@ export function landing(clientId, vitrine) {
     <section class="faixa escura" id="funcoes">
       <div class="limite">
         <div class="titulo-secao revelar">
-          <h2>Seis funções, zero esforço</h2>
+          <h2>Sete funções, zero esforço</h2>
           <div class="ornamento"><i></i></div>
         </div>
         <div class="funcoes escalonar">
