@@ -23,21 +23,22 @@ test("ícones da mesma leva viram uma linha", () => {
   assert.deepEqual(linhasDosIcones(icones), ["• Moldura Nami Inverno Mágico", "• **Temporada 2026** · 3 ícones"]);
 });
 
-test("post do PBE: um card de notícia por skin e um com os ícones", () => {
+test("post do PBE: tudo numa mensagem só, sem cara de patch", () => {
   const comImagem = skins.map((x) => ({ ...x, description: "Uma feiticeira de gelo.", imagem: arquivoDoPbe(x.uncenteredSplashPath) }));
   comImagem[0].imagem = null; // Riven ainda sem arte
   const msgs = mensagensDoPbe({ versao: "16.24", skins: comImagem, icones });
-  assert.equal(msgs.length, 3, "2 skins + ícones");
-  const [nami, riven, icon] = msgs.map((m) => JSON.stringify(m));
-  assert.match(nami, /## Nami Inverno Mágico/, "a mais rara vem primeiro");
-  assert.match(nami, /Skin Épica/);
-  assert.match(nami, /> Uma feiticeira de gelo\./);
-  assert.match(nami, /nami_splash/);
-  assert.doesNotMatch(nami, /arte\/pbe/, "sem a arte no estilo do patch");
-  assert.match(riven, /Ainda não há imagens desta skin/);
-  assert.doesNotMatch(riven, /"type":12/, "sem galeria quando não tem imagem");
-  assert.match(icon, /4 ícones novos no PBE/);
-  assert.match(icon, /profile-icons\/7357\.jpg/);
+  assert.equal(msgs.length, 1, "uma mensagem para a leva inteira");
+  const json = JSON.stringify(msgs[0]);
+  assert.match(json, /## Skins e ícones novos no PBE/);
+  assert.match(json, /2 skins novas e 4 ícones novos/);
+  assert.ok(json.indexOf("Nami Inverno") < json.indexOf("Riven Vitoriosa"), "a mais rara vem primeiro");
+  assert.match(json, /\*\*Nami Inverno Mágico\*\* · Épica\\n-# Uma feiticeira de gelo\./);
+  assert.match(json, /nami_splash/);
+  assert.doesNotMatch(json, /riven_splash/, "skin sem imagem fica fora das fotos");
+  assert.match(json, /Riven Vitoriosa\*\*\\n-# Uma feiticeira de gelo\.\\n-# 🖼️ Ainda não há imagens desta skin/);
+  assert.match(json, /\*\*Ícones novos:\*\* Moldura Nami Inverno Mágico · \*\*Temporada 2026\*\* · 3 ícones/);
+  assert.match(json, /profile-icons\/7357\.jpg/);
+  assert.doesNotMatch(json, /"type":14/, "sem divisórias de seção como no patch");
 });
 
 test("ícones lidos direto do texto: só os que não eram conhecidos", async () => {
