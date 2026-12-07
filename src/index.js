@@ -113,6 +113,7 @@ import {
 import { traduzirParaPtBr } from "./traducao.js";
 import { buscarNoticias, mensagemDaNoticia } from "./noticias.js";
 import { buscarNotas, mensagensDoPatch, camadasDaArte, FUNDO_PERMITIDO } from "./patchnotes.js";
+import { FUNDO_PBE_PERMITIDO } from "./pbe.js";
 import { comCargo, ehRobo, caminhoParaContar, origemDaVisita } from "./regras.js";
 
 // Os dois crons do wrangler.jsonc. O texto tem que bater exatamente com o de
@@ -1458,6 +1459,30 @@ async function rotear(request, env, ctx) {
             format: "jpeg",
             quality: 88,
             draw: camadasDaArte(SITE, arteMatch[1]),
+          },
+        },
+      });
+      const resposta = new Response(imagem.body, imagem);
+      resposta.headers.set("Cache-Control", "public, max-age=2592000, immutable");
+      return resposta;
+    }
+
+    // Arte do post de novidades do PBE: a splash em destaque com a camada
+    // "PBE" do Ward por cima (public/arte/pbe-base.png). Mesmo esquema da
+    // arte do patch: montada pelo serviço de imagens e guardada em cache.
+    if (url.pathname === "/arte/pbe.jpg" && request.method === "GET") {
+      const fundo = url.searchParams.get("fundo") ?? "";
+      if (!FUNDO_PBE_PERMITIDO.test(fundo)) return new Response("Fundo não permitido.", { status: 400 });
+      const imagem = await fetch(fundo, {
+        cf: {
+          image: {
+            width: 1200,
+            height: 630,
+            fit: "cover",
+            gravity: "auto",
+            format: "jpeg",
+            quality: 88,
+            draw: [{ url: `${SITE}/arte/pbe-base.png`, top: 0, left: 0 }],
           },
         },
       });
