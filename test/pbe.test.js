@@ -26,9 +26,51 @@ test("ícones da mesma leva viram uma linha", () => {
 test("post do PBE: arte da skin mais rara no topo, skins e ícones", () => {
   const json = JSON.stringify(mensagemDoPbe({ site: "https://wardbot.com.br", versao: "16.24", skins, icones }));
   assert.match(json, /arte\/pbe\.jpg\?fundo=[^"]*nami_splash/);
-  assert.match(json, /# Novidades no PBE/);
+  assert.match(json, /## Skins e ícones novos no PBE/);
   assert.match(json, /2 skins novas e 4 ícones novos/);
-  assert.match(json, /\*\*Nami Inverno Mágico\*\* · Épica/);
-  assert.match(json, /## Ícones novos/);
+  assert.match(json, /riven_splash/, "as outras skins ganham imagem própria");
+  assert.match(json, /### Nami Inverno Mágico · Épica/);
+  assert.match(json, /### Ícones novos/);
   assert.match(json, /profile-icons\/7357\.jpg/);
+});
+
+test("ícones lidos direto do texto: só os que não eram conhecidos", async () => {
+  const { iconesDoTexto } = await import("../src/pbe.js");
+  const bruto = '[{"id":9,"contentId":"a","title":"Ícone Adagas","x":1},{"id":7357,"contentId":"b","title":"Moldura \\"Nami\\"","x":1}]';
+  const { ids, novos } = iconesDoTexto(bruto, new Set([9]));
+  assert.deepEqual(ids, [9, 7357]);
+  assert.equal(novos.length, 1);
+  assert.equal(novos[0].title, 'Moldura "Nami"');
+  assert.equal(iconesDoTexto(bruto, null).novos.length, 0, "sem lista de conhecidos ainda, só aprende");
+});
+
+test("varredura do PBE: primeira volta só aprende, a segunda acha a novidade", async () => {
+  const { varrerPbe } = await import("../src/pbe.js");
+  const estado = new Map();
+  const db = { pegarEstado: async (_e, k) => estado.get(k) ?? null, salvarEstado: async (_e, k, v) => void estado.set(k, v) };
+  let versao = "16.24.1+x";
+  let icones = '[{"id":1,"contentId":"a","title":"Um"}]';
+  let skins = [{ id: 1000, isBase: true, name: "Annie" }, { id: 1001, name: "Annie Gótica", rarity: "kNoRarity" }];
+  const original = globalThis.fetch;
+  globalThis.fetch = async (url) => {
+    const corpo = url.endsWith("content-metadata.json") ? { version: versao }
+      : url.endsWith("summoner-icons.json") ? icones
+      : url.endsWith("champion-summary.json") ? [{ id: -1 }, { id: 1 }]
+      : { skins };
+    return new Response(typeof corpo === "string" ? corpo : JSON.stringify(corpo));
+  };
+  try {
+    const rodar = async () => { let r; do { r = await varrerPbe({}, db); } while (r.etapa); return r; };
+    assert.deepEqual(await rodar(), { aprendeu: true });
+    assert.deepEqual(await varrerPbe({}, db), { completo: true }, "mesma versão: não faz nada");
+    versao = "16.24.2+x";
+    icones = '[{"id":1,"contentId":"a","title":"Um"},{"id":2,"contentId":"b","title":"Ícone Dois"}]';
+    skins = [...skins, { id: 1069, name: "Annie Inverno", rarity: "kEpic", uncenteredSplashPath: "/lol-game-data/assets/ASSETS/x.jpg" }];
+    const r = await rodar();
+    assert.equal(r.skins, 1);
+    assert.equal(r.icones, 1);
+    assert.equal(r.dados.skins[0].name, "Annie Inverno");
+  } finally {
+    globalThis.fetch = original;
+  }
 });

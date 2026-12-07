@@ -583,6 +583,13 @@ const ESTILO = `
 
   /* ---------- formulário ---------- */
   .interruptor { display: flex; align-items: center; gap: 15px; font-size: .95rem; font-weight: 600; margin: 0 0 18px; cursor: pointer; }
+  /* Etiqueta de recurso novo (ex.: aviso do PBE). */
+  .selo-novo {
+    display: inline-block; vertical-align: middle; margin-left: 8px;
+    padding: 2px 9px; border-radius: 999px; font-size: .68rem; letter-spacing: .1em; text-transform: uppercase;
+    font-family: "Spiegel", system-ui, sans-serif; font-weight: 700;
+    color: #fff; background: #9b6bf2;
+  }
   .campo { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0 0 12px; }
   .campo > span {
     color: var(--texto-fraco); min-width: 150px;
@@ -1716,6 +1723,14 @@ export function landing(clientId, vitrine) {
           )}
           ${funcao(
             "06",
+            `Novidades do PBE <span class="selo-novo">Novo</span>`,
+            `O PBE é o servidor de testes da Riot. Quando aparecem skins e ícones
+             novos por lá, o Ward avisa no canal com a arte de cada skin em
+             destaque, antes de chegarem ao jogo. Opcional: liga no painel quem quiser.`,
+            ""
+          )}
+          ${funcao(
+            "07",
             "Build do meta",
             `Digite <code>/build</code> e o campeão (ou <code>/build-aram</code> para
              o ARAM): itens, runas, feitiços e ordem de habilidades que mais
@@ -1841,6 +1856,8 @@ const MENSAGENS_STATUS = {
   patch: "✓ Patch postado no canal!",
   promocoes: "✓ Promoções postadas no canal!",
   youtube: "✓ Último vídeo postado no canal!",
+  pbe: "✓ Últimas novidades do PBE postadas no canal!",
+  sem_pbe: "O Ward ainda não viu novidade no PBE desde que o aviso foi criado. Assim que aparecer, dá para postar.",
   sem_canal: "Escolhe um canal antes de postar.",
   erro: "Não consegui postar agora — tenta de novo em instantes.",
   noticia: "✓ Notícia postada no canal!",
@@ -1897,6 +1914,7 @@ function falhasDe(config) {
     ["Promoções", config?.sale_last_error, config?.sale_last_error_at],
     ["Skins novas", config?.skins_last_error, config?.skins_last_error_at],
     ["YouTube", config?.youtube_last_error, config?.youtube_last_error_at],
+    ["PBE", config?.pbe_last_error, config?.pbe_last_error_at],
   ].filter(([, erro]) => erro);
 }
 
@@ -1987,6 +2005,7 @@ export function paginaPrivacidade() {
         <li><strong>Riot Games (Data Dragon)</strong>: versão do jogo, nomes e ícones;</li>
         <li><strong>OP.GG</strong>: estatísticas de build e skins em promoção na loja;</li>
         <li><strong>YouTube</strong>: vídeos novos do canal oficial do League of Legends;</li>
+        <li><strong>CommunityDragon</strong>: arquivos do PBE (servidor de testes), para o aviso de novidades do PBE;</li>
         <li><strong>leagueoflegends.com</strong>: resumo das notas do patch e as notícias oficiais em português;</li>
         <li><strong>Cloudflare</strong>: hospedagem, banco de dados e tradução do resumo do patch.</li>
       </ul>
@@ -2905,6 +2924,18 @@ export function formularioConfig(servidor, config, canais, salvo, status, notici
         <a href="https://www.youtube.com/@leagueoflegends/videos" target="_blank" rel="noopener">canal oficial</a>,
         com a capa do vídeo e um botão para assistir.</p>
         <button class="botao vazado discreto" type="submit" formaction="/dashboard/${servidor.id}/postar-youtube">Postar último vídeo agora</button>
+      </div>
+      <div class="cartao">
+        <h2>Novidades do PBE <span class="selo-novo">Novo</span></h2>
+        ${avisoDeFalha(config.pbe_last_error, config.pbe_last_error_at)}
+        <label class="interruptor">
+          <input type="checkbox" name="pbe_enabled" ${config.pbe_enabled ? "checked" : ""}>
+          Avisar as skins e ícones novos que chegam ao PBE
+        </label>
+        <label class="campo"><span>Canal</span><select name="pbe_channel_id">${opcoesCanais(config.pbe_channel_id)}</select></label>${campoCargo("pbe_role_id")}
+        <p class="fraco">Opcional. O PBE é o servidor de testes da Riot: o que aparece lá chega ao LoL
+        uma ou duas atualizações depois. O aviso traz a arte de cada skin nova em destaque e os ícones novos.</p>
+        <button class="botao vazado discreto" type="submit" formaction="/dashboard/${servidor.id}/postar-pbe">Postar últimas novidades do PBE</button>
       </div>
       <div class="cartao">
         <h2>Build do meta</h2>

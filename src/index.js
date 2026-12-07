@@ -113,7 +113,7 @@ import {
 import { traduzirParaPtBr } from "./traducao.js";
 import { buscarNoticias, mensagemDaNoticia } from "./noticias.js";
 import { buscarNotas, mensagensDoPatch, camadasDaArte, FUNDO_PERMITIDO } from "./patchnotes.js";
-import { FUNDO_PBE_PERMITIDO } from "./pbe.js";
+import { FUNDO_PBE_PERMITIDO, varrerPbe, mensagemDoPbe } from "./pbe.js";
 import { comCargo, ehRobo, caminhoParaContar, origemDaVisita } from "./regras.js";
 
 // Os dois crons do wrangler.jsonc. O texto tem que bater exatamente com o de
@@ -403,6 +403,7 @@ const COLUNA_CARGO = {
   promocoes: "sale_role_id",
   skins: "skins_role_id",
   youtube: "youtube_role_id",
+  pbe: "pbe_role_id",
 };
 
 // Erro que tentar de novo não resolve: o Discord recusou o conteúdo (400),
@@ -776,6 +777,20 @@ async function postarSkinsNovas(env) {
   // todo servidor é pior do que perder um.
   await salvarEstado(env, "skins_para_postar", "[]");
   return { skins: fila.length, servidores: alvos.length };
+}
+
+// Novidades do PBE: uma rodada da varredura por vez (ver varrerPbe). Quando
+// uma volta termina com novidade, guarda o post (para o botão "postar agora"
+// do painel) e manda para quem ligou o aviso.
+async function checarPbe(env) {
+  const r = await varrerPbe(env, { pegarEstado, salvarEstado });
+  if (!r.dados) return r;
+  const versao = r.versao.split(".").slice(0, 2).join(".");
+  const post = mensagemDoPbe({ site: SITE, versao, ...r.dados });
+  await salvarEstado(env, "pbe_ultimo_post", JSON.stringify(post));
+  const alvos = await listarComAvisoLigado(env, "pbe");
+  await enfileirar(env, alvos, (c) => c.canal_do_aviso, [post], "pbe");
+  return { skins: r.skins, icones: r.icones, servidores: alvos.length };
 }
 
 const MAXIMO_VIDEOS_POR_RODADA = 3;
@@ -1560,7 +1575,7 @@ async function rotear(request, env, ctx) {
     // Botão "postar agora": usa o canal que está selecionado no formulário
     // na hora (mesmo que ainda não tenha sido salvo), posta uma vez e volta
     // pra página de config com um aviso — não mexe no estado do cron.
-    const postarMatch = url.pathname.match(/^\/dashboard\/(\d+)\/postar-(patch|promocoes|youtube)$/);
+    const postarMatch = url.pathname.match(/^\/dashboard\/(\d+)\/postar-(patch|promocoes|youtube|pbe)$/);
     if (postarMatch && request.method === "POST") {
       const [, guildId, tipo] = postarMatch;
       const sessao = await pegarSessao(env, request);
@@ -1572,8 +1587,8 @@ async function rotear(request, env, ctx) {
       }
 
       const dados = await request.formData();
-      const campoCanal = { patch: "patch_channel_id", promocoes: "sale_channel_id", youtube: "youtube_channel_id" };
-      const campoCargo = { patch: "patch_role_id", promocoes: "sale_role_id", youtube: "youtube_role_id" };
+      const campoCanal = { patch: "patch_channel_id", promocoes: "sale_channel_id", youtube: "youtube_channel_id", pbe: "pbe_channel_id" };
+      const campoCargo = { patch: "patch_role_id", promocoes: "sale_role_id", youtube: "youtube_role_id", pbe: "pbe_role_id" };
       const canalId = dados.get(campoCanal[tipo]);
 
       let status = tipo;
@@ -1588,6 +1603,10 @@ async function rotear(request, env, ctx) {
             }
           } else if (tipo === "promocoes") {
             await enviarMensagem(env, canalId, comCargo(mensagemPromocoes(await buscarPromocoes(env)), dados.get(campoCargo[tipo])));
+          } else if (tipo === "pbe") {
+            const ultimo = JSON.parse((await pegarEstado(env, "pbe_ultimo_post")) ?? "null");
+            if (ultimo) await enviarMensagem(env, canalId, comCargo(ultimo, dados.get(campoCargo[tipo])));
+            else status = "sem_pbe";
           } else {
             const [ultimo] = await buscarVideos(env);
             await enviarMensagem(env, canalId, comCargo(mensagemVideo(ultimo), dados.get(campoCargo[tipo])));
@@ -1688,6 +1707,7 @@ async function rotear(request, env, ctx) {
           sale_role_id: cargo("sale_role_id"),
           skins_role_id: cargo("skins_role_id"),
           youtube_role_id: cargo("youtube_role_id"),
+          pbe_role_id: cargo("pbe_role_id"),
           patch_enabled: dados.get("patch_enabled") === "on",
           patch_channel_id: dados.get("patch_channel_id") || null,
           news_enabled: dados.get("news_enabled") === "on",
@@ -1698,6 +1718,8 @@ async function rotear(request, env, ctx) {
           skins_channel_id: dados.get("skins_channel_id") || null,
           youtube_enabled: dados.get("youtube_enabled") === "on",
           youtube_channel_id: dados.get("youtube_channel_id") || null,
+          pbe_enabled: dados.get("pbe_enabled") === "on",
+          pbe_channel_id: dados.get("pbe_channel_id") || null,
         });
         salvo = true;
         ctx.waitUntil(
@@ -1798,6 +1820,12 @@ export default {
           // Só trabalha quando sai patch novo (ver varrerSkinsNovas).
           const skins = await varrerSkinsNovas(env).catch((err) => ({ erro: err.message }));
           if (!skins.completo) console.log("skins:", JSON.stringify(skins));
+          // PBE por último e só com folga: cada rodada baixa alguns arquivos,
+          // e o plano free limita os sub-requests por execução.
+          if ((fila.enviados ?? 0) < 15 && skins.completo) {
+            const pbe = await checarPbe(env).catch((err) => ({ erro: err.message }));
+            if (!pbe.completo) console.log("pbe:", JSON.stringify(pbe));
+          }
         })()
       );
       return;
