@@ -453,12 +453,15 @@ const ESTILO = `
   .titulo-secao h2 { margin-bottom: 14px; }
   .titulo-secao .ornamento { margin-bottom: 0; }
 
-  .funcoes { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+  .funcoes { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
   /* Cada função é um painel alto com a amostra ao vivo embaixo: o que o bot
      faz deixa de ser texto e vira demonstração. */
   .funcao {
-    position: relative; isolation: isolate; display: flex; flex-direction: column;
+    position: relative; isolation: isolate;
     background: var(--latao-escuro); clip-path: var(--degrau);
+    /* Texto numa linha da grade e amostra ao vivo na outra: assim o filete
+       e o rótulo "ao vivo" ficam na mesma altura em todos os cartões. */
+    display: grid; grid-row: span 2; grid-template-rows: subgrid; row-gap: 0; align-content: start;
     padding: 1px; transition: background .2s ease, transform .2s ease;
   }
   .funcao::before {
@@ -1647,16 +1650,15 @@ export function landing(clientId, vitrine) {
     <section class="faixa escura" id="funcoes">
       <div class="limite">
         <div class="titulo-secao revelar">
-          <h2>Sete funções, zero esforço</h2>
+          <h2>O que o Ward faz</h2>
           <div class="ornamento"><i></i></div>
         </div>
         <div class="funcoes escalonar">
           ${funcao(
             "01",
             "Patch novo",
-            `Assim que a Riot publica um patch, o Ward posta a versão e o resumo
-             oficial das novidades traduzido para português, com link para as
-             notas completas.`,
+            `Saiu patch? O Ward posta a versão nova com o resumo das mudanças em
+             português e o link para as notas completas.`,
             aoVivo(
               "No ar agora",
               patch ? `<p class="valor-vivo">${escapar(versaoPublica(patch))}<small>versão atual do jogo</small></p>` : ""
@@ -1665,9 +1667,8 @@ export function landing(clientId, vitrine) {
           ${funcao(
             "02",
             "Notícias oficiais",
-            `CBLOL e outros esports, skins, atualizações do jogo e comunicados —
-             direto do site oficial em português, sem passar por tradução de
-             máquina.`,
+            `CBLOL, skins, eventos e comunicados da Riot, do jeito que saem no
+             site oficial do LoL em português.`,
             aoVivo(
               "Última publicação",
               destaque
@@ -1678,8 +1679,8 @@ export function landing(clientId, vitrine) {
           ${funcao(
             "03",
             "Skins em promoção",
-            `Toda semana, quando a loja troca as promoções, o Ward posta as skins
-             com desconto, o preço cheio, o preço novo e até quando vale.`,
+            `Toda semana a loja muda as promoções. O Ward mostra quais skins estão
+             com desconto, quanto custam e até quando.`,
             aoVivo(
               "Em promoção agora",
               promocoes.length
@@ -1694,8 +1695,8 @@ export function landing(clientId, vitrine) {
           ${funcao(
             "04",
             "Skins novas",
-            `Quando um patch traz skins novas para o jogo, o Ward avisa no canal
-             com a arte de cada uma.`,
+            `Patch trouxe skin nova? Ela aparece no canal com a arte, para todo
+             mundo ver.`,
             aoVivo(
               "Últimas que chegaram",
               skinsNovas.length
@@ -1709,8 +1710,8 @@ export function landing(clientId, vitrine) {
           ${funcao(
             "05",
             "Vídeos do YouTube",
-            `Trailer, cinemática ou clipe novo no canal oficial do League of
-             Legends? O vídeo chega no canal, pronto para assistir no Discord.`,
+            `Trailer, cinemática ou clipe novo no canal oficial do LoL chega direto
+             no Discord, pronto para assistir.`,
             aoVivo(
               "Último vídeo",
               video?.id
@@ -1723,19 +1724,10 @@ export function landing(clientId, vitrine) {
           )}
           ${funcao(
             "06",
-            `Novidades do PBE <span class="selo-novo">Novo</span>`,
-            `O PBE é o servidor de testes da Riot. Quando aparecem skins e ícones
-             novos por lá, o Ward avisa no canal com a arte de cada skin em
-             destaque, antes de chegarem ao jogo. Opcional: liga no painel quem quiser.`,
-            ""
-          )}
-          ${funcao(
-            "07",
             "Build do meta",
-            `Digite <code>/build</code> e o campeão (ou <code>/build-aram</code> para
-             o ARAM): itens, runas, feitiços e ordem de habilidades que mais
-             ganham, a partir de dezenas de milhares de partidas por campeão
-             (dados do OP.GG). Atualiza sozinho conforme o meta muda.`,
+            `Use <code>/build</code> com o nome do campeão (ou <code>/build-aram</code>)
+             e veja itens, runas, feitiços e ordem de habilidades de quem mais ganha.
+             Os dados vêm do OP.GG e se atualizam sozinhos.`,
             aoVivo(
               `Build do dia · ${buildReal ? escapar(buildReal.campeao.nome) : ""}`,
               buildReal
