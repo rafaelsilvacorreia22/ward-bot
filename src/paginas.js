@@ -470,7 +470,7 @@ const ESTILO = `
     clip-path: var(--degrau);
   }
   .funcao:hover { background: var(--latao); transform: translateY(-3px); }
-  .funcao-corpo { padding: 18px 18px 10px; flex: 1; }
+  .funcao-corpo { padding: 18px 18px 10px; flex: 1; text-align: center; }
   .funcao-num {
     display: block; font-family: "Big Shoulders Display", sans-serif;
     font-weight: 800; font-size: 1.8rem; line-height: 1;
@@ -479,14 +479,15 @@ const ESTILO = `
   }
   .funcao h3 { color: var(--texto); margin-bottom: 6px; font-size: 1.2rem; }
   .funcao p { color: var(--texto-fraco); font-size: .86rem; line-height: 1.45; margin: 0; }
+  .funcao p code { white-space: nowrap; }
   /* Rodapé da função: a amostra do dado real, separada por filete duplo. */
   .funcao-ao-vivo {
-    margin: 10px 18px 16px; padding-top: 10px;
+    margin: 10px 18px 16px; padding-top: 10px; text-align: center;
     border-top: 2px solid var(--latao-escuro);
     box-shadow: 0 -4px 0 -3px var(--latao-escuro);
   }
   .rotulo-vivo {
-    display: flex; align-items: center; gap: 7px;
+    display: flex; align-items: center; justify-content: center; gap: 7px;
     font-family: "Big Shoulders Display", sans-serif; font-weight: 700;
     font-size: .8rem; text-transform: uppercase; letter-spacing: .18em;
     color: var(--verde); margin: 0 0 8px;
@@ -500,7 +501,7 @@ const ESTILO = `
     font-size: 1.25rem; color: var(--latao-claro); margin: 0; line-height: 1.1;
   }
   .valor-vivo small { display: block; font-family: "Spiegel", sans-serif; font-weight: 400; font-size: .8rem; letter-spacing: 0; text-transform: none; color: var(--texto-fraco); margin-top: 5px; }
-  .campeoes-vivo { display: flex; flex-wrap: wrap; gap: 4px; }
+  .campeoes-vivo { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; }
   .campeoes-vivo img { width: 28px; height: 28px; border: 1px solid var(--latao-escuro); background: var(--fundo); }
   .campeoes-vivo img.quadro-skin { width: 40px; height: 40px; object-fit: cover; }
   .video-vivo { display: flex; flex-direction: column; gap: 7px; text-decoration: none; color: var(--texto); font-size: .86rem; line-height: 1.35; }
@@ -1650,15 +1651,16 @@ export function landing(clientId, vitrine) {
     <section class="faixa escura" id="funcoes">
       <div class="limite">
         <div class="titulo-secao revelar">
-          <h2>O que o Ward faz</h2>
+          <h2>Seis funções, zero esforço</h2>
           <div class="ornamento"><i></i></div>
         </div>
         <div class="funcoes escalonar">
           ${funcao(
             "01",
             "Patch novo",
-            `Saiu patch? O Ward posta a versão nova com o resumo das mudanças em
-             português e o link para as notas completas.`,
+            `Assim que a Riot publica um patch, o Ward posta a versão e o resumo
+             oficial das novidades traduzido para português, com link para as
+             notas completas.`,
             aoVivo(
               "No ar agora",
               patch ? `<p class="valor-vivo">${escapar(versaoPublica(patch))}<small>versão atual do jogo</small></p>` : ""
@@ -1667,8 +1669,9 @@ export function landing(clientId, vitrine) {
           ${funcao(
             "02",
             "Notícias oficiais",
-            `CBLOL, skins, eventos e comunicados da Riot, do jeito que saem no
-             site oficial do LoL em português.`,
+            `CBLOL e outros esports, skins, atualizações do jogo e comunicados —
+             direto do site oficial em português, sem passar por tradução de
+             máquina.`,
             aoVivo(
               "Última publicação",
               destaque
@@ -1679,8 +1682,8 @@ export function landing(clientId, vitrine) {
           ${funcao(
             "03",
             "Skins em promoção",
-            `Toda semana a loja muda as promoções. O Ward mostra quais skins estão
-             com desconto, quanto custam e até quando.`,
+            `Toda semana, quando a loja troca as promoções, o Ward posta as skins
+             com desconto, o preço cheio, o preço novo e até quando vale.`,
             aoVivo(
               "Em promoção agora",
               promocoes.length
@@ -1695,8 +1698,8 @@ export function landing(clientId, vitrine) {
           ${funcao(
             "04",
             "Skins novas",
-            `Patch trouxe skin nova? Ela aparece no canal com a arte, para todo
-             mundo ver.`,
+            `Quando um patch traz skins novas para o jogo, o Ward avisa no canal
+             com a arte de cada uma.`,
             aoVivo(
               "Últimas que chegaram",
               skinsNovas.length
@@ -1710,8 +1713,8 @@ export function landing(clientId, vitrine) {
           ${funcao(
             "05",
             "Vídeos do YouTube",
-            `Trailer, cinemática ou clipe novo no canal oficial do LoL chega direto
-             no Discord, pronto para assistir.`,
+            `Trailer, cinemática ou clipe novo no canal oficial do League of
+             Legends? O vídeo chega no canal, pronto para assistir no Discord.`,
             aoVivo(
               "Último vídeo",
               video?.id
@@ -1725,9 +1728,10 @@ export function landing(clientId, vitrine) {
           ${funcao(
             "06",
             "Build do meta",
-            `Use <code>/build</code> com o nome do campeão (ou <code>/build-aram</code>)
-             e veja itens, runas, feitiços e ordem de habilidades de quem mais ganha.
-             Os dados vêm do OP.GG e se atualizam sozinhos.`,
+            `Digite <code>/build</code> e o campeão (ou <code>/build-aram</code> para
+             o ARAM): itens, runas, feitiços e ordem de habilidades que mais
+             ganham, a partir de dezenas de milhares de partidas por campeão
+             (dados do OP.GG). Atualiza sozinho conforme o meta muda.`,
             aoVivo(
               `Build do dia · ${buildReal ? escapar(buildReal.campeao.nome) : ""}`,
               buildReal
