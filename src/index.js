@@ -71,6 +71,8 @@ import {
   registrarLimiteAtingido,
   usoRecentePorServidor,
   comandosPorDia,
+  comandosNoPeriodo,
+  periodoDoPainel,
   pegarInfoServidores,
   limparComandosPorDia,
   salvarMetricaDiaria,
@@ -1501,7 +1503,13 @@ async function rotear(request, env, ctx) {
       if (!sessao || !dono || sessao.usuario_id !== dono) {
         return new Response("Essa página é só para quem cuida do bot.", { status: 401 });
       }
-      const [servidores, configs, uso, opggErro, opggErroEm, buildsEmCache, emojisCompletos, avisosAoDono, estatisticas, usoRecente, serieComandos, instalacoes] =
+      const periodo = periodoDoPainel(url.searchParams.get("periodo"));
+      // Série de comandos: o período, e pelo menos 28 dias para trás, para
+      // dar para comparar com o período anterior do mesmo tamanho.
+      const inicioSerie = new Date(Date.parse(`${periodo.hoje}T12:00:00Z`) - 27 * 86400000).toISOString().slice(0, 10);
+      const mesPassado = new Date(Date.parse(`${periodo.de}T12:00:00Z`) - 31 * 86400000).toISOString().slice(0, 10);
+      const desdeSerie = [inicioSerie, periodo.de, mesPassado].sort()[0];
+      const [servidores, configs, uso, opggErro, opggErroEm, buildsEmCache, emojisCompletos, avisosAoDono, estatisticas, usoRecente, serieComandos, instalacoes, comandosPeriodo] =
         await Promise.all([
           listarServidoresDoBot(env),
           listarTodasConfigs(env),
@@ -1511,13 +1519,14 @@ async function rotear(request, env, ctx) {
           contarCacheBuild(env).catch(() => 0),
           pegarEstado(env, "emojis_completos"),
           listarAvisosAoDono(env).catch(() => new Map()),
-          estatisticasDoSite(env).catch((err) => {
+          estatisticasDoSite(env, periodo).catch((err) => {
             console.log("Não carreguei as estatísticas:", err.message);
             return null;
           }),
           usoRecentePorServidor(env).catch(() => new Map()),
-          comandosPorDia(env).catch(() => []),
-          instalacoesRecentes(env).catch(() => ({ lista: [], saidas: [] })),
+          comandosPorDia(env, desdeSerie).catch(() => []),
+          instalacoesRecentes(env, periodo).catch(() => ({ lista: [], saidas: [] })),
+          comandosNoPeriodo(env, periodo).catch(() => ({ porServidor: new Map(), porComando: [] })),
         ]);
       const infoServidores = await infoDosServidores(env, servidores);
       // Aproveita a lista que acabou de chegar para atualizar o retrato de
@@ -1546,6 +1555,8 @@ async function rotear(request, env, ctx) {
           serieComandos,
           infoServidores,
           instalacoes,
+          periodo,
+          comandosPeriodo,
           podeAvisarDono: !temChave,
           resultadoAviso: {
             tipo: url.searchParams.get("aviso"),

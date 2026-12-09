@@ -293,13 +293,13 @@ export async function usoRecentePorServidor(env) {
 
 // Comandos por dia (todos os servidores somados) nos últimos 30 dias, para
 // o gráfico do painel admin. Ações do painel e o marcador de limite não entram.
-export async function comandosPorDia(env) {
+export async function comandosPorDia(env, desde = diaBrasil(new Date(Date.now() - 29 * 86400000))) {
   const { results } = await env.DB.prepare(
     `SELECT dia, SUM(total) AS total FROM comandos_por_dia
      WHERE dia >= ? AND comando <> '__limite' AND comando NOT LIKE 'painel:%'
      GROUP BY dia ORDER BY dia`
   )
-    .bind(diaBrasil(new Date(Date.now() - 29 * 86400000)))
+    .bind(desde)
     .all();
   return results;
 }
@@ -318,11 +318,46 @@ export async function pegarInfoServidores(env) {
   return mapa;
 }
 
-// O detalhe por dia só serve para a semana do painel; depois de 60 dias sai.
+// O detalhe por dia fica guardado para sempre (é pequeno: servidor ×
+// comando × dia), para o filtro "desde o início" do painel. Só o marcador de
+// limite, que serve para as últimas 24h, sai depois de 60 dias.
 export async function limparComandosPorDia(env) {
-  await env.DB.prepare("DELETE FROM comandos_por_dia WHERE dia < ?")
+  await env.DB.prepare("DELETE FROM comandos_por_dia WHERE comando = '__limite' AND dia < ?")
     .bind(diaBrasil(new Date(Date.now() - 60 * 86400000)))
     .run();
+}
+
+// Período escolhido no painel de uso, em dias de Brasília (de e ate inclusos).
+export const PERIODOS_DO_PAINEL = {
+  hoje: "Hoje",
+  ontem: "Ontem",
+  mes: "Este mês",
+  tudo: "Desde o início",
+};
+export function periodoDoPainel(chave, hoje = diaBrasil()) {
+  const menos = (dia, n) => new Date(Date.parse(`${dia}T12:00:00Z`) - n * 86400000).toISOString().slice(0, 10);
+  const k = PERIODOS_DO_PAINEL[chave] ? chave : "mes";
+  const faixa = {
+    hoje: { de: hoje, ate: hoje },
+    ontem: { de: menos(hoje, 1), ate: menos(hoje, 1) },
+    mes: { de: `${hoje.slice(0, 7)}-01`, ate: hoje },
+    tudo: { de: "2000-01-01", ate: hoje },
+  }[k];
+  return { chave: k, rotulo: PERIODOS_DO_PAINEL[k], ...faixa, hoje };
+}
+
+// Comandos de cada servidor e de cada comando dentro do período. Ações do
+// painel e o marcador de limite não entram.
+export async function comandosNoPeriodo(env, periodo) {
+  const filtro = "comando <> '__limite' AND comando NOT LIKE 'painel:%' AND dia >= ?1 AND dia <= ?2";
+  const [porServidor, porComando] = await env.DB.batch([
+    env.DB.prepare(`SELECT guild_id, SUM(total) AS total FROM comandos_por_dia WHERE ${filtro} GROUP BY guild_id`).bind(periodo.de, periodo.ate),
+    env.DB.prepare(`SELECT comando, SUM(total) AS total FROM comandos_por_dia WHERE ${filtro} GROUP BY comando ORDER BY total DESC`).bind(periodo.de, periodo.ate),
+  ]);
+  return {
+    porServidor: new Map(porServidor.results.map((r) => [r.guild_id, r.total])),
+    porComando: porComando.results,
+  };
 }
 
 export async function listarUsoComandos(env) {
@@ -452,56 +487,64 @@ export async function limparVisitantesAntigos(env) {
 
 // Tudo que o painel de administração mostra, dos últimos 30 dias. "Pessoa"
 // conta uma vez no período inteiro, não uma vez por dia.
-export async function estatisticasDoSite(env) {
+export async function estatisticasDoSite(env, periodo = null) {
   const dia = (n) => diaBrasil(new Date(Date.now() - n * 86400000));
-  const desde = dia(29);
-  const desde7 = dia(6);
+  // Gráficos: o período, mas nunca menos que os últimos 14 dias (um dia só
+  // não forma gráfico).
+  const de = periodo?.de ?? dia(29);
+  const ate = periodo?.ate ?? diaBrasil();
+  const desde = de < dia(13) ? de : dia(13);
+  const humano = "hash IN (SELECT hash FROM pessoas WHERE humano = 1)";
   const [porDia, vistasPorDia, totais, paginas, canais, eventos, builds, metricas, robos, redesRobo] = await env.DB.batch([
+    // Séries dos gráficos: de "desde" até "ate".
     env.DB.prepare(
       `SELECT p.dia, COUNT(*) AS pessoas, SUM(CASE WHEN pe.primeiro_dia = p.dia THEN 1 ELSE 0 END) AS novas
        FROM presencas p JOIN pessoas pe ON pe.hash = p.hash
-       WHERE p.dia >= ? AND pe.humano = 1 GROUP BY p.dia`
-    ).bind(desde),
-    env.DB.prepare("SELECT dia, COUNT(*) AS vistas FROM vistas WHERE dia >= ? AND hash IN (SELECT hash FROM pessoas WHERE humano = 1) GROUP BY dia").bind(desde),
+       WHERE p.dia BETWEEN ?1 AND ?2 AND pe.humano = 1 GROUP BY p.dia`
+    ).bind(desde, ate),
+    env.DB.prepare(`SELECT dia, COUNT(*) AS vistas FROM vistas WHERE dia BETWEEN ?1 AND ?2 AND ${humano} GROUP BY dia`).bind(desde, ate),
+    // Números do período escolhido (de "de" até "ate").
     env.DB.prepare(
       `SELECT
-         (SELECT COUNT(DISTINCT hash) FROM presencas WHERE dia >= ?1 AND hash IN (SELECT hash FROM pessoas WHERE humano = 1)) AS pessoas30,
-         (SELECT COUNT(DISTINCT hash) FROM presencas WHERE dia >= ?2 AND hash IN (SELECT hash FROM pessoas WHERE humano = 1)) AS pessoas7,
-         (SELECT COUNT(*) FROM vistas WHERE dia >= ?1 AND hash IN (SELECT hash FROM pessoas WHERE humano = 1)) AS vistas30,
-         (SELECT COUNT(DISTINCT hash) FROM vistas WHERE dia >= ?1 AND caminho LIKE '/build%' AND hash IN (SELECT hash FROM pessoas WHERE humano = 1)) AS viramBuild30,
-         (SELECT COUNT(*) FROM pessoas WHERE ultimo_dia >= ?1 AND humano = 1 AND dias > 1) AS voltaram30,
-         (SELECT COUNT(*) FROM pessoas WHERE ultimo_dia >= ?1 AND humano = 1 AND convidou = 1) AS convidaram30,
-         (SELECT COUNT(*) FROM pessoas WHERE ultimo_dia >= ?1 AND humano = 1 AND entrou = 1) AS entraram30,
+         (SELECT COUNT(DISTINCT hash) FROM presencas WHERE dia BETWEEN ?1 AND ?2 AND ${humano}) AS pessoas,
+         (SELECT COUNT(*) FROM pessoas WHERE primeiro_dia BETWEEN ?1 AND ?2 AND humano = 1) AS novas,
+         (SELECT COUNT(*) FROM vistas WHERE dia BETWEEN ?1 AND ?2 AND ${humano}) AS vistas,
+         (SELECT COUNT(DISTINCT hash) FROM vistas WHERE dia BETWEEN ?1 AND ?2 AND caminho LIKE '/build%' AND ${humano}) AS viramBuild,
+         (SELECT COUNT(DISTINCT pr.hash) FROM presencas pr JOIN pessoas pe ON pe.hash = pr.hash
+           WHERE pr.dia BETWEEN ?1 AND ?2 AND pe.humano = 1 AND pe.convidou = 1) AS convidaram,
+         (SELECT COUNT(DISTINCT pr.hash) FROM presencas pr JOIN pessoas pe ON pe.hash = pr.hash
+           WHERE pr.dia BETWEEN ?1 AND ?2 AND pe.humano = 1 AND pe.entrou = 1) AS entraram,
          (SELECT MIN(primeiro_dia) FROM pessoas) AS inicio`
-    ).bind(desde, desde7),
+    ).bind(de, ate),
     env.DB.prepare(
-      `SELECT caminho, COUNT(DISTINCT hash) AS pessoas FROM vistas WHERE dia >= ? AND hash IN (SELECT hash FROM pessoas WHERE humano = 1)
+      `SELECT caminho, COUNT(DISTINCT hash) AS pessoas FROM vistas WHERE dia BETWEEN ?1 AND ?2 AND ${humano}
        GROUP BY caminho ORDER BY pessoas DESC LIMIT 15`
-    ).bind(desde),
-    // Canal = por onde a pessoa chegou na primeira vez. É a tabela que diz
-    // qual divulgação funciona: quantos chegaram e quantos clicaram em
-    // adicionar.
+    ).bind(de, ate),
+    // Canal = por onde a pessoa chegou na primeira vez (quem chegou no período).
     env.DB.prepare(
       `SELECT origem, COUNT(*) AS pessoas, SUM(convidou) AS convidaram, SUM(entrou) AS entraram,
               SUM(CASE WHEN dias > 1 THEN 1 ELSE 0 END) AS voltaram
-       FROM pessoas WHERE primeiro_dia >= ? AND humano = 1 GROUP BY origem ORDER BY pessoas DESC, convidaram DESC LIMIT 20`
-    ).bind(desde),
-    env.DB.prepare("SELECT dia, evento, total FROM eventos WHERE dia >= ?").bind(desde),
+       FROM pessoas WHERE primeiro_dia BETWEEN ?1 AND ?2 AND humano = 1 GROUP BY origem ORDER BY pessoas DESC, convidaram DESC LIMIT 20`
+    ).bind(de, ate),
+    env.DB.prepare("SELECT dia, evento, total FROM eventos WHERE dia BETWEEN ?1 AND ?2").bind(de < desde ? de : desde, ate),
     env.DB.prepare("SELECT campeao, modo, total, ultimo FROM builds_pedidas ORDER BY total DESC LIMIT 12"),
-    env.DB.prepare("SELECT dia, servidores, membros FROM metricas_diarias WHERE dia >= ? ORDER BY dia").bind(desde),
-    // Quem abriu páginas sem nunca mexer nelas: provável robô. Fica fora de
-    // todos os números acima e aparece à parte, com as páginas e as redes.
+    // Uma linha antes do período, para a variação "desde o começo do período".
     env.DB.prepare(
-      `SELECT COUNT(*) AS total,
-              SUM(CASE WHEN ultimo_dia >= ?2 THEN 1 ELSE 0 END) AS semana,
+      `SELECT dia, servidores, membros FROM metricas_diarias
+       WHERE dia >= (SELECT COALESCE(MAX(dia), ?1) FROM metricas_diarias WHERE dia < ?1) AND dia <= ?2 ORDER BY dia`
+    ).bind(de < desde ? de : desde, ate),
+    // Quem abriu páginas sem nunca mexer nelas: provável robô.
+    env.DB.prepare(
+      `SELECT COUNT(DISTINCT pr.hash) AS total,
               (SELECT COUNT(DISTINCT v.hash) FROM vistas v JOIN pessoas pe ON pe.hash = v.hash
-                WHERE v.dia >= ?1 AND pe.humano = 0 AND v.caminho LIKE '/build/%') AS emBuilds
-       FROM pessoas WHERE ultimo_dia >= ?1 AND humano = 0`
-    ).bind(desde, desde7),
+                WHERE v.dia BETWEEN ?1 AND ?2 AND pe.humano = 0 AND v.caminho LIKE '/build/%') AS emBuilds
+       FROM presencas pr JOIN pessoas pe ON pe.hash = pr.hash WHERE pr.dia BETWEEN ?1 AND ?2 AND pe.humano = 0`
+    ).bind(de, ate),
     env.DB.prepare(
-      `SELECT COALESCE(rede, 'desconhecida') AS rede, COUNT(*) AS total FROM pessoas
-       WHERE ultimo_dia >= ? AND humano = 0 GROUP BY 1 ORDER BY total DESC LIMIT 6`
-    ).bind(desde),
+      `SELECT COALESCE(pe.rede, 'desconhecida') AS rede, COUNT(DISTINCT pe.hash) AS total
+       FROM presencas pr JOIN pessoas pe ON pe.hash = pr.hash
+       WHERE pr.dia BETWEEN ?1 AND ?2 AND pe.humano = 0 GROUP BY 1 ORDER BY total DESC LIMIT 6`
+    ).bind(de, ate),
   ]);
   return {
     porDia: porDia.results,
@@ -514,6 +557,7 @@ export async function estatisticasDoSite(env) {
     metricas: metricas.results,
     robos: { ...(robos.results[0] ?? {}), redes: redesRobo.results },
     hoje: diaBrasil(),
+    desde,
   };
 }
 
@@ -609,14 +653,19 @@ export async function sincronizarServidoresVistos(env, idsAtuais) {
 }
 
 // Para o painel admin: instalações e saídas dos últimos 30 dias.
-export async function instalacoesRecentes(env) {
+export async function instalacoesRecentes(env, periodo = null) {
+  // "criado" e "saiu" estão em UTC; o dia que conta é o de Brasília (-3h).
+  const de = periodo?.de ?? diaBrasil(new Date(Date.now() - 29 * 86400000));
+  const ate = periodo?.ate ?? diaBrasil();
   const [lista, saidas] = await env.DB.batch([
     env.DB.prepare(
-      "SELECT guild_id, origem, via, criado FROM instalacoes WHERE criado >= datetime('now', '-30 days') ORDER BY criado DESC LIMIT 50"
-    ),
+      `SELECT guild_id, origem, via, criado FROM instalacoes
+       WHERE date(criado, '-3 hours') BETWEEN ?1 AND ?2 ORDER BY criado DESC LIMIT 200`
+    ).bind(de, ate),
     env.DB.prepare(
-      "SELECT guild_id, saiu FROM servidores_vistos WHERE saiu IS NOT NULL AND saiu >= datetime('now', '-30 days') ORDER BY saiu DESC"
-    ),
+      `SELECT guild_id, saiu FROM servidores_vistos WHERE saiu IS NOT NULL
+       AND date(saiu, '-3 hours') BETWEEN ?1 AND ?2 ORDER BY saiu DESC`
+    ).bind(de, ate),
   ]);
   return { lista: lista.results, saidas: saidas.results };
 }

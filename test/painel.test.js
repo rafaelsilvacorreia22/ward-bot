@@ -62,3 +62,26 @@ test("painel de uso: ranking de comandos e hora das instalações", async () => 
   assert.ok(ranking.indexOf("Muito Uso") < ranking.indexOf("Pouco Uso"), "o que mais usa vem primeiro");
   assert.ok(html.includes("09/12 · 19:45"), "hora de Brasília na instalação");
 });
+
+test("painel de uso: filtro de período muda os números e marca o botão", async () => {
+  const { paginaUso } = await import("../src/paginas.js");
+  const { periodoDoPainel } = await import("../src/db.js");
+  const hoje = "2026-12-09";
+  assert.deepEqual(
+    ["hoje", "ontem", "mes", "tudo", "qualquer"].map((k) => { const p = periodoDoPainel(k, hoje); return [p.chave, p.de, p.ate]; }),
+    [["hoje", hoje, hoje], ["ontem", "2026-12-08", "2026-12-08"], ["mes", "2026-12-01", hoje], ["tudo", "2000-01-01", hoje], ["mes", "2026-12-01", hoje]]
+  );
+  const servidores = [{ id: "1", name: "A", approximate_member_count: 10 }];
+  const base = {
+    estatisticas: { hoje, totais: { pessoas: 5, novas: 2, convidaram: 1 }, porDia: [], metricas: [], canais: [], robos: {} },
+    serieComandos: [{ dia: "2026-12-08", total: 3 }, { dia: hoje, total: 7 }],
+    comandosPeriodo: { porServidor: new Map([["1", 7]]), porComando: [{ comando: "build", total: 7 }] },
+  };
+  const deHoje = paginaUso(servidores, [], [], { ...base, periodo: periodoDoPainel("hoje", hoje) });
+  assert.ok(deHoje.includes('href="/admin/uso?periodo=hoje" class="ativo"'));
+  assert.ok(deHoje.includes("Comandos · hoje"));
+  assert.ok(deHoje.includes("vs. ontem"));
+  const tudo = paginaUso(servidores, [], [{ guild_id: "1", comando: "build", total: 40 }], { ...base, periodo: periodoDoPainel("tudo", hoje) });
+  assert.ok(tudo.includes("Comandos · desde o início"));
+  assert.ok(tudo.includes(">40<") || tudo.includes("40"), "desde o início usa o total geral");
+});

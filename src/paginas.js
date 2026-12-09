@@ -707,6 +707,10 @@ const ESTILO = `
   /* ---------- painel de uso: números, gráficos e servidores ---------- */
   :root { --serie-1: #26a38b; --serie-2: #b48e3a; }
   :root[data-tema="claro"] { --serie-1: #178a74; --serie-2: #9a7429; }
+  .periodos { display: flex; flex-wrap: wrap; gap: 6px; margin: 18px 0 0; }
+  .periodos a { padding: 7px 14px; border: 1px solid var(--linha); border-radius: 999px; color: inherit; text-decoration: none; font-size: .9rem; }
+  .periodos a:hover { border-color: var(--latao); }
+  .periodos a.ativo { background: var(--latao); border-color: var(--latao); color: var(--fundo); font-weight: 600; }
   .kpis { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); margin: 20px 0; }
   .graficos { grid-template-columns: repeat(auto-fit, minmax(min(100%, 480px), 1fr)); }
   .kpi { position: relative; display: flex; flex-direction: column; gap: 4px; padding: 16px 16px 40px; background: var(--superficie); border: 1px solid var(--linha); clip-path: var(--degrau-p); min-height: 140px; }
@@ -2359,7 +2363,7 @@ function numeroDestaque(rotulo, valor, { variacao = null, periodo = "vs. 7 dias 
 // Instalações dos últimos 30 dias: de onde vieram (etiqueta do link, canal
 // do site ou "fora do site" — botão da lista de bots, perfil do bot no
 // Discord) e quais servidores entraram e saíram.
-function cartaoInstalacoes(dados, servidores, info) {
+function cartaoInstalacoes(dados, servidores, info, periodo = { chave: "mes", rotulo: "Últimos 30 dias" }) {
   const lista = dados?.lista ?? [];
   const saidas = dados?.saidas ?? [];
   const nomes = new Map(servidores.map((g) => [g.id, g.name]));
@@ -2380,7 +2384,7 @@ function cartaoInstalacoes(dados, servidores, info) {
   };
   const nomeDe = (id) => escapar(nomes.get(id) ?? "servidor de onde o bot já saiu");
   const linhas = lista
-    .slice(0, 10)
+    .slice(0, periodo.chave === "tudo" ? 30 : 15)
     .map(
       (l) => `<tr><td>${quando(l.criado)}</td><td><a href="#s${escapar(l.guild_id)}">${nomeDe(l.guild_id)}</a></td><td>${escapar(l.origem)}</td></tr>`
     )
@@ -2388,7 +2392,7 @@ function cartaoInstalacoes(dados, servidores, info) {
   return `
       <div class="cartao">
         <h2>Instalações</h2>
-        <p class="fraco">Últimos 30 dias: <strong>${fmt(lista.length)}</strong> entrada${lista.length === 1 ? "" : "s"}
+        <p class="fraco">${escapar(periodo.rotulo)}: <strong>${fmt(lista.length)}</strong> entrada${lista.length === 1 ? "" : "s"}
         e <strong>${fmt(saidas.length)}</strong> saída${saidas.length === 1 ? "" : "s"}. Para saber de onde veio quem adiciona pelas listas de bots,
         use nelas o link <code>wardbot.com.br/convidar?ref=nome-da-lista</code>.</p>
         ${barras}
@@ -2396,29 +2400,30 @@ function cartaoInstalacoes(dados, servidores, info) {
       </div>`;
 }
 
-// Os servidores que mais usaram comandos nos últimos 7 dias (o painel do
-// site e o marcador de limite não contam), com o de hoje ao lado.
-function cartaoMaisUsam(usoRecente, servidores) {
+// Os servidores que mais usaram comandos no período (o painel do site e o
+// marcador de limite não contam), com o de hoje ao lado.
+function cartaoMaisUsam(porServidor, usoRecente, servidores, periodo) {
   const nomes = new Map(servidores.map((g) => [g.id, g.name]));
-  const itens = [...usoRecente.values()]
-    .filter((r) => r.semana > 0)
-    .sort((a, b) => b.semana - a.semana || b.hoje - a.hoje)
+  const itens = [...porServidor.entries()]
+    .filter(([, total]) => total > 0)
+    .sort((a, b) => b[1] - a[1])
     .slice(0, 10)
-    .map((r) => {
-      const nome = nomes.get(r.guild_id) ?? "servidor de onde o bot já saiu";
+    .map(([id, total]) => {
+      const nome = nomes.get(id) ?? "servidor de onde o bot já saiu";
+      const hoje = usoRecente.get(id)?.hoje ?? 0;
       return {
-        rotulo: `<a href="#s${escapar(r.guild_id)}">${escapar(nome)}</a>`,
+        rotulo: `<a href="#s${escapar(id)}">${escapar(nome)}</a>`,
         rotuloTexto: nome,
-        valor: r.semana,
-        extra: r.hoje ? `${fmt(r.hoje)} hoje` : "",
-        extraTexto: `${fmt(r.hoje)} hoje`,
+        valor: total,
+        extra: hoje && periodo.chave !== "hoje" ? `${fmt(hoje)} hoje` : "",
+        extraTexto: `${fmt(hoje)} hoje`,
       };
     });
   return `
       <div class="cartao">
         <h2>Quem mais usa os comandos</h2>
-        <p class="fraco">Os servidores com mais comandos nos últimos 7 dias. Clique no nome para ver o servidor na lista.</p>
-        ${barrasHorizontais(itens, "Nenhum comando nos últimos 7 dias.")}
+        <p class="fraco">Os servidores com mais comandos · <strong>${escapar(periodo.rotulo.toLowerCase())}</strong>. Clique no nome para ver o servidor na lista.</p>
+        ${barrasHorizontais(itens, "Nenhum comando nesse período.")}
       </div>`;
 }
 
@@ -2461,26 +2466,41 @@ export function paginaUso(servidores, configs, uso, estadoGlobal = {}) {
     estadoGlobal.donoId && info.get(g.id)?.dono?.id === estadoGlobal.donoId ? [] : sinaisDoServidor(g, info.get(g.id));
   const usoRecente = estadoGlobal.usoRecente ?? new Map();
   const hoje = est?.hoje ?? new Date().toISOString().slice(0, 10);
-  const dias30 = ultimosDias(hoje, 30);
+  const periodo = estadoGlobal.periodo ?? { chave: "mes", rotulo: "Este mês", de: `${hoje.slice(0, 7)}-01`, ate: hoje, hoje };
   const resultado = estadoGlobal.resultadoAviso ?? {};
-
-  // ---- números do topo ----
-  const metricas = est?.metricas ?? [];
-  const metricaEm = (diasAntes) => {
-    const alvo = dias30[dias30.length - 1 - diasAntes];
-    return [...metricas].reverse().find((m) => m.dia <= alvo) ?? null;
-  };
-  const membros = servidores.reduce((s, g) => s + (g.approximate_member_count ?? 0), 0);
-  const semanaPassada = metricaEm(7);
+  const diasEntre = (de, ate) => Math.round((Date.parse(`${ate}T12:00:00Z`) - Date.parse(`${de}T12:00:00Z`)) / 86400000) + 1;
+  const menosDias = (dia, n) => new Date(Date.parse(`${dia}T12:00:00Z`) - n * 86400000).toISOString().slice(0, 10);
 
   const comandosDia = new Map((estadoGlobal.serieComandos ?? []).map((r) => [r.dia, r.total]));
-  const serieCmd = dias30.map((d) => comandosDia.get(d) ?? 0);
-  const cmd7 = serieCmd.slice(-7).reduce((a, b) => a + b, 0);
-  const cmd7antes = serieCmd.slice(-14, -7).reduce((a, b) => a + b, 0);
-
+  const metricas = est?.metricas ?? [];
   const pessoasDia = new Map((est?.porDia ?? []).map((r) => [r.dia, r.pessoas]));
   const novasDia = new Map((est?.porDia ?? []).map((r) => [r.dia, r.novas]));
   const t = est?.totais ?? {};
+
+  // Dias dos gráficos: o período, mas pelo menos 14 dias (um dia só não
+  // forma gráfico); "desde o início" começa no primeiro dia com dado.
+  const primeiroComDado = [...comandosDia.keys(), ...metricas.map((m) => m.dia), ...pessoasDia.keys()].sort()[0] ?? periodo.ate;
+  const inicioGrafico = periodo.chave === "tudo" ? primeiroComDado : [periodo.de, est?.desde ?? periodo.de].sort()[0];
+  const diasGrafico = ultimosDias(periodo.ate, Math.max(14, diasEntre(inicioGrafico, periodo.ate)));
+  const legendaGrafico = diasEntre(periodo.de, periodo.ate) < 14 && periodo.chave !== "tudo" ? " · últimos 14 dias, para comparar" : "";
+
+  // Comandos do período e do período anterior do mesmo tamanho.
+  const somaComandos = (de, ate) => [...comandosDia.entries()].filter(([d]) => d >= de && d <= ate).reduce((s, [, v]) => s + v, 0);
+  const usoPorComandoTotal = new Map();
+  for (const u of uso) {
+    if (u.comando.startsWith("painel:")) continue;
+    usoPorComandoTotal.set(u.comando, (usoPorComandoTotal.get(u.comando) ?? 0) + u.total);
+  }
+  const tamanho = diasEntre(periodo.de, periodo.ate);
+  const cmdPeriodo =
+    periodo.chave === "tudo" ? [...usoPorComandoTotal.values()].reduce((a, b) => a + b, 0) : somaComandos(periodo.de, periodo.ate);
+  const cmdAntes = periodo.chave === "tudo" ? null : somaComandos(menosDias(periodo.de, tamanho), menosDias(periodo.de, 1));
+  const comparacao = { hoje: "vs. ontem", ontem: "vs. anteontem", mes: `vs. os ${tamanho} dias antes` }[periodo.chave] ?? "";
+
+  // Servidores e membros: agora, comparados com o último retrato antes do período.
+  const antesDoPeriodo = periodo.chave === "tudo" ? null : [...metricas].reverse().find((m) => m.dia < periodo.de) ?? null;
+  const membros = servidores.reduce((s, g) => s + (g.approximate_member_count ?? 0), 0);
+  const noPeriodo = { hoje: "hoje", ontem: "ontem", mes: "este mês", tudo: "desde o início" }[periodo.chave];
 
   const ativos = servidores.filter((g) => {
     const c = configPorGuild.get(g.id);
@@ -2490,28 +2510,42 @@ export function paginaUso(servidores, configs, uso, estadoGlobal = {}) {
   const comLimite = [...usoRecente.values()].filter((u) => u.limite24 > 0);
   const paraOlhar = servidores.filter((g) => sinaisDe(g).length);
 
+  const seletor = `
+    <nav class="periodos" aria-label="Período das estatísticas">
+      ${Object.entries({ hoje: "Hoje", ontem: "Ontem", mes: "Este mês", tudo: "Desde o início" })
+        .map(([k, nome]) => `<a href="/admin/uso?periodo=${k}"${k === periodo.chave ? ' class="ativo" aria-current="true"' : ""}>${nome}</a>`)
+        .join("")}
+    </nav>`;
+
   const kpis = `
     <div class="kpis">
       ${numeroDestaque("Servidores", fmt(servidores.length), {
-        variacao: semanaPassada ? servidores.length - semanaPassada.servidores : null,
+        // Entradas menos saídas do período (a lista de instalações é exata;
+        // o retrato diário pode ter buraco nos dias em que ninguém abriu o painel).
+        variacao:
+          periodo.chave === "tudo"
+            ? null
+            : (estadoGlobal.instalacoes?.lista?.length ?? 0) - (estadoGlobal.instalacoes?.saidas?.length ?? 0),
+        periodo: noPeriodo,
         serie: metricas.slice(-14).map((m) => m.servidores),
         detalhe: `${ativos} com algum aviso ligado`,
       })}
       ${numeroDestaque("Membros alcançados", fmt(membros), {
-        variacao: semanaPassada ? membros - semanaPassada.membros : null,
+        variacao: antesDoPeriodo ? membros - antesDoPeriodo.membros : null,
+        periodo: noPeriodo,
         serie: metricas.slice(-14).map((m) => m.membros),
       })}
-      ${numeroDestaque("Comandos em 7 dias", fmt(cmd7), {
-        variacao: cmd7antes || cmd7 ? cmd7 - cmd7antes : null,
-        periodo: "vs. 7 dias antes",
-        serie: serieCmd.slice(-14),
+      ${numeroDestaque(`Comandos · ${noPeriodo}`, fmt(cmdPeriodo), {
+        variacao: cmdAntes !== null && (cmdAntes || cmdPeriodo) ? cmdPeriodo - cmdAntes : null,
+        periodo: comparacao,
+        serie: diasGrafico.slice(-14).map((d) => comandosDia.get(d) ?? 0),
       })}
-      ${numeroDestaque("Pessoas no site em 7 dias", fmt(t.pessoas7), {
-        serie: dias30.slice(-14).map((d) => pessoasDia.get(d) ?? 0),
-        detalhe: `${fmt(t.pessoas30)} em 30 dias${est?.robos?.total ? ` · ${fmt(est.robos.total)} robôs fora da conta` : ""}`,
+      ${numeroDestaque(`Pessoas no site · ${noPeriodo}`, fmt(t.pessoas ?? 0), {
+        serie: diasGrafico.slice(-14).map((d) => pessoasDia.get(d) ?? 0),
+        detalhe: `${fmt(t.novas ?? 0)} novas${est?.robos?.total ? ` · ${fmt(est.robos.total)} robôs fora da conta` : ""}`,
       })}
-      ${numeroDestaque("Clicaram em adicionar", fmt(t.convidaram30), {
-        detalhe: t.pessoas30 ? `${((t.convidaram30 / t.pessoas30) * 100).toFixed(1).replace(".", ",")}% de quem visitou (30 dias)` : "últimos 30 dias",
+      ${numeroDestaque(`Clicaram em adicionar · ${noPeriodo}`, fmt(t.convidaram ?? 0), {
+        detalhe: t.pessoas ? `${((t.convidaram / t.pessoas) * 100).toFixed(1).replace(".", ",")}% de quem visitou` : "ninguém visitou nesse período",
       })}
     </div>`;
 
@@ -2530,11 +2564,10 @@ export function paginaUso(servidores, configs, uso, estadoGlobal = {}) {
     </div>`;
 
   // ---- gráficos ----
-  const usoPorComando = new Map();
-  for (const u of uso) {
-    if (u.comando.startsWith("painel:")) continue;
-    usoPorComando.set(u.comando, (usoPorComando.get(u.comando) ?? 0) + u.total);
-  }
+  const usoPorComando =
+    periodo.chave === "tudo"
+      ? usoPorComandoTotal
+      : new Map((estadoGlobal.comandosPeriodo?.porComando ?? []).map((r) => [r.comando, r.total]));
   const topComandos = [...usoPorComando.entries()]
     .sort((a, b) => b[1] - a[1])
     .slice(0, 8)
@@ -2555,20 +2588,20 @@ export function paginaUso(servidores, configs, uso, estadoGlobal = {}) {
     <div class="graficos">
       <div class="cartao">
         <h2>Servidores</h2>
-        <p class="fraco">Quantos servidores têm o Ward, dia a dia (30 dias).</p>
-        ${graficoLinha(dias30, metricas.map((m) => ({ dia: m.dia, v: m.servidores })), "servidores")}
+        <p class="fraco">Quantos servidores têm o Ward, dia a dia${legendaGrafico}.</p>
+        ${graficoLinha(diasGrafico, metricas.map((m) => ({ dia: m.dia, v: m.servidores })), "servidores")}
       </div>
       <div class="cartao">
         <h2>Comandos por dia</h2>
-        <p class="fraco">/build, /counter, /patch… em todos os servidores. Contagem por dia desde 18/11.</p>
-        ${graficoColunas(dias30, dias30.map((d) => ({ dia: d, partes: [comandosDia.get(d) ?? 0] })), [{ nome: "comandos", classe: "serie-1" }], "Comandos")}
+        <p class="fraco">/build, /counter, /patch… em todos os servidores${legendaGrafico}. Contagem por dia desde 18/11.</p>
+        ${graficoColunas(diasGrafico, diasGrafico.map((d) => ({ dia: d, partes: [comandosDia.get(d) ?? 0] })), [{ nome: "comandos", classe: "serie-1" }], "Comandos")}
       </div>
       <div class="cartao">
         <h2>Pessoas no site</h2>
         <div class="legenda-serie"><span><i class="serie-1"></i>novas</span><span><i class="serie-2"></i>voltaram</span></div>
         ${graficoColunas(
-          dias30,
-          dias30.map((d) => {
+          diasGrafico,
+          diasGrafico.map((d) => {
             const p = pessoasDia.get(d) ?? 0;
             const n = novasDia.get(d) ?? 0;
             return { dia: d, partes: [n, p - n] };
@@ -2582,31 +2615,31 @@ export function paginaUso(servidores, configs, uso, estadoGlobal = {}) {
       </div>
       <div class="cartao">
         <h2>Comandos mais usados</h2>
-        <p class="fraco">Total desde o começo, todos os servidores.</p>
+        <p class="fraco">Todos os servidores · <strong>${escapar(periodo.rotulo.toLowerCase())}</strong>.</p>
         ${barrasHorizontais(topComandos, "Ninguém usou comandos ainda.")}
       </div>
       <div class="cartao">
         <h2>De onde vêm as pessoas</h2>
-        <p class="fraco">Por onde cada pessoa chegou pela primeira vez (30 dias). Use links com <code>?ref=</code> para saber de onde vem quem clica no app do Discord.</p>
+        <p class="fraco">Por onde chegou quem visitou pela primeira vez · <strong>${escapar(periodo.rotulo.toLowerCase())}</strong>. Use links com <code>?ref=</code> para saber de onde vem quem clica no app do Discord.</p>
         ${barrasHorizontais(canais, "Ninguém contado ainda.")}
       </div>
 <div class="cartao">
         <h2>Caminho até adicionar</h2>
-        <p class="fraco">Das pessoas que entraram no site nos últimos 30 dias.</p>
+        <p class="fraco">Das pessoas que entraram no site · <strong>${escapar(periodo.rotulo.toLowerCase())}</strong>.</p>
         ${barrasHorizontais(
           [
-            { rotulo: "Entraram no site", valor: t.pessoas30 ?? 0 },
-            { rotulo: "Viram alguma build", valor: t.viramBuild30 ?? 0 },
-            { rotulo: "Clicaram em adicionar", valor: t.convidaram30 ?? 0 },
-            { rotulo: "Entraram no painel", valor: t.entraram30 ?? 0 },
+            { rotulo: "Entraram no site", valor: t.pessoas ?? 0 },
+            { rotulo: "Viram alguma build", valor: t.viramBuild ?? 0 },
+            { rotulo: "Clicaram em adicionar", valor: t.convidaram ?? 0 },
+            { rotulo: "Entraram no painel", valor: t.entraram ?? 0 },
           ],
           "Sem visitas ainda."
         )}
       </div>
       <div class="cartao">
         <h2>Prováveis robôs</h2>
-        <p class="fraco">Abriram páginas mas nunca rolaram, tocaram, mexeram o mouse ou apertaram tecla. Ficam fora de todos os números acima (30 dias).</p>
-        <p><strong>${fmt(est?.robos?.total ?? 0)}</strong> no total · <strong>${fmt(est?.robos?.semana ?? 0)}</strong> nos últimos 7 dias · <strong>${fmt(est?.robos?.emBuilds ?? 0)}</strong> só em páginas de build</p>
+        <p class="fraco">Abriram páginas mas nunca rolaram, tocaram, mexeram o mouse ou apertaram tecla. Ficam fora de todos os números acima.</p>
+        <p><strong>${fmt(est?.robos?.total ?? 0)}</strong> ${escapar(noPeriodo)} · <strong>${fmt(est?.robos?.emBuilds ?? 0)}</strong> só em páginas de build</p>
         ${barrasHorizontais(
           (est?.robos?.redes ?? []).map((r) => ({ rotulo: escapar(r.rede), rotuloTexto: r.rede, valor: r.total })),
           "Nenhum robô contado ainda."
@@ -2760,10 +2793,18 @@ export function paginaUso(servidores, configs, uso, estadoGlobal = {}) {
              ${resultado.erro ? `<span class="fraco">Resposta do Discord: ${escapar(resultado.erro)}</span>` : ""}</p>`
           : ""
     }
+    ${seletor}
     ${kpis}
     ${saude}
-    ${cartaoMaisUsam(usoRecente, servidores)}
-    ${cartaoInstalacoes(estadoGlobal.instalacoes, servidores, info)}
+    ${cartaoMaisUsam(
+      periodo.chave === "tudo"
+        ? uso.reduce((m, u) => (u.comando.startsWith("painel:") ? m : m.set(u.guild_id, (m.get(u.guild_id) ?? 0) + u.total)), new Map())
+        : estadoGlobal.comandosPeriodo?.porServidor ?? new Map(),
+      usoRecente,
+      servidores,
+      periodo
+    )}
+    ${cartaoInstalacoes(estadoGlobal.instalacoes, servidores, info, periodo)}
     ${est ? graficos : `<div class="cartao"><p class="fraco">Não consegui carregar as estatísticas agora.</p></div>`}
     <h2 class="titulo-servidores" id="servidores">Servidores <span class="fraco">(${servidores.length})</span></h2>
     <p class="fraco">Os maiores aparecem primeiro; os com sinais de bot ou teste ficam no fim. "Ver perfil do dono" abre o perfil dele no Discord
