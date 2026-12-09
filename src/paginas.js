@@ -835,7 +835,12 @@ const ESTILO = `
   .com-revelar .comunidades-fixas.escalonar.visivel > :nth-child(5) { transition-delay: 1.4s; }
   .com-revelar .comunidades-fixas.escalonar.visivel > :nth-child(6) { transition-delay: 1.7s; }
   .com-revelar .comunidades-fixas.escalonar.visivel > :nth-child(7) { transition-delay: 2s; }
-  .faixa-rolante:hover .trilho { animation-play-state: paused; }
+  /* Pausa só com mouse: no celular o "hover" fica preso depois do toque e a
+     faixa congelava. */
+  @media (hover: hover) { .faixa-rolante:hover .trilho { animation-play-state: paused; } }
+  .comunidade-nome { min-height: 1.4em; margin: 10px 0 0; text-align: center; font-size: .85rem; color: var(--latao); opacity: 0; transition: opacity .2s; }
+  .comunidade-nome.visivel { opacity: 1; }
+  @media (hover: hover) { .comunidade-nome { display: none; } }
   .comunidade { display: inline-flex; flex: none; transition: transform .2s; }
   .comunidade:hover { transform: scale(1.08); }
   .comunidade img, .comunidade-sigla { width: 72px; height: 72px; border-radius: 22px; }
@@ -1098,9 +1103,9 @@ const ESTILO = `
     .tema { width: 30px; height: 30px; margin-left: 4px; }
     main.conteudo { padding: 72px 16px 44px; }
 
-    .heroi { min-height: auto; padding: 92px 16px 44px; }
+    /* A capa continua ocupando a tela inteira também no celular. */
+    .heroi { padding: 76px 16px 56px; }
     .heroi h1 { font-size: 1.9rem; }
-    .rolar { display: none; }
     .botao { padding: 10px 18px; font-size: .82rem; letter-spacing: .1em; margin: 4px 4px 4px 0; }
 
     .faixa { padding: 32px 14px; }
@@ -1628,6 +1633,24 @@ export function secaoNumeros(vitrine) {
                   <div class="faixa-rolante" aria-label="${escapar(comunidades.map((c) => c.nome).join(", "))}">
                     <div class="trilho">${comunidades.map(item).join("")}<span class="trilho-copia" aria-hidden="true">${comunidades.map(item).join("")}</span></div>
                   </div>
+                  <p class="comunidade-nome" aria-live="polite"></p>
+                  <script>
+                    // No celular não existe "passar o mouse": tocar num logo mostra
+                    // o nome embaixo por alguns segundos e a faixa continua girando.
+                    (function () {
+                      var faixa = document.currentScript.parentNode.querySelector(".faixa-rolante");
+                      var nome = document.currentScript.parentNode.querySelector(".comunidade-nome");
+                      var timer;
+                      faixa.addEventListener("click", function (e) {
+                        var c = e.target.closest(".comunidade");
+                        if (!c) return;
+                        nome.textContent = c.getAttribute("title") || "";
+                        nome.classList.add("visivel");
+                        clearTimeout(timer);
+                        timer = setTimeout(function () { nome.classList.remove("visivel"); }, 2500);
+                      });
+                    })();
+                  </script>
                 </div>`
               : `<div class="comunidades revelar">
                   <p class="comunidades-titulo"><span>Comunidades que usam o Ward</span></p>
