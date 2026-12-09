@@ -2371,7 +2371,13 @@ function cartaoInstalacoes(dados, servidores, info) {
       .map(([o, v]) => ({ rotulo: escapar(o), rotuloTexto: o, valor: v })),
     "Nenhuma instalação registrada ainda — a contagem começou em 01/12/2026."
   );
-  const quando = (iso) => dataCurtaPainel(String(iso).slice(0, 10));
+  // "criado" vem do SQLite em UTC ("2026-12-09 22:45:04"): mostra dia e hora de Brasília.
+  const quando = (iso) => {
+    const d = new Date(String(iso).replace(" ", "T") + (/[zZ]|[+-]\d\d:?\d\d$/.test(String(iso)) ? "" : "Z"));
+    if (isNaN(d)) return dataCurtaPainel(String(iso).slice(0, 10));
+    const partes = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }).format(d);
+    return partes.replace(",", " ·");
+  };
   const nomeDe = (id) => escapar(nomes.get(id) ?? "servidor de onde o bot já saiu");
   const linhas = lista
     .slice(0, 10)
@@ -2386,7 +2392,33 @@ function cartaoInstalacoes(dados, servidores, info) {
         e <strong>${fmt(saidas.length)}</strong> saída${saidas.length === 1 ? "" : "s"}. Para saber de onde veio quem adiciona pelas listas de bots,
         use nelas o link <code>wardbot.com.br/convidar?ref=nome-da-lista</code>.</p>
         ${barras}
-        ${linhas ? `<table class="tabela-estat colunas" style="margin-top:14px"><tr><th>Dia</th><th>Servidor</th><th>Origem</th></tr>${linhas}</table>` : ""}
+        ${linhas ? `<table class="tabela-estat colunas" style="margin-top:14px"><tr><th>Quando</th><th>Servidor</th><th>Origem</th></tr>${linhas}</table>` : ""}
+      </div>`;
+}
+
+// Os servidores que mais usaram comandos nos últimos 7 dias (o painel do
+// site e o marcador de limite não contam), com o de hoje ao lado.
+function cartaoMaisUsam(usoRecente, servidores) {
+  const nomes = new Map(servidores.map((g) => [g.id, g.name]));
+  const itens = [...usoRecente.values()]
+    .filter((r) => r.semana > 0)
+    .sort((a, b) => b.semana - a.semana || b.hoje - a.hoje)
+    .slice(0, 10)
+    .map((r) => {
+      const nome = nomes.get(r.guild_id) ?? "servidor de onde o bot já saiu";
+      return {
+        rotulo: `<a href="#s${escapar(r.guild_id)}">${escapar(nome)}</a>`,
+        rotuloTexto: nome,
+        valor: r.semana,
+        extra: r.hoje ? `${fmt(r.hoje)} hoje` : "",
+        extraTexto: `${fmt(r.hoje)} hoje`,
+      };
+    });
+  return `
+      <div class="cartao">
+        <h2>Quem mais usa os comandos</h2>
+        <p class="fraco">Os servidores com mais comandos nos últimos 7 dias. Clique no nome para ver o servidor na lista.</p>
+        ${barrasHorizontais(itens, "Nenhum comando nos últimos 7 dias.")}
       </div>`;
 }
 
@@ -2730,6 +2762,7 @@ export function paginaUso(servidores, configs, uso, estadoGlobal = {}) {
     }
     ${kpis}
     ${saude}
+    ${cartaoMaisUsam(usoRecente, servidores)}
     ${cartaoInstalacoes(estadoGlobal.instalacoes, servidores, info)}
     ${est ? graficos : `<div class="cartao"><p class="fraco">Não consegui carregar as estatísticas agora.</p></div>`}
     <h2 class="titulo-servidores" id="servidores">Servidores <span class="fraco">(${servidores.length})</span></h2>

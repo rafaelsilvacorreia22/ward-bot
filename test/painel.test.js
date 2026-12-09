@@ -43,3 +43,22 @@ test("formulário do servidor salva sozinho, sem depender do botão Salvar", asy
   // continua funcionando sem JavaScript
   assert.match(html, /<button class="botao" type="submit">Salvar<\/button>/);
 });
+
+test("painel de uso: ranking de comandos e hora das instalações", async () => {
+  const { paginaUso } = await import("../src/paginas.js");
+  const servidores = [
+    { id: "1", name: "Pouco Uso", approximate_member_count: 50 },
+    { id: "2", name: "Muito Uso", approximate_member_count: 80 },
+  ];
+  const html = paginaUso(servidores, [], [], {
+    usoRecente: new Map([
+      ["1", { guild_id: "1", hoje: 0, semana: 3 }],
+      ["2", { guild_id: "2", hoje: 4, semana: 40 }],
+    ]),
+    instalacoes: { lista: [{ guild_id: "2", origem: "site", criado: "2026-12-09 22:45:04" }], saidas: [] },
+  });
+  assert.ok(html.includes("Quem mais usa os comandos"));
+  const ranking = html.slice(html.indexOf("Quem mais usa os comandos"));
+  assert.ok(ranking.indexOf("Muito Uso") < ranking.indexOf("Pouco Uso"), "o que mais usa vem primeiro");
+  assert.ok(html.includes("09/12 · 19:45"), "hora de Brasília na instalação");
+});
