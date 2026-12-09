@@ -27,6 +27,24 @@ const ROTA = {
   choices: Object.entries(ROTAS).map(([valor, nome]) => ({ name: nome, value: valor })),
 };
 
+// Os avisos do /avisos, com o nome que aparece no Discord e o prefixo das
+// colunas em guild_config.
+export const TIPOS_AVISO = {
+  patch: { nome: "Patch", coluna: "patch" },
+  noticias: { nome: "Notícias", coluna: "news" },
+  promocoes: { nome: "Promoções", coluna: "sale" },
+  skins: { nome: "Skins novas", coluna: "skins" },
+  videos: { nome: "Vídeos", coluna: "youtube" },
+  spoilers: { nome: "Spoilers", coluna: "pbe" },
+};
+const TIPO_AVISO = {
+  type: 3,
+  name: "aviso",
+  description: "Qual aviso",
+  required: true,
+  choices: Object.entries(TIPOS_AVISO).map(([valor, t]) => ({ name: t.nome, value: valor })),
+};
+
 export const DEFINICOES = [
   { name: "patch", description: "Mostra a versão mais recente do League of Legends" },
   // Dois comandos, e não um com subcomandos: o Discord não deixa o mesmo
@@ -48,6 +66,38 @@ export const DEFINICOES = [
     options: [CAMPEAO, ROTA],
   },
   { name: "dashboard", description: "Link pra configurar o Ward neste servidor" },
+  // Tudo do painel do site, direto no Discord. Só aparece para quem tem
+  // "Gerenciar servidor" (o dono do servidor pode mudar isso nas
+  // integrações), e o Ward confere a permissão de novo ao receber.
+  {
+    name: "avisos",
+    description: "Liga, desliga e posta os avisos do Ward neste servidor",
+    default_member_permissions: "32",
+    dm_permission: false,
+    options: [
+      {
+        type: 1,
+        name: "ligar",
+        description: "Liga um aviso e escolhe o canal",
+        options: [
+          TIPO_AVISO,
+          { type: 7, name: "canal", description: "Canal do aviso (padrão: este canal)", required: false, channel_types: [0, 5] },
+          { type: 8, name: "cargo", description: "Cargo para marcar quando o aviso sair (opcional)", required: false },
+        ],
+      },
+      { type: 1, name: "desligar", description: "Desliga um aviso", options: [TIPO_AVISO] },
+      {
+        type: 1,
+        name: "postar",
+        description: "Posta agora o último aviso desse tipo",
+        options: [
+          TIPO_AVISO,
+          { type: 7, name: "canal", description: "Onde postar (padrão: o canal configurado)", required: false, channel_types: [0, 5] },
+        ],
+      },
+      { type: 1, name: "ver", description: "Mostra quais avisos estão ligados e em qual canal" },
+    ],
+  },
 ];
 
 // As opções do comando. O Discord de cada pessoa pode levar até 1h para

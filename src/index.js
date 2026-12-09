@@ -23,8 +23,9 @@ import {
   listarEmojisDoApp,
   criarEmojiDoApp,
   api,
+  editarResposta,
 } from "./discord.js";
-import { COMANDOS, DEFINICOES } from "./comandos.js";
+import { COMANDOS, DEFINICOES, TIPOS_AVISO } from "./comandos.js";
 import { iniciarLogin, tratarCallback, pegarSessao, sairResposta } from "./oauth.js";
 import {
   landing,
@@ -192,7 +193,7 @@ async function tratarInteracao(interacao, env, ctx, origin) {
     }
 
     ctx.waitUntil(
-      executarComSeguranca(() => comando.executar(env, interacao, origin), `/${interacao.data.name}`)
+      executarComSeguranca(() => comando.executar(env, interacao, origin, ctx), `/${interacao.data.name}`)
     );
     return json(ackAdiado(comando.efemera));
   }
@@ -552,6 +553,124 @@ async function checarPatch(env, apenasGuild) {
   if (!apenasGuild) await salvarEstado(env, "last_patch_version", versao);
   return { mudou: true, versao, servidores: alvos.length, teste: Boolean(apenasGuild) };
 }
+
+// "Postar agora": o último aviso de cada tipo, num canal só. Usado pelos
+// botões do painel e pelo /avisos postar. tipo: patch, noticias, promocoes,
+// skins, youtube ou pbe. Joga erro quando não há o que postar ou o Discord
+// recusa (quem chama traduz com classificarFalha).
+async function postarAvisoAgora(env, ctx, { tipo, guildId, canalId, cargoId }) {
+  const enviarTodas = async (mensagens) => {
+    for (const [i, corpo] of mensagens.entries()) {
+      await enviarMensagem(env, canalId, i === 0 ? comCargo(corpo, cargoId) : corpo);
+    }
+  };
+  if (tipo === "patch") {
+    const { mensagens } = await construirEmbedPatch(env);
+    await enviarTodas(mensagens);
+  } else if (tipo === "promocoes") {
+    await enviarTodas([mensagemPromocoes(await buscarPromocoes(env))]);
+  } else if (tipo === "pbe") {
+    // Sempre posta: o último que o Ward guardou ou, sem nenhum guardado,
+    // o que o PBE tem de novo agora em relação ao jogo.
+    let ultimos = JSON.parse((await pegarEstado(env, "pbe_ultimo_post")) ?? "null");
+    if (!Array.isArray(ultimos) || !ultimos.length) {
+      ultimos = await novidadesAgora();
+      ctx.waitUntil(salvarEstado(env, "pbe_ultimo_post", JSON.stringify(ultimos)).catch(ignorar("index")));
+    }
+    await enviarTodas(ultimos);
+  } else if (tipo === "noticias") {
+    const [noticia] = await buscarNoticias(env);
+    if (!noticia) throw new Error("nenhuma notícia na lista");
+    await enviarTodas([mensagemDaNoticia(noticia)]);
+    await marcarNoticiaPostada(env, guildId, noticia.url);
+  } else if (tipo === "skins") {
+    // As últimas que chegaram ao jogo (as mesmas da vitrine do site).
+    const ultimas = JSON.parse((await pegarEstado(env, "vitrine_skins")) || "[]");
+    const mensagens = mensagensSkinsNovas(ultimas);
+    if (!mensagens.length) throw new Error("nenhuma skin nova guardada");
+    await enviarTodas(mensagens);
+  } else {
+    const [ultimo] = await buscarVideos(env);
+    await enviarTodas([mensagemVideo(ultimo)]);
+  }
+}
+
+async function registrarComandosSeMudou(env) {
+  const atual = JSON.stringify(DEFINICOES);
+  if ((await pegarEstado(env, "comandos_registrados")) === atual) return;
+  await registrarComandosGlobais(env, DEFINICOES);
+  await salvarEstado(env, "comandos_registrados", atual);
+  console.log("Comandos registrados de novo no Discord.");
+}
+
+// /avisos: o painel do site dentro do Discord.
+const TIPO_INTERNO = { patch: "patch", noticias: "noticias", promocoes: "promocoes", skins: "skins", videos: "youtube", spoilers: "pbe" };
+const FALHAS_AVISOS = {
+  sem_permissao: "O Ward não tem permissão para postar nesse canal. Libere **Ver canal**, **Enviar mensagens** e **Inserir links** para o Ward e tente de novo.",
+  canal_sumiu: "Esse canal não existe mais. Escolha outro.",
+};
+const temPermissaoDeGerenciar = (interacao) => {
+  const p = BigInt(interacao.member?.permissions ?? "0");
+  return (p & 0x20n) === 0x20n || (p & 0x8n) === 0x8n;
+};
+COMANDOS.avisos = {
+  adiar: true,
+  efemera: true,
+  async executar(env, interacao, origin, ctx) {
+    const sub = interacao.data.options?.[0];
+    const opcao = (nome) => sub?.options?.find((o) => o.name === nome)?.value;
+    const responder = (texto) => editarResposta(interacao, { content: texto });
+    if (!temPermissaoDeGerenciar(interacao)) {
+      return responder("Só quem pode **Gerenciar servidor** mexe nos avisos do Ward.");
+    }
+    const guildId = interacao.guild_id;
+    const config = await pegarConfig(env, guildId);
+
+    if (sub?.name === "ver") {
+      const linhas = Object.entries(TIPOS_AVISO).map(([, t]) => {
+        const ligado = config[`${t.coluna}_enabled`];
+        const canal = config[`${t.coluna}_channel_id`];
+        const cargo = config[`${t.coluna}_role_id`];
+        if (!ligado) return `➖ **${t.nome}**: desligado`;
+        if (!canal) return `⚠️ **${t.nome}**: ligado, mas sem canal`;
+        return `✅ **${t.nome}**: <#${canal}>${cargo ? ` · marca <@&${cargo}>` : ""}`;
+      });
+      return responder(`${linhas.join("\n")}\n\n-# Também dá para mudar pelo site: ${origin}/dashboard/${guildId}`);
+    }
+
+    const tipo = opcao("aviso");
+    const t = TIPOS_AVISO[tipo];
+    if (!t) return responder("Não conheço esse aviso.");
+
+    if (sub.name === "ligar" || sub.name === "desligar") {
+      const ligar = sub.name === "ligar";
+      const novo = { ...config, [`${t.coluna}_enabled`]: ligar ? 1 : 0 };
+      if (ligar) {
+        novo[`${t.coluna}_channel_id`] = opcao("canal") ?? interacao.channel_id ?? config[`${t.coluna}_channel_id`];
+        if (opcao("cargo") !== undefined) novo[`${t.coluna}_role_id`] = opcao("cargo");
+      }
+      await salvarConfig(env, guildId, novo);
+      if (!ligar) return responder(`➖ **${t.nome}** desligado.`);
+      const cargo = novo[`${t.coluna}_role_id`];
+      return responder(
+        `✅ **${t.nome}** ligado em <#${novo[`${t.coluna}_channel_id`]}>${cargo ? `, marcando <@&${cargo}>` : ""}.\n` +
+          `-# Para ver se está tudo certo, use \`/avisos postar aviso:${t.nome}\`.`
+      );
+    }
+
+    // postar
+    const canalId = opcao("canal") ?? config[`${t.coluna}_channel_id`] ?? interacao.channel_id;
+    try {
+      await postarAvisoAgora(env, ctx, { tipo: TIPO_INTERNO[tipo], guildId, canalId, cargoId: config[`${t.coluna}_role_id`] });
+    } catch (err) {
+      console.log(`/avisos postar ${tipo}:`, err.message);
+      const falha = classificarFalha(err);
+      return responder(FALHAS_AVISOS[falha] ?? "Não consegui postar agora. Tenta de novo em instantes.");
+    }
+    ctx.waitUntil(registrarUsoComando(env, guildId, `avisos:postar-${tipo}`).catch(ignorar("index")));
+    return responder(`✅ **${t.nome}** postado em <#${canalId}>.`);
+  },
+};
 
 // Traduz a falha num aviso que a pessoa entenda, em vez de "deu erro": a
 // causa de longe mais comum é o bot sem permissão no canal escolhido.
@@ -1572,28 +1691,7 @@ async function rotear(request, env, ctx) {
         status = "sem_canal";
       } else {
         try {
-          if (tipo === "patch") {
-            const { mensagens } = await construirEmbedPatch(env);
-            for (const [i, corpo] of mensagens.entries()) {
-              await enviarMensagem(env, canalId, i === 0 ? comCargo(corpo, dados.get(campoCargo[tipo])) : corpo);
-            }
-          } else if (tipo === "promocoes") {
-            await enviarMensagem(env, canalId, comCargo(mensagemPromocoes(await buscarPromocoes(env)), dados.get(campoCargo[tipo])));
-          } else if (tipo === "pbe") {
-            // Sempre posta: o último que o Ward guardou ou, sem nenhum guardado,
-            // o que o PBE tem de novo agora em relação ao jogo.
-            let ultimos = JSON.parse((await pegarEstado(env, "pbe_ultimo_post")) ?? "null");
-            if (!Array.isArray(ultimos) || !ultimos.length) {
-              ultimos = await novidadesAgora();
-              ctx.waitUntil(salvarEstado(env, "pbe_ultimo_post", JSON.stringify(ultimos)).catch(ignorar("index")));
-            }
-            for (const [i, corpo] of ultimos.entries()) {
-              await enviarMensagem(env, canalId, i === 0 ? comCargo(corpo, dados.get(campoCargo[tipo])) : corpo);
-            }
-          } else {
-            const [ultimo] = await buscarVideos(env);
-            await enviarMensagem(env, canalId, comCargo(mensagemVideo(ultimo), dados.get(campoCargo[tipo])));
-          }
+          await postarAvisoAgora(env, ctx, { tipo, guildId, canalId, cargoId: dados.get(campoCargo[tipo]) });
         } catch (err) {
           console.log(`Falha ao postar ${tipo} manualmente:`, err.message);
           status = classificarFalha(err);
@@ -1823,6 +1921,11 @@ export default {
         // atraso no pior caso não muda nada para quem lê.
         const minuto = new Date(evento.scheduledTime ?? Date.now()).getUTCMinutes();
         const vezDasNoticias = minuto < 15 || (minuto >= 30 && minuto < 45);
+
+        // Comando novo ou mudado no código: registra no Discord sozinho, na
+        // primeira rodada depois do deploy (uma leitura no banco quando nada
+        // mudou).
+        await registrarComandosSeMudou(env).catch((err) => console.log("Registro dos comandos:", err.message));
 
         const patch = await checarPatch(env).catch((err) => ({ erro: err.message }));
         const noticias = vezDasNoticias
