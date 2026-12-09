@@ -81,7 +81,7 @@ export const DEFINICOES = [
         description: "Liga um aviso e escolhe o canal",
         options: [
           TIPO_AVISO,
-          { type: 7, name: "canal", description: "Canal do aviso (padrão: este canal)", required: false, channel_types: [0, 5] },
+          { type: 7, name: "canal", description: "Canal do aviso (padrão: o que já está, ou este canal)", required: false, channel_types: [0, 5] },
           { type: 8, name: "cargo", description: "Cargo para marcar quando o aviso sair (opcional)", required: false },
           {
             type: 3,

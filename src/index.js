@@ -666,7 +666,9 @@ COMANDOS.avisos = {
       const ligar = sub.name === "ligar";
       const novo = { ...config, [`${t.coluna}_enabled`]: ligar ? 1 : 0 };
       if (ligar) {
-        novo[`${t.coluna}_channel_id`] = opcao("canal") ?? interacao.channel_id ?? config[`${t.coluna}_channel_id`];
+        // Aviso já ligado mantém o canal (ex.: só trocar o formato); senão, este canal.
+        const jaTinha = config[`${t.coluna}_enabled`] ? config[`${t.coluna}_channel_id`] : null;
+        novo[`${t.coluna}_channel_id`] = opcao("canal") ?? jaTinha ?? interacao.channel_id;
         if (opcao("cargo") !== undefined) novo[`${t.coluna}_role_id`] = opcao("cargo");
         if (t.coluna === "patch" && opcao("formato")) novo.patch_formato = opcao("formato");
       }
@@ -1264,9 +1266,12 @@ async function rotear(request, env, ctx) {
       const chave = `anuncio_${id}_${canal}`;
       if (await pegarEstado(env, chave)) return json({ ok: false, erro: "esse anúncio já foi postado nesse canal" }, 409);
       try {
-        const msg = await enviarMensagem(env, canal, ANUNCIOS[id]());
-        await salvarEstado(env, chave, msg?.id ?? "1");
-        return json({ ok: true, mensagem: msg?.id });
+        const ajuda = { patch: async () => { const versao = await versaoAtual(); return { versao, notas: await notasDoPatch(env, versao) }; } };
+        const montado = await ANUNCIOS[id](ajuda);
+        const ids = [];
+        for (const corpo of Array.isArray(montado) ? montado : [montado]) ids.push((await enviarMensagem(env, canal, corpo))?.id);
+        await salvarEstado(env, chave, ids[0] ?? "1");
+        return json({ ok: true, mensagens: ids });
       } catch (err) {
         return json({ ok: false, erro: err.message }, 500);
       }

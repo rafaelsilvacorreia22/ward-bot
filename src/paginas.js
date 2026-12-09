@@ -3289,7 +3289,8 @@ export function paginaQuemSomos() {
       .perfil-cargo { margin: 2px 0 0; color: var(--texto-fraco); font-size: .95rem; }
       .perfil-selos { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 12px 0 0; padding: 0; list-style: none; }
       .perfil-selos li {
-        font-size: .78rem; padding: 3px 10px; border-radius: 999px;
+        display: inline-flex; align-items: center; justify-content: center;
+        font-size: .78rem; line-height: 1.3; padding: 5px 13px; border-radius: 999px; white-space: nowrap;
         background: color-mix(in srgb, var(--verde) 16%, var(--superficie));
         color: var(--texto); border: 1px solid color-mix(in srgb, var(--verde) 40%, transparent);
       }
@@ -3308,6 +3309,11 @@ export function paginaQuemSomos() {
         .perfil-avatar { width: 92px; height: 92px; margin-top: -46px; }
         .perfil-corpo { padding: 0 14px 16px; }
         .perfil-nome { font-size: 1.25rem; }
+        .sobre-pilar, .perfil-caixa { text-align: center; }
+        .perfil-selos { gap: 6px 5px; }
+        .perfil-selos li { font-size: .72rem; padding: 5px 11px; }
+        .perfil-caixa p { text-align: center; font-size: .9rem; line-height: 1.55; }
+        .perfil-acoes { justify-content: center; }
       }
     </style>
 

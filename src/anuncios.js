@@ -3,8 +3,57 @@
 // por canal).
 
 import { CORES, texto, galeria, divisoria, mensagemEmBloco } from "./visual.js";
+import { mensagensDoPatch, opcoesDoPatch } from "./patchnotes.js";
 
+// Coloca uma legenda ("Exemplo: Resumido") em cima de uma mensagem pronta.
+const comLegenda = (legenda, mensagem) => ({ ...mensagem, components: [texto(legenda), ...mensagem.components] });
+
+// Cada anúncio devolve uma mensagem ou uma lista delas (pode ser assíncrono).
+// `ajuda.patch()` entrega { versao, notas } do patch atual, para exemplos.
 export const ANUNCIOS = {
+  "formatos-patch": async (ajuda) => {
+    const explicacao = mensagemEmBloco(CORES.patch, [
+      texto(
+        [
+          "## 🧩 Novos formatos para o aviso de patch",
+          "Agora cada servidor escolhe **como** o post de patch chega no canal.",
+          "",
+          "**Não precisa fazer nada:** por padrão continua tudo **exatamente como já estava** (o formato Completo). Os formatos novos são só opções a mais.",
+        ].join("\n")
+      ),
+      divisoria(),
+      texto(
+        [
+          "### Os 3 formatos",
+          "• **Completo:** o post de sempre, com arte, campeões, itens, skins e o detalhe de cada mudança. Pode ocupar 2 ou 3 mensagens.",
+          "• **Resumido:** cabe em 1 mensagem. Mostra a arte, o resumo e só os nomes do que mudou.",
+          "• **Compacto:** só o título, os números do patch e o link das notas. Bom para canal de bate-papo.",
+          "",
+          "No Completo ainda dá para ligar ou desligar partes: **arte e imagem de destaques**, **linha de detalhe de cada mudança** e **skins novas**.",
+        ].join("\n")
+      ),
+      divisoria(),
+      texto(
+        [
+          "### Como trocar",
+          "• **No site:** entre em [wardbot.com.br](https://wardbot.com.br/dashboard), abra o seu servidor e, no cartão **Aviso de patch novo**, escolha o **Formato do post**. Clique em **Ver prévia** para ver como fica antes. Salva sozinho.",
+          "• **No Discord:** `/avisos ligar aviso:Patch formato:Resumido` (ou Completo, ou Compacto).",
+          "• **Para testar:** `/avisos postar aviso:Patch` posta o patch atual no formato escolhido.",
+          "",
+          "Abaixo, exemplos de verdade com o patch atual 👇",
+        ].join("\n")
+      ),
+    ]);
+    const { versao, notas } = await ajuda.patch();
+    const resumido = mensagensDoPatch(versao, notas, opcoesDoPatch({ patch_formato: "resumido" }))[0];
+    const compacto = mensagensDoPatch(versao, notas, opcoesDoPatch({ patch_formato: "compacto" }))[0];
+    return [
+      explicacao,
+      comLegenda("-# 👇 Exemplo do formato **Resumido**", resumido),
+      comLegenda("-# 👇 Exemplo do formato **Compacto**", compacto),
+    ];
+  },
+
   "spoilers-avisos-site": () =>
     mensagemEmBloco(CORES.pbe, [
       texto(
