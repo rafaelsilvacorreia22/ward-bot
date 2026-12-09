@@ -2319,9 +2319,7 @@ const NOMES_AVISOS = [
   ["Promoções", "sale_enabled", "sale_channel_id"],
   ["Skins", "skins_enabled", "skins_channel_id"],
   ["Vídeos", "youtube_enabled", "youtube_channel_id"],
-  // Spoilers (novidades do PBE) é opcional e vem desligado: o selo só
-  // aparece nos servidores que ligaram.
-  ["Spoilers", "pbe_enabled", "pbe_channel_id", { soLigado: true }],
+  ["Spoilers", "pbe_enabled", "pbe_channel_id"],
 ];
 
 // Painel privado de acompanhamento (rota /admin/uso). Mostra só dados de
@@ -2529,7 +2527,7 @@ export function paginaUso(servidores, configs, uso, estadoGlobal = {}) {
           }</p>`
       )
       .join("");
-    const chips = NOMES_AVISOS.filter(([, l, , op]) => !op?.soLigado || c?.[l]).map(([nome, l, canal]) => {
+    const chips = NOMES_AVISOS.map(([nome, l, canal]) => {
       const estado = !c?.[l] ? "desligado" : c?.[canal] ? "ligado" : "sem-canal";
       const simbolo = estado === "ligado" ? "✓" : estado === "sem-canal" ? "!" : "–";
       return `<span class="chip ${estado}" title="${nome}: ${estado.replace("-", " ")}">${simbolo} ${nome}</span>`;
