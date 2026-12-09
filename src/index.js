@@ -43,6 +43,7 @@ import {
   paginaConviteObrigado,
   paginaConviteCancelado,
   paginaBuild,
+  SUPORTE,
 } from "./paginas.js";
 import {
   pegarConfig,
@@ -837,9 +838,26 @@ function mensagemFaltaConfigurar(servidor, config, origin) {
           linhas.join("\n") +
           `\n\nCada aviso posta no canal que você escolher, só quando tem novidade. ` +
           `Leva 1 minuto: **[abrir o painel do servidor](${origin}/dashboard/${servidor.id})**.\n\n` +
-          `O \`/build\` e o \`/build-aram\` já funcionam sem configurar nada.`,
+          `O \`/build\`, o \`/build-aram\` e o \`/counter\` já funcionam sem configurar nada.`,
+        fields: [
+          {
+            name: "💬 Precisa de ajuda? Entre no servidor de suporte do Ward",
+            value:
+              `Tire dúvidas na hora, avise de algum problema, sugira ideias e ` +
+              `acompanhe as novidades do bot.\n**👉 ${SUPORTE}**`,
+          },
+        ],
         thumbnail: { url: `${origin}/favicon.webp` },
         footer: { text: "Você recebeu isto por ser dono do servidor onde o Ward foi adicionado." },
+      },
+    ],
+    components: [
+      {
+        type: 1,
+        components: [
+          { type: 2, style: 5, label: "Abrir o painel do servidor", emoji: { name: "⚙️" }, url: `${origin}/dashboard/${servidor.id}` },
+          { type: 2, style: 5, label: "Entrar no servidor de suporte", emoji: { name: "💬" }, url: SUPORTE },
+        ],
       },
     ],
   };
