@@ -115,6 +115,7 @@ export const AVISOS_DO_PAINEL = [
   ["Skins em promoção", "sale_enabled", "sale_channel_id"],
   ["Skins novas", "skins_enabled", "skins_channel_id"],
   ["Vídeos do YouTube", "youtube_enabled", "youtube_channel_id"],
+  ["Spoilers do PBE", "pbe_enabled", "pbe_channel_id"],
 ];
 
 // Nomes dos avisos que ainda não estão ligados com canal escolhido.
