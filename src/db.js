@@ -610,8 +610,9 @@ export async function registrarInstalacao(env, guildId, origem, via) {
 // Compara a lista atual de servidores do bot com a anterior: quem é novo
 // (ou voltou) e quem saiu. Na primeira vez só anota todo mundo, sem contar
 // ninguém como instalação nova.
-export async function sincronizarServidoresVistos(env, idsAtuais) {
-  const { results } = await env.DB.prepare("SELECT guild_id, saiu FROM servidores_vistos").all();
+export async function sincronizarServidoresVistos(env, idsAtuais, nomes = new Map()) {
+  const { results } = await env.DB.prepare("SELECT guild_id, saiu, nome FROM servidores_vistos").all();
+  const nomeGuardado = new Map(results.map((r) => [r.guild_id, r.nome]));
   const atuais = new Set(idsAtuais);
   const conhecidos = new Map(results.map((r) => [r.guild_id, r.saiu]));
   const primeiraVez = conhecidos.size === 0;
@@ -625,6 +626,11 @@ export async function sincronizarServidoresVistos(env, idsAtuais) {
       ).bind(id)
     ),
     ...sairam.map((id) => env.DB.prepare("UPDATE servidores_vistos SET saiu = datetime('now') WHERE guild_id = ?").bind(id)),
+    // Nome só é gravado quando muda (ou na primeira vez), para não escrever
+    // a cada rodada.
+    ...idsAtuais
+      .filter((id) => nomes.get(id) && nomes.get(id) !== nomeGuardado.get(id))
+      .map((id) => env.DB.prepare("UPDATE servidores_vistos SET nome = ? WHERE guild_id = ?").bind(nomes.get(id), id)),
   ];
   for (let i = 0; i < consultas.length; i += 40) await env.DB.batch(consultas.slice(i, i + 40));
   if (primeiraVez) return { novos: [], sairam: [], primeiraVez };
@@ -668,4 +674,26 @@ export async function instalacoesRecentes(env, periodo = null) {
     ).bind(de, ate),
   ]);
   return { lista: lista.results, saidas: saidas.results };
+}
+
+// Nome guardado de cada servidor por onde o Ward passou (inclusive os que saíram).
+export async function nomesDosServidoresVistos(env) {
+  const { results } = await env.DB.prepare("SELECT guild_id, nome FROM servidores_vistos WHERE nome IS NOT NULL").all();
+  return new Map(results.map((r) => [r.guild_id, r.nome]));
+}
+
+// Quantas vezes clicaram no botão de adicionar no período, e quando começou
+// cada contagem (para o painel dizer o que "desde o início" cobre).
+export async function contagensDoPeriodo(env, periodo) {
+  const [cliques, inicios] = await env.DB.batch([
+    env.DB.prepare("SELECT COALESCE(SUM(total), 0) AS total FROM eventos WHERE evento = 'convite' AND dia BETWEEN ?1 AND ?2").bind(periodo.de, periodo.ate),
+    env.DB.prepare(
+      `SELECT
+         (SELECT MIN(dia) FROM metricas_diarias) AS metricas,
+         (SELECT MIN(dia) FROM comandos_por_dia) AS comandosPorDia,
+         (SELECT MIN(primeiro_dia) FROM pessoas) AS pessoas,
+         (SELECT date(MIN(criado), '-3 hours') FROM instalacoes) AS instalacoes`
+    ),
+  ]);
+  return { cliques: cliques.results[0]?.total ?? 0, inicios: inicios.results[0] ?? {} };
 }

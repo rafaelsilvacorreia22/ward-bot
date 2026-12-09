@@ -73,6 +73,8 @@ import {
   comandosPorDia,
   comandosNoPeriodo,
   periodoDoPainel,
+  nomesDosServidoresVistos,
+  contagensDoPeriodo,
   pegarInfoServidores,
   limparComandosPorDia,
   salvarMetricaDiaria,
@@ -1509,7 +1511,7 @@ async function rotear(request, env, ctx) {
       const inicioSerie = new Date(Date.parse(`${periodo.hoje}T12:00:00Z`) - 27 * 86400000).toISOString().slice(0, 10);
       const mesPassado = new Date(Date.parse(`${periodo.de}T12:00:00Z`) - 31 * 86400000).toISOString().slice(0, 10);
       const desdeSerie = [inicioSerie, periodo.de, mesPassado].sort()[0];
-      const [servidores, configs, uso, opggErro, opggErroEm, buildsEmCache, emojisCompletos, avisosAoDono, estatisticas, usoRecente, serieComandos, instalacoes, comandosPeriodo] =
+      const [servidores, configs, uso, opggErro, opggErroEm, buildsEmCache, emojisCompletos, avisosAoDono, estatisticas, usoRecente, serieComandos, instalacoes, comandosPeriodo, nomesVistos, contagens] =
         await Promise.all([
           listarServidoresDoBot(env),
           listarTodasConfigs(env),
@@ -1527,6 +1529,8 @@ async function rotear(request, env, ctx) {
           comandosPorDia(env, desdeSerie).catch(() => []),
           instalacoesRecentes(env, periodo).catch(() => ({ lista: [], saidas: [] })),
           comandosNoPeriodo(env, periodo).catch(() => ({ porServidor: new Map(), porComando: [] })),
+          nomesDosServidoresVistos(env).catch(() => new Map()),
+          contagensDoPeriodo(env, periodo).catch(() => ({ cliques: 0, inicios: {} })),
         ]);
       const infoServidores = await infoDosServidores(env, servidores);
       // Aproveita a lista que acabou de chegar para atualizar o retrato de
@@ -1557,6 +1561,8 @@ async function rotear(request, env, ctx) {
           instalacoes,
           periodo,
           comandosPeriodo,
+          nomesVistos,
+          contagens,
           podeAvisarDono: !temChave,
           resultadoAviso: {
             tipo: url.searchParams.get("aviso"),
@@ -2257,7 +2263,7 @@ export default {
         // Quem entrou e quem saiu desde a última rodada (instalações que não
         // passaram pelo site, como o botão das listas de bots).
         const instalacoes = await listarServidoresDoBot(env)
-          .then((s) => sincronizarServidoresVistos(env, s.map((g) => g.id)))
+          .then((s) => sincronizarServidoresVistos(env, s.map((g) => g.id), new Map(s.map((g) => [g.id, g.name]))))
           .then((r) => ({ novos: r.novos?.length ?? 0, sairam: r.sairam?.length ?? 0 }), (err) => ({ erro: err.message }));
         if (new Date(evento.scheduledTime ?? Date.now()).getUTCHours() === 6 && minuto < 15) {
           await limparVisitantesAntigos(env).catch(ignorar("index"));

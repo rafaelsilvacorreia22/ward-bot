@@ -2363,7 +2363,7 @@ function numeroDestaque(rotulo, valor, { variacao = null, periodo = "vs. 7 dias 
 // Instalações dos últimos 30 dias: de onde vieram (etiqueta do link, canal
 // do site ou "fora do site" — botão da lista de bots, perfil do bot no
 // Discord) e quais servidores entraram e saíram.
-function cartaoInstalacoes(dados, servidores, info, periodo = { chave: "mes", rotulo: "Últimos 30 dias" }) {
+function cartaoInstalacoes(dados, servidores, info, periodo = { chave: "mes", rotulo: "Últimos 30 dias" }, extra = {}) {
   const lista = dados?.lista ?? [];
   const saidas = dados?.saidas ?? [];
   const nomes = new Map(servidores.map((g) => [g.id, g.name]));
@@ -2382,7 +2382,15 @@ function cartaoInstalacoes(dados, servidores, info, periodo = { chave: "mes", ro
     const partes = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }).format(d);
     return partes.replace(",", " ·");
   };
-  const nomeDe = (id) => escapar(nomes.get(id) ?? "servidor de onde o bot já saiu");
+  const nomeDe = (id) =>
+    escapar(nomes.get(id) ?? (extra.nomesVistos?.get(id) ? `${extra.nomesVistos.get(id)} (o Ward saiu)` : "servidor de onde o Ward saiu"));
+  const inicioLista = extra.inicios?.instalacoes;
+  const aviso =
+    periodo.chave === "tudo" && inicioLista
+      ? ` A lista de entradas começou em <strong>${dataCurtaPainel(inicioLista)}</strong>${
+          extra.servidoresAntes != null ? `, quando o Ward já estava em ${fmt(extra.servidoresAntes)} servidores` : ""
+        }: quem entrou antes disso não aparece aqui.`
+      : "";
   const linhas = lista
     .slice(0, periodo.chave === "tudo" ? 30 : 15)
     .map(
@@ -2394,7 +2402,7 @@ function cartaoInstalacoes(dados, servidores, info, periodo = { chave: "mes", ro
         <h2>Instalações</h2>
         <p class="fraco">${escapar(periodo.rotulo)}: <strong>${fmt(lista.length)}</strong> entrada${lista.length === 1 ? "" : "s"}
         e <strong>${fmt(saidas.length)}</strong> saída${saidas.length === 1 ? "" : "s"}. Para saber de onde veio quem adiciona pelas listas de bots,
-        use nelas o link <code>wardbot.com.br/convidar?ref=nome-da-lista</code>.</p>
+        use nelas o link <code>wardbot.com.br/convidar?ref=nome-da-lista</code>.${aviso}</p>
         ${barras}
         ${linhas ? `<table class="tabela-estat colunas" style="margin-top:14px"><tr><th>Quando</th><th>Servidor</th><th>Origem</th></tr>${linhas}</table>` : ""}
       </div>`;
@@ -2402,14 +2410,14 @@ function cartaoInstalacoes(dados, servidores, info, periodo = { chave: "mes", ro
 
 // Os servidores que mais usaram comandos no período (o painel do site e o
 // marcador de limite não contam), com o de hoje ao lado.
-function cartaoMaisUsam(porServidor, usoRecente, servidores, periodo) {
+function cartaoMaisUsam(porServidor, usoRecente, servidores, periodo, nomesVistos = new Map()) {
   const nomes = new Map(servidores.map((g) => [g.id, g.name]));
   const itens = [...porServidor.entries()]
     .filter(([, total]) => total > 0)
     .sort((a, b) => b[1] - a[1])
     .slice(0, 10)
     .map(([id, total]) => {
-      const nome = nomes.get(id) ?? "servidor de onde o bot já saiu";
+      const nome = nomes.get(id) ?? (nomesVistos.get(id) ? `${nomesVistos.get(id)} (o Ward saiu)` : "servidor de onde o Ward saiu antes de 10/12");
       const hoje = usoRecente.get(id)?.hoje ?? 0;
       return {
         rotulo: `<a href="#s${escapar(id)}">${escapar(nome)}</a>`,
@@ -2498,9 +2506,14 @@ export function paginaUso(servidores, configs, uso, estadoGlobal = {}) {
   const comparacao = { hoje: "vs. ontem", ontem: "vs. anteontem", mes: `vs. os ${tamanho} dias antes` }[periodo.chave] ?? "";
 
   // Servidores e membros: agora, comparados com o último retrato antes do período.
-  const antesDoPeriodo = periodo.chave === "tudo" ? null : [...metricas].reverse().find((m) => m.dia < periodo.de) ?? null;
+  // Em "desde o início" a comparação é com o primeiro retrato guardado.
+  const antesDoPeriodo =
+    periodo.chave === "tudo" ? metricas[0] ?? null : [...metricas].reverse().find((m) => m.dia < periodo.de) ?? null;
+  const inicios = estadoGlobal.contagens?.inicios ?? {};
+  const cliques = estadoGlobal.contagens?.cliques ?? 0;
   const membros = servidores.reduce((s, g) => s + (g.approximate_member_count ?? 0), 0);
   const noPeriodo = { hoje: "hoje", ontem: "ontem", mes: "este mês", tudo: "desde o início" }[periodo.chave];
+  const desdeO = (dia) => (dia ? `desde ${dataCurtaPainel(dia)}` : "desde o início");
 
   const ativos = servidores.filter((g) => {
     const c = configPorGuild.get(g.id);
@@ -2524,28 +2537,36 @@ export function paginaUso(servidores, configs, uso, estadoGlobal = {}) {
         // o retrato diário pode ter buraco nos dias em que ninguém abriu o painel).
         variacao:
           periodo.chave === "tudo"
-            ? null
+            ? antesDoPeriodo
+              ? servidores.length - antesDoPeriodo.servidores
+              : null
             : (estadoGlobal.instalacoes?.lista?.length ?? 0) - (estadoGlobal.instalacoes?.saidas?.length ?? 0),
-        periodo: noPeriodo,
+        periodo: periodo.chave === "tudo" ? desdeO(antesDoPeriodo?.dia) : noPeriodo,
         serie: metricas.slice(-14).map((m) => m.servidores),
         detalhe: `${ativos} com algum aviso ligado`,
       })}
       ${numeroDestaque("Membros alcançados", fmt(membros), {
         variacao: antesDoPeriodo ? membros - antesDoPeriodo.membros : null,
-        periodo: noPeriodo,
+        periodo: periodo.chave === "tudo" ? desdeO(antesDoPeriodo?.dia) : noPeriodo,
         serie: metricas.slice(-14).map((m) => m.membros),
       })}
       ${numeroDestaque(`Comandos · ${noPeriodo}`, fmt(cmdPeriodo), {
         variacao: cmdAntes !== null && (cmdAntes || cmdPeriodo) ? cmdPeriodo - cmdAntes : null,
         periodo: comparacao,
         serie: diasGrafico.slice(-14).map((d) => comandosDia.get(d) ?? 0),
+        detalhe:
+          periodo.chave === "tudo" && inicios.comandosPorDia
+            ? `por dia só desde ${dataCurtaPainel(inicios.comandosPorDia)} (${fmt(somaComandos("2000-01-01", periodo.ate))} deles)`
+            : "",
       })}
       ${numeroDestaque(`Pessoas no site · ${noPeriodo}`, fmt(t.pessoas ?? 0), {
         serie: diasGrafico.slice(-14).map((d) => pessoasDia.get(d) ?? 0),
-        detalhe: `${fmt(t.novas ?? 0)} novas${est?.robos?.total ? ` · ${fmt(est.robos.total)} robôs fora da conta` : ""}`,
+        detalhe: `${periodo.chave === "tudo" ? `contagem ${desdeO(inicios.pessoas)}` : `${fmt(t.novas ?? 0)} novas`}${est?.robos?.total ? ` · ${fmt(est.robos.total)} robôs fora da conta` : ""}`,
       })}
       ${numeroDestaque(`Clicaram em adicionar · ${noPeriodo}`, fmt(t.convidaram ?? 0), {
-        detalhe: t.pessoas ? `${((t.convidaram / t.pessoas) * 100).toFixed(1).replace(".", ",")}% de quem visitou` : "ninguém visitou nesse período",
+        detalhe: `${fmt(cliques)} clique${cliques === 1 ? "" : "s"} no botão · ${
+          t.pessoas ? `${((t.convidaram / t.pessoas) * 100).toFixed(1).replace(".", ",")}% de quem visitou` : "ninguém visitou nesse período"
+        }`,
       })}
     </div>`;
 
@@ -2802,9 +2823,14 @@ export function paginaUso(servidores, configs, uso, estadoGlobal = {}) {
         : estadoGlobal.comandosPeriodo?.porServidor ?? new Map(),
       usoRecente,
       servidores,
-      periodo
+      periodo,
+      estadoGlobal.nomesVistos
     )}
-    ${cartaoInstalacoes(estadoGlobal.instalacoes, servidores, info, periodo)}
+    ${cartaoInstalacoes(estadoGlobal.instalacoes, servidores, info, periodo, {
+      nomesVistos: estadoGlobal.nomesVistos,
+      inicios,
+      servidoresAntes: inicios.instalacoes ? [...metricas].reverse().find((m) => m.dia < inicios.instalacoes)?.servidores : null,
+    })}
     ${est ? graficos : `<div class="cartao"><p class="fraco">Não consegui carregar as estatísticas agora.</p></div>`}
     <h2 class="titulo-servidores" id="servidores">Servidores <span class="fraco">(${servidores.length})</span></h2>
     <p class="fraco">Os maiores aparecem primeiro; os com sinais de bot ou teste ficam no fim. "Ver perfil do dono" abre o perfil dele no Discord
