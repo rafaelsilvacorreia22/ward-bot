@@ -115,7 +115,7 @@ import {
 import { traduzirParaPtBr } from "./traducao.js";
 import { buscarNoticias, mensagemDaNoticia } from "./noticias.js";
 import { buscarNotas, mensagensDoPatch, camadasDaArte, FUNDO_PERMITIDO, opcoesDoPatch, chaveDasOpcoes } from "./patchnotes.js";
-import { varrerPbe, mensagensDoPbe, novidadesAgora } from "./pbe.js";
+import { varrerPbe, mensagensDoPbe, novidadesAgora, corrigirPostsSemNome } from "./pbe.js";
 import { montarServidorDeSuporte } from "./suporte.js";
 
 // Texto do perfil do Ward no Discord (até 400 caracteres). O painel vem logo
@@ -1284,6 +1284,49 @@ async function rotear(request, env, ctx) {
       } catch (err) {
         return json({ ok: false, erro: err.message }, 500);
       }
+    }
+
+    // Conserto do post de Spoilers que saiu com ícones sem nome (a chave crua
+    // "summoner_icon_title_…"): corrige o post guardado, apaga o post com
+    // erro em cada servidor com Spoilers ligado e posta o corrigido. Sem
+    // marcar o cargo de novo, para ninguém ser avisado duas vezes.
+    if (url.pathname === "/admin/refazer-pbe" && request.method === "GET") {
+      const sessao = await pegarSessao(env, request);
+      const dono = await idDoDono(env);
+      if (!sessao || !dono || sessao.usuario_id !== dono) {
+        return new Response("Essa página é só para quem cuida do bot.", { status: 401 });
+      }
+      const guardado = JSON.parse((await pegarEstado(env, "pbe_ultimo_post")) ?? "null");
+      if (!Array.isArray(guardado) || !guardado.length) return json({ ok: false, erro: "nenhum post de Spoilers guardado" }, 404);
+      const ingles = await fetch("https://raw.communitydragon.org/pbe/plugins/rcp-be-lol-game-data/global/default/v1/summoner-icons.json").then((r) => r.text());
+      const posts = corrigirPostsSemNome(guardado, ingles);
+      if (JSON.stringify(posts).includes("summoner_icon_title_")) return json({ ok: false, erro: "ainda sobrou ícone sem nome" }, 500);
+      await salvarEstado(env, "pbe_ultimo_post", JSON.stringify(posts));
+
+      const { results: servidores } = await env.DB.prepare(
+        "SELECT guild_id, pbe_channel_id FROM guild_config WHERE pbe_enabled = 1 AND pbe_channel_id IS NOT NULL"
+      ).all();
+      const resultado = [];
+      for (const s of servidores) {
+        const r = { servidor: s.guild_id, apagadas: 0, postadas: 0 };
+        try {
+          const recentes = await api(env, `/channels/${s.pbe_channel_id}/messages?limit=50`);
+          for (const m of recentes) {
+            if (m.author?.bot && JSON.stringify(m).includes("summoner_icon_title_")) {
+              await apagarMensagem(env, s.pbe_channel_id, m.id);
+              r.apagadas++;
+            }
+          }
+          for (const corpo of posts) {
+            await enviarMensagem(env, s.pbe_channel_id, corpo);
+            r.postadas++;
+          }
+        } catch (err) {
+          r.erro = motivoDiscord(err);
+        }
+        resultado.push(r);
+      }
+      return json({ ok: true, resultado });
     }
 
     // Troca a descrição do perfil do Ward no Discord (o texto do "Sobre mim"

@@ -55,7 +55,12 @@ export function linhasDosIcones(icones) {
     else soltos.push(...lista);
   }
   const limpo = (t) => String(t).replace(/^Ícone\s+(de\s+)?/i, "").replace(/\s+[–-]\s+/, " · ");
-  return [...soltos.map((i) => `• ${limpo(i.title)}`), ...linhas];
+  const semNome = soltos.filter((i) => SEM_TRADUCAO.test(i.title)).length;
+  return [
+    ...soltos.filter((i) => !SEM_TRADUCAO.test(i.title)).map((i) => `• ${limpo(i.title)}`),
+    ...linhas,
+    ...(semNome ? [`• ${semNome} ${semNome === 1 ? "ícone ainda sem nome" : "ícones ainda sem nome"}`] : []),
+  ];
 }
 
 // Monta UM post só por leva de novidades (vários posts seguidos enchem o
@@ -190,6 +195,19 @@ export function iconesDoTexto(textoBruto, conhecidos) {
   return { ids, novos };
 }
 
+// No PBE, ícone novo costuma chegar antes da tradução: o pt-BR vem com a
+// chave crua ("summoner_icon_title_7373"). Aí vale o nome em inglês; se nem
+// ele existe ainda, o ícone entra só na contagem, sem nome.
+export const SEM_TRADUCAO = /^summoner_icon_title_\d+$/i;
+export function nomesEmIngles(icones, textoIngles) {
+  if (!icones.some((i) => SEM_TRADUCAO.test(i.title))) return icones;
+  const ingles = new Map();
+  for (const m of textoIngles.matchAll(/\{"id":(\d+),"contentId":"[^"]*","title":"((?:[^"\\]|\\.)*)"/g)) {
+    ingles.set(Number(m[1]), JSON.parse(`"${m[2]}"`));
+  }
+  return icones.map((i) => (SEM_TRADUCAO.test(i.title) && ingles.get(i.id) ? { ...i, title: ingles.get(i.id) } : i));
+}
+
 // Uma rodada da varredura. Devolve { dados } quando terminou uma volta e achou
 // novidade; quem chama envia para os servidores.
 export async function varrerPbe(env, { pegarEstado, salvarEstado }) {
@@ -210,7 +228,9 @@ export async function varrerPbe(env, { pegarEstado, salvarEstado }) {
     const conhecidos = lerLista(await pegarEstado(env, "pbe_icones_conhecidos"));
     const { ids, novos } = iconesDoTexto(await baixar(`${PBE_DADOS}/summoner-icons.json`, true), conhecidos ? new Set(conhecidos) : null);
     if (!ids.length) throw new Error("PBE: não reconheci a lista de ícones (o formato mudou?)");
-    estado.icones = semeado ? novos : [];
+    estado.icones = semeado && novos.length && novos.some((i) => SEM_TRADUCAO.test(i.title))
+      ? nomesEmIngles(novos, await baixar(`${PBE_DADOS.replace("/pt_br/", "/default/")}/summoner-icons.json`, true))
+      : semeado ? novos : [];
     await salvarEstado(env, "pbe_icones_conhecidos", JSON.stringify([...new Set([...(conhecidos ?? []), ...ids])]));
     estado.campeoes = (await baixar(`${PBE_DADOS}/champion-summary.json`)).map((c) => c.id).filter((id) => id > 0);
     estado.etapa = "skins";
@@ -272,4 +292,17 @@ export async function novidadesAgora() {
   const { version } = await baixar(`${CDRAGON}/pbe/content-metadata.json`).catch(() => ({ version: "" }));
   const { novos } = iconesDoTexto(pbe, new Set(iconesDoTexto(atual, null).ids));
   return mensagensDoPbe({ versao: version.split(".").slice(0, 2).join("."), icones: novos });
+}
+
+// Conserta um post já montado em que ícones saíram com a chave crua
+// ("summoner_icon_title_7373"): troca pelo nome em inglês do PBE.
+export function corrigirPostsSemNome(posts, textoIngles) {
+  const ingles = new Map();
+  for (const m of textoIngles.matchAll(/\{"id":(\d+),"contentId":"[^"]*","title":"((?:[^"\\]|\\.)*)"/g)) {
+    ingles.set(Number(m[1]), JSON.parse(`"${m[2]}"`));
+  }
+  const texto = JSON.stringify(posts).replace(/summoner_icon_title_(\d+)/gi, (chave, id) =>
+    ingles.has(Number(id)) ? JSON.stringify(ingles.get(Number(id))).slice(1, -1) : chave
+  );
+  return JSON.parse(texto);
 }

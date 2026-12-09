@@ -97,3 +97,18 @@ test("post do PBE cita todas as skins, mesmo com muitas", () => {
   const caracteres = msg.components[0].components.filter((c) => c.type === 10).reduce((n, c) => n + c.content.length, 0);
   assert.ok(caracteres <= 4000, `texto com ${caracteres} caracteres`);
 });
+
+test("ícone sem tradução: usa o nome em inglês e nunca mostra a chave crua", async () => {
+  const { nomesEmIngles, linhasDosIcones, corrigirPostsSemNome } = await import("../src/pbe.js");
+  const ingles = '[{"id":7373,"contentId":"a","title":"Star Scorcher Icon"},{"id":7380,"contentId":"b","title":"Ravenous Entity Icon"}]';
+  const icones = nomesEmIngles(
+    [{ id: 7373, title: "summoner_icon_title_7373" }, { id: 7374, title: "summoner_icon_title_7374" }, { id: 1, title: "Ícone Poro" }],
+    ingles
+  );
+  const linhas = linhasDosIcones(icones).join(" ");
+  assert.ok(linhas.includes("Star Scorcher Icon"));
+  assert.ok(linhas.includes("1 ícone ainda sem nome"));
+  assert.ok(!linhas.includes("summoner_icon_title"));
+  const post = corrigirPostsSemNome([{ content: "summoner_icon_title_7380" }], ingles);
+  assert.equal(post[0].content, "Ravenous Entity Icon");
+});
