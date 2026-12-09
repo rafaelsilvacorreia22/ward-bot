@@ -1852,7 +1852,7 @@ const MENSAGENS_STATUS = {
   patch: "✓ Patch postado no canal!",
   promocoes: "✓ Promoções postadas no canal!",
   youtube: "✓ Último vídeo postado no canal!",
-  pbe: "✓ Últimas novidades do PBE postadas no canal!",
+  pbe: "✓ Últimos spoilers postados no canal!",
   sem_canal: "Escolhe um canal antes de postar.",
   erro: "Não consegui postar agora — tenta de novo em instantes.",
   noticia: "✓ Notícia postada no canal!",
@@ -1909,7 +1909,7 @@ function falhasDe(config) {
     ["Promoções", config?.sale_last_error, config?.sale_last_error_at],
     ["Skins novas", config?.skins_last_error, config?.skins_last_error_at],
     ["YouTube", config?.youtube_last_error, config?.youtube_last_error_at],
-    ["PBE", config?.pbe_last_error, config?.pbe_last_error_at],
+    ["Spoilers", config?.pbe_last_error, config?.pbe_last_error_at],
   ].filter(([, erro]) => erro);
 }
 
@@ -2000,7 +2000,7 @@ export function paginaPrivacidade() {
         <li><strong>Riot Games (Data Dragon)</strong>: versão do jogo, nomes e ícones;</li>
         <li><strong>OP.GG</strong>: estatísticas de build e skins em promoção na loja;</li>
         <li><strong>YouTube</strong>: vídeos novos do canal oficial do League of Legends;</li>
-        <li><strong>CommunityDragon</strong>: arquivos do PBE (servidor de testes), para o aviso de novidades do PBE;</li>
+        <li><strong>CommunityDragon</strong>: arquivos do PBE (servidor de testes), para o aviso de spoilers (novidades do PBE);</li>
         <li><strong>leagueoflegends.com</strong>: resumo das notas do patch e as notícias oficiais em português;</li>
         <li><strong>Cloudflare</strong>: hospedagem, banco de dados e tradução do resumo do patch.</li>
       </ul>
@@ -2319,6 +2319,9 @@ const NOMES_AVISOS = [
   ["Promoções", "sale_enabled", "sale_channel_id"],
   ["Skins", "skins_enabled", "skins_channel_id"],
   ["Vídeos", "youtube_enabled", "youtube_channel_id"],
+  // Spoilers (novidades do PBE) é opcional e vem desligado: o selo só
+  // aparece nos servidores que ligaram.
+  ["Spoilers", "pbe_enabled", "pbe_channel_id", { soLigado: true }],
 ];
 
 // Painel privado de acompanhamento (rota /admin/uso). Mostra só dados de
@@ -2526,7 +2529,7 @@ export function paginaUso(servidores, configs, uso, estadoGlobal = {}) {
           }</p>`
       )
       .join("");
-    const chips = NOMES_AVISOS.map(([nome, l, canal]) => {
+    const chips = NOMES_AVISOS.filter(([, l, , op]) => !op?.soLigado || c?.[l]).map(([nome, l, canal]) => {
       const estado = !c?.[l] ? "desligado" : c?.[canal] ? "ligado" : "sem-canal";
       const simbolo = estado === "ligado" ? "✓" : estado === "sem-canal" ? "!" : "–";
       return `<span class="chip ${estado}" title="${nome}: ${estado.replace("-", " ")}">${simbolo} ${nome}</span>`;
@@ -2921,16 +2924,16 @@ export function formularioConfig(servidor, config, canais, salvo, status, notici
         <button class="botao vazado discreto" type="submit" formaction="/dashboard/${servidor.id}/postar-youtube">Postar último vídeo agora</button>
       </div>
       <div class="cartao">
-        <h2>Novidades do PBE <span class="selo-novo">Novo</span></h2>
+        <h2>Spoilers <span class="selo-novo">Novo</span></h2>
         ${avisoDeFalha(config.pbe_last_error, config.pbe_last_error_at)}
         <label class="interruptor">
           <input type="checkbox" name="pbe_enabled" ${config.pbe_enabled ? "checked" : ""}>
-          Avisar as skins e ícones novos que chegam ao PBE
+          Avisar os spoilers: skins e ícones novos que chegam ao PBE
         </label>
         <label class="campo"><span>Canal</span><select name="pbe_channel_id">${opcoesCanais(config.pbe_channel_id)}</select></label>${campoCargo("pbe_role_id")}
         <p class="fraco">Opcional. O PBE é o servidor de testes da Riot: o que aparece lá chega ao LoL
         uma ou duas atualizações depois. O aviso traz a arte de cada skin nova em destaque e os ícones novos.</p>
-        <button class="botao vazado discreto" type="submit" formaction="/dashboard/${servidor.id}/postar-pbe">Postar últimas novidades do PBE</button>
+        <button class="botao vazado discreto" type="submit" formaction="/dashboard/${servidor.id}/postar-pbe">Postar últimos spoilers</button>
       </div>
       <div class="cartao">
         <h2>Build do meta</h2>

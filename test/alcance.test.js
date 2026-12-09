@@ -90,3 +90,17 @@ test("painel mostra os prováveis robôs à parte", () => {
   assert.match(html, /50 robôs fora da conta/);
   assert.match(html, /Rede &lt;X&gt;/);
 });
+
+test("painel de uso mostra Spoilers só onde foi ligado", () => {
+  const servidores = [
+    { id: "10000000000000001", name: "Com Spoilers", approximate_member_count: 10 },
+    { id: "10000000000000002", name: "Sem Spoilers", approximate_member_count: 10 },
+  ];
+  const configs = [
+    { guild_id: "10000000000000001", pbe_enabled: 1, pbe_channel_id: "1" },
+    { guild_id: "10000000000000002", pbe_enabled: 0, pbe_channel_id: null },
+  ];
+  const html = paginaUso(servidores, configs, [], {});
+  assert.equal((html.match(/✓ Spoilers/g) ?? []).length, 1);
+  assert.doesNotMatch(html, /– Spoilers/);
+});
