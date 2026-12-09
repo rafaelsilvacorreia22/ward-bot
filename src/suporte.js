@@ -35,6 +35,7 @@ export function estruturaDoSuporte() {
         { nome: "boas-vindas", tipo: TEXTO, topico: "O que é o Ward e onde achar cada coisa." },
         { nome: "regras", tipo: TEXTO, topico: "As regras do servidor." },
         { nome: "novidades", tipo: TEXTO, topico: "O que mudou no Ward." },
+        { nome: "conquistas", tipo: TEXTO, topico: "Os marcos do Ward conforme a comunidade cresce." },
       ],
     },
     {
