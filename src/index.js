@@ -115,6 +115,7 @@ import { traduzirParaPtBr } from "./traducao.js";
 import { buscarNoticias, mensagemDaNoticia } from "./noticias.js";
 import { buscarNotas, mensagensDoPatch, camadasDaArte, FUNDO_PERMITIDO } from "./patchnotes.js";
 import { varrerPbe, mensagensDoPbe, novidadesAgora } from "./pbe.js";
+import { montarServidorDeSuporte } from "./suporte.js";
 import { comCargo, ehRobo, caminhoParaContar, origemDaVisita } from "./regras.js";
 
 // Os dois crons do wrangler.jsonc. O texto tem que bater exatamente com o de
@@ -1211,6 +1212,23 @@ async function rotear(request, env, ctx) {
     // quantas vezes os comandos foram usados. Só abre logado com a conta dona
     // do bot. (Antes também abria com ?chave= na URL — tirado porque URL fica
     // em histórico do navegador e em log, e a chave vazaria junto.)
+    // Monta o servidor de ajuda e sugestões do Ward (uso único; pode repetir
+    // sem duplicar). Só o dono do bot, logado.
+    if (url.pathname === "/admin/montar-suporte" && request.method === "GET") {
+      const sessao = await pegarSessao(env, request);
+      const dono = await idDoDono(env);
+      if (!sessao || !dono || sessao.usuario_id !== dono) {
+        return new Response("Essa página é só para quem cuida do bot.", { status: 401 });
+      }
+      const servidor = url.searchParams.get("servidor") ?? "";
+      if (!/^\d{17,20}$/.test(servidor)) return json({ ok: false, erro: "servidor inválido" }, 400);
+      try {
+        return json({ ok: true, ...(await montarServidorDeSuporte(env, servidor, dono)) });
+      } catch (err) {
+        return json({ ok: false, erro: err.message }, 500);
+      }
+    }
+
     if (url.pathname === "/admin/uso") {
       const temChave = false;
       const sessao = await pegarSessao(env, request);
