@@ -755,6 +755,30 @@ const ESTILO = `
   .servidores { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); margin: 16px 0; }
   .servidor { background: var(--superficie); border: 1px solid var(--linha); clip-path: var(--degrau); padding: 18px; display: flex; flex-direction: column; gap: 12px; }
   .servidor.suspeito { border-color: var(--alerta); }
+  .formato-patch { margin: 18px 0 14px; padding-top: 14px; border-top: 1px solid var(--linha); }
+  .formato-patch h3 { margin: 0 0 10px; font-size: 15px; }
+  .fp-opcoes { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; margin-bottom: 12px; }
+  .fp-opcao { display: flex; gap: 8px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--linha); border-radius: 6px; cursor: pointer; background: var(--superficie-2); }
+  .fp-opcao:has(input:checked) { border-color: var(--verde); }
+  .fp-opcao span { display: flex; flex-direction: column; gap: 2px; }
+  .fp-opcao em { font-style: normal; font-size: 13px; color: var(--texto-fraco); }
+  .fp-ajustes { display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; }
+  .fp-ajuste.fp-off { opacity: .45; }
+  .fp-previa { background: #313338; border-radius: 8px; padding: 14px; max-width: 460px; }
+  .fp-msg { border-left: 4px solid #0ac8b9; background: #2b2d31; border-radius: 4px; padding: 10px 12px; color: #dbdee1; font-size: 13px; display: flex; flex-direction: column; gap: 6px; }
+  .fp-msg [hidden] { display: none !important; }
+  .fp-msg p, .fp-msg small, .fp-msg b { margin: 0; display: block; }
+  .fp-msg [data-parte="lista-completa"], .fp-msg [data-parte="lista-resumida"], .fp-msg [data-parte="skins"] { display: flex; flex-direction: column; gap: 3px; }
+  .fp-msg [data-parte="lista-completa"] b { margin-top: 4px; color: #f2f3f5; }
+  .fp-msg small { color: #949ba4; font-size: 11px; }
+  .fp-titulo { font-size: 17px; color: #f2f3f5; }
+  .fp-intro { border-left: 3px solid #4e5058; padding-left: 8px; color: #b5bac1; }
+  .fp-img { height: 70px; border-radius: 6px; background: linear-gradient(135deg, #1c3a4a, #3b2a4f); display: flex; align-items: center; justify-content: center; color: #949ba4; font-size: 11px; }
+  .fp-img.fp-baixa { height: 40px; }
+  .fp-skins { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+  .fp-skins span { height: 34px; border-radius: 4px; background: linear-gradient(135deg, #4a2a3a, #2a3a4f); }
+  .fp-botao { align-self: flex-start; background: #4e5058; color: #f2f3f5; border-radius: 4px; padding: 4px 10px; font-size: 12px; }
+
   .servidor-topo { display: flex; gap: 12px; align-items: center; }
   .servidor-topo h3 { margin: 0; font-size: 1.15rem; line-height: 1.2; }
   .servidor-topo p { margin: 2px 0 0; font-size: .82rem; }
@@ -2831,6 +2855,93 @@ function sugestaoDeCanais(config, canais) {
     </details>`;
 }
 
+// Escolha do formato do post de patch (completo, resumido, compacto) com os
+// ajustes finos e uma prévia que muda na hora. Tudo salva sozinho (o
+// formulário inteiro tem salvamento automático).
+function blocoFormatoPatch(config) {
+  const formato = ["completo", "resumido", "compacto"].includes(config.patch_formato) ? config.patch_formato : "completo";
+  const ligado = (v) => v === undefined || v === null || Number(v) === 1;
+  const opcao = (valor, nome, desc) => `
+      <label class="fp-opcao">
+        <input type="radio" name="patch_formato" value="${valor}"${formato === valor ? " checked" : ""}>
+        <span><strong>${nome}</strong><em>${desc}</em></span>
+      </label>`;
+  const ajuste = (campo, texto, vale) => `
+      <label class="interruptor fp-ajuste" data-vale="${vale}">
+        <input type="checkbox" name="${campo}" ${ligado(config[campo]) ? "checked" : ""}>
+        ${texto}
+      </label>`;
+  return `
+    <div class="formato-patch">
+      <h3>Formato do post</h3>
+      <div class="fp-opcoes">
+        ${opcao("completo", "Completo", "Tudo do patch, pode ocupar 2 ou 3 mensagens")}
+        ${opcao("resumido", "Resumido", "Só os nomes do que mudou, em 1 mensagem")}
+        ${opcao("compacto", "Compacto", "Título, números e o link, bem curto")}
+      </div>
+      <div class="fp-ajustes">
+        ${ajuste("patch_arte", "Arte do patch e imagem de destaques", "completo resumido")}
+        ${ajuste("patch_detalhes", "Linha com o detalhe de cada mudança", "completo")}
+        ${ajuste("patch_skins", "Skins novas", "completo resumido")}
+      </div>
+      <p class="fraco">Prévia</p>
+      <div class="fp-previa" aria-hidden="true">
+        <div class="fp-msg">
+          <div class="fp-img" data-parte="arte">arte do patch</div>
+          <b class="fp-titulo" data-parte="titulo">Patch 26.24</b>
+          <b class="fp-titulo" data-parte="titulo-compacto">Saiu o patch 26.24</b>
+          <p data-parte="intro" class="fp-intro">Resumo oficial da Riot sobre o patch…</p>
+          <p data-parte="numeros">Mudanças em 14 campeões, 5 itens e 6 skins novas.</p>
+          <div class="fp-img fp-baixa" data-parte="destaques">imagem de destaques</div>
+          <div data-parte="lista-completa">
+            <b>Campeões</b>
+            <p><strong>Ahri</strong> · Q, R</p><small data-parte="detalhe">Q · Dano: 40/65/90 ⇒ 45/70/95</small>
+            <p><strong>Garen</strong> · Atributos</p><small data-parte="detalhe">Vida base: 690 ⇒ 670</small>
+            <b>Itens</b>
+            <p><strong>Gume do Infinito</strong></p><small data-parte="detalhe">Dano crítico: 40% ⇒ 35%</small>
+          </div>
+          <div data-parte="lista-resumida">
+            <p><strong>Campeões (14)</strong><br>Ahri, Garen, Jinx, Lee Sin, Lux e mais 9</p>
+            <p><strong>Itens (5)</strong><br>Gume do Infinito, Coração de Aço e mais 3</p>
+          </div>
+          <div data-parte="skins">
+            <b data-parte="skins-titulo">Skins novas</b>
+            <div class="fp-skins" data-parte="skins-arte"><span></span><span></span><span></span></div>
+            <p data-parte="skins-nomes"><strong>Skins novas (6)</strong><br>Ahri Florescer Espiritual, Lux Guardiã Estelar e mais 4</p>
+          </div>
+          <span class="fp-botao">Ler as notas completas</span>
+        </div>
+      </div>
+      <script>
+        (function () {
+          var raiz = document.currentScript.closest(".formato-patch");
+          function q(s) { return raiz.querySelectorAll(s); }
+          function liga(campo) { var c = raiz.querySelector('input[name="' + campo + '"]'); return c && c.checked; }
+          function mostra(parte, sim) { q('[data-parte="' + parte + '"]').forEach(function (e) { e.hidden = !sim; }); }
+          function atualizar() {
+            var f = (raiz.querySelector('input[name="patch_formato"]:checked') || {}).value || "completo";
+            q(".fp-ajuste").forEach(function (a) {
+              var vale = a.dataset.vale.split(" ").indexOf(f) >= 0;
+              a.classList.toggle("fp-off", !vale);
+              a.title = vale ? "" : "Não muda nada no formato " + f;
+            });
+            var c = f === "completo", r = f === "resumido", k = f === "compacto";
+            mostra("arte", !k && liga("patch_arte"));
+            mostra("destaques", c && liga("patch_arte"));
+            mostra("titulo", !k); mostra("titulo-compacto", k);
+            mostra("intro", !k); mostra("numeros", k);
+            mostra("lista-completa", c); mostra("lista-resumida", r);
+            mostra("detalhe", c && liga("patch_detalhes"));
+            mostra("skins", !k && liga("patch_skins"));
+            mostra("skins-titulo", c); mostra("skins-arte", c); mostra("skins-nomes", r);
+          }
+          raiz.addEventListener("change", atualizar);
+          atualizar();
+        })();
+      </script>
+    </div>`;
+}
+
 export function formularioConfig(servidor, config, canais, salvo, status, noticias = [], cargos = []) {
   // Cargo opcional para marcar junto com cada aviso.
   const campoCargo = (nome) => `
@@ -2875,6 +2986,7 @@ export function formularioConfig(servidor, config, canais, salvo, status, notici
         </label>
         <label class="campo"><span>Canal</span><select name="patch_channel_id">${opcoesCanais(config.patch_channel_id)}</select></label>${campoCargo("patch_role_id")}
         <p class="fraco">Avisa só quando sai patch novo (a cada duas semanas, mais ou menos).</p>
+        ${blocoFormatoPatch(config)}
         <button class="botao vazado discreto" type="submit" formaction="/dashboard/${servidor.id}/postar-patch">Postar patch agora</button>
       </div>
       <div class="cartao">

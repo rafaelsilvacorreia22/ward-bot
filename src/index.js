@@ -113,7 +113,7 @@ import {
 } from "./avisos.js";
 import { traduzirParaPtBr } from "./traducao.js";
 import { buscarNoticias, mensagemDaNoticia } from "./noticias.js";
-import { buscarNotas, mensagensDoPatch, camadasDaArte, FUNDO_PERMITIDO } from "./patchnotes.js";
+import { buscarNotas, mensagensDoPatch, camadasDaArte, FUNDO_PERMITIDO, opcoesDoPatch, chaveDasOpcoes } from "./patchnotes.js";
 import { varrerPbe, mensagensDoPbe, novidadesAgora } from "./pbe.js";
 import { montarServidorDeSuporte } from "./suporte.js";
 import { ANUNCIOS } from "./anuncios.js";
@@ -512,15 +512,21 @@ async function drenarFila(env, limite) {
 // segunda mensagem quando o texto passa do limite do Discord (ver
 // mensagensDoPatch). A chave do cache tem "v2" porque antes guardava uma
 // mensagem só, cortada.
-async function construirEmbedPatch(env) {
+// As notas lidas ficam guardadas por versão (notas_patch_*); o post é montado
+// a partir delas no formato de cada servidor (patch_formato e ajustes finos).
+export async function notasDoPatch(env, versao) {
+  const chave = `notas_patch_${versao}`;
+  const guardado = await pegarEstado(env, chave);
+  if (guardado) return JSON.parse(guardado);
+  const notas = await buscarNotas(versao);
+  await salvarEstado(env, chave, JSON.stringify(notas)).catch(ignorar("index"));
+  return notas;
+}
+
+async function construirEmbedPatch(env, opcoes = opcoesDoPatch()) {
   const versao = await versaoAtual();
-  const chave = `post_patch_v2_${versao}`;
   try {
-    const guardado = await pegarEstado(env, chave);
-    if (guardado) return { versao, mensagens: JSON.parse(guardado) };
-    const mensagens = mensagensDoPatch(versao, await buscarNotas(versao));
-    await salvarEstado(env, chave, JSON.stringify(mensagens)).catch(ignorar("index"));
-    return { versao, mensagens };
+    return { versao, mensagens: mensagensDoPatch(versao, await notasDoPatch(env, versao), opcoes) };
   } catch (err) {
     console.log("Post completo do patch indisponível, usando o simples:", err.message);
   }
@@ -548,10 +554,22 @@ async function checarPatch(env, apenasGuild) {
   const anterior = await pegarEstado(env, "last_patch_version");
   if (versaoAtualValor === anterior) return { mudou: false };
 
-  const { versao, mensagens } = await construirEmbedPatch(env);
   const todos = await listarPatchAtivo(env);
   const alvos = apenasGuild ? todos.filter((c) => c.guild_id === apenasGuild) : todos;
-  await enfileirar(env, alvos, (c) => c.patch_channel_id, mensagens, "patch");
+  // Um post por formato escolhido; cada servidor recebe o seu.
+  const grupos = new Map();
+  for (const c of alvos) {
+    const opcoes = opcoesDoPatch(c);
+    const chave = chaveDasOpcoes(opcoes);
+    if (!grupos.has(chave)) grupos.set(chave, { opcoes, configs: [] });
+    grupos.get(chave).configs.push(c);
+  }
+  let versao = versaoAtualValor;
+  for (const { opcoes, configs } of grupos.values()) {
+    const montado = await construirEmbedPatch(env, opcoes);
+    versao = montado.versao;
+    await enfileirar(env, configs, (c) => c.patch_channel_id, montado.mensagens, "patch");
+  }
   if (!apenasGuild) await salvarEstado(env, "last_patch_version", versao);
   return { mudou: true, versao, servidores: alvos.length, teste: Boolean(apenasGuild) };
 }
@@ -567,7 +585,7 @@ async function postarAvisoAgora(env, ctx, { tipo, guildId, canalId, cargoId }) {
     }
   };
   if (tipo === "patch") {
-    const { mensagens } = await construirEmbedPatch(env);
+    const { mensagens } = await construirEmbedPatch(env, opcoesDoPatch(await pegarConfig(env, guildId)));
     await enviarTodas(mensagens);
   } else if (tipo === "promocoes") {
     await enviarTodas([mensagemPromocoes(await buscarPromocoes(env))]);
@@ -650,12 +668,14 @@ COMANDOS.avisos = {
       if (ligar) {
         novo[`${t.coluna}_channel_id`] = opcao("canal") ?? interacao.channel_id ?? config[`${t.coluna}_channel_id`];
         if (opcao("cargo") !== undefined) novo[`${t.coluna}_role_id`] = opcao("cargo");
+        if (t.coluna === "patch" && opcao("formato")) novo.patch_formato = opcao("formato");
       }
       await salvarConfig(env, guildId, novo);
       if (!ligar) return responder(`➖ **${t.nome}** desligado.`);
       const cargo = novo[`${t.coluna}_role_id`];
+      const formato = t.coluna === "patch" ? `, formato **${novo.patch_formato ?? "completo"}**` : "";
       return responder(
-        `✅ **${t.nome}** ligado em <#${novo[`${t.coluna}_channel_id`]}>${cargo ? `, marcando <@&${cargo}>` : ""}.\n` +
+        `✅ **${t.nome}** ligado em <#${novo[`${t.coluna}_channel_id`]}>${cargo ? `, marcando <@&${cargo}>` : ""}${formato}.\n` +
           `-# Para ver se está tudo certo, use \`/avisos postar aviso:${t.nome}\`.`
       );
     }
@@ -1843,6 +1863,12 @@ async function rotear(request, env, ctx) {
           youtube_channel_id: dados.get("youtube_channel_id") || null,
           pbe_enabled: dados.get("pbe_enabled") === "on",
           pbe_channel_id: dados.get("pbe_channel_id") || null,
+          // Formato do post de patch e ajustes finos (caixinha desmarcada
+          // não vem no formulário = desligada).
+          patch_formato: dados.get("patch_formato") || "completo",
+          patch_arte: dados.get("patch_arte") === "on" ? 1 : 0,
+          patch_detalhes: dados.get("patch_detalhes") === "on" ? 1 : 0,
+          patch_skins: dados.get("patch_skins") === "on" ? 1 : 0,
         });
         salvo = true;
         ctx.waitUntil(

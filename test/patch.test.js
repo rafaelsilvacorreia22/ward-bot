@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { lerNotas, mensagensDoPatch, camadasDaArte, urlNotasPt } from "../src/patchnotes.js";
+import { lerNotas, mensagensDoPatch, camadasDaArte, urlNotasPt, opcoesDoPatch } from "../src/patchnotes.js";
 import { versaoPublica } from "../src/riot.js";
 import { FLAG_V2 } from "../src/visual.js";
 
@@ -103,4 +103,35 @@ test("página sem o conteúdo esperado não quebra", () => {
   const vazia = lerNotas("<html><head></head><body>nada</body></html>");
   assert.deepEqual(vazia.campeoes, []);
   assert.equal(vazia.destaques, null);
+});
+
+test("formatos do patch: completo é o padrão; resumido e compacto cabem em 1 mensagem", () => {
+  const notas = lerNotas(html);
+  const tamanho = (m) =>
+    JSON.stringify(m.components[0].components.filter((c) => c.type === 10).map((c) => c.content)).length;
+  const completoPadrao = mensagensDoPatch("26.22.1", notas);
+  assert.deepEqual(completoPadrao, mensagensDoPatch("26.22.1", notas, opcoesDoPatch({})));
+
+  const resumido = mensagensDoPatch("26.22.1", notas, opcoesDoPatch({ patch_formato: "resumido" }));
+  assert.equal(resumido.length, 1);
+  assert.ok(tamanho(resumido[0]) < 4000);
+  assert.ok(JSON.stringify(resumido).includes(`Campeões (${notas.campeoes.length})`));
+  assert.ok(!JSON.stringify(resumido).includes("-# "), "resumido sem linha de detalhe");
+
+  const compacto = mensagensDoPatch("26.22.1", notas, opcoesDoPatch({ patch_formato: "compacto" }));
+  assert.equal(compacto.length, 1);
+  assert.ok(JSON.stringify(compacto).includes("Saiu o patch"));
+  assert.ok(!JSON.stringify(compacto).includes('"type":12'), "compacto sem imagem");
+});
+
+test("ajustes finos do patch completo", () => {
+  const notas = lerNotas(html);
+  const semNada = JSON.stringify(
+    mensagensDoPatch("26.22.1", notas, opcoesDoPatch({ patch_arte: 0, patch_detalhes: 0, patch_skins: 0 }))
+  );
+  assert.ok(!semNada.includes("Skins novas"));
+  assert.ok(!semNada.includes("Destaques da atualização"));
+  assert.ok(!semNada.includes("\\n-# "), "sem linha de detalhe");
+  const tudo = JSON.stringify(mensagensDoPatch("26.22.1", notas));
+  assert.ok(tudo.includes("\\n-# "));
 });

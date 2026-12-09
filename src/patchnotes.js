@@ -172,23 +172,96 @@ const PECAS_POR_MENSAGEM = 36;
 
 // Monta as mensagens do aviso de patch. Devolve uma lista: quase sempre 1 ou
 // 2 mensagens; cada mudança aparece inteira.
-export function mensagensDoPatch(versao, notas) {
+// Formatos do post de patch que cada servidor escolhe (coluna patch_formato).
+export const FORMATOS_PATCH = ["completo", "resumido", "compacto"];
+
+// Opções do post a partir da config do servidor. Sem config (ou colunas
+// vazias) é o post completo de sempre.
+export function opcoesDoPatch(config = {}) {
+  const sim = (v) => v === undefined || v === null || Number(v) === 1 || v === true;
+  return {
+    formato: FORMATOS_PATCH.includes(config.patch_formato) ? config.patch_formato : "completo",
+    arte: sim(config.patch_arte),
+    detalhes: sim(config.patch_detalhes),
+    skins: sim(config.patch_skins),
+  };
+}
+export const chaveDasOpcoes = (o) => `${o.formato}-${+o.arte}${+o.detalhes}${+o.skins}`;
+
+// "Ahri, Garen e mais 7" — nomes até caber, o resto em número.
+function listaCurta(nomes, limite = 300) {
+  const usados = [];
+  for (const n of nomes) {
+    if ([...usados, n].join(", ").length > limite) break;
+    usados.push(n);
+  }
+  const resto = nomes.length - usados.length;
+  if (!resto) return usados.length > 1 ? `${usados.slice(0, -1).join(", ")} e ${usados.at(-1)}` : usados.join("");
+  return `${usados.join(", ")} e mais ${resto}`;
+}
+
+const contagem = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
+
+function mensagemResumida(numero, notas, arte, opcoes) {
+  const pecas = [];
+  if (opcoes.arte && arte) pecas.push(galeria([{ url: arte }]));
+  pecas.push(texto(`# Patch ${numero}
+${notas.intro ? citar(resumir(notas.intro, 500)) : "As notas do novo patch saíram!"}`));
+  const linhas = [];
+  if (notas.campeoes.length) linhas.push(`**Campeões (${notas.campeoes.length})**
+${listaCurta(notas.campeoes.map((c) => c.nome))}`);
+  if (notas.itens.length) linhas.push(`**Itens (${notas.itens.length})**
+${listaCurta(notas.itens.map((i) => i.nome), 200)}`);
+  if (notas.outras.length) linhas.push(`**Também nesta atualização**
+${listaCurta(notas.outras, 250)}`);
+  if (opcoes.skins && notas.skins.length) linhas.push(`**Skins novas (${notas.skins.length})**
+${listaCurta(notas.skins.map((s) => s.nome), 250)}`);
+  if (linhas.length) {
+    pecas.push(divisoria());
+    pecas.push(texto(linhas.join("\n\n")));
+  }
+  pecas.push(divisoria());
+  pecas.push(linhaDeBotoes(botaoLink("Ler as notas completas", notas.url)));
+  return [mensagemEmBloco(CORES.patch, pecas)];
+}
+
+function mensagemCompacta(numero, notas) {
+  const partes = [
+    notas.campeoes.length && contagem(notas.campeoes.length, "campeão", "campeões"),
+    notas.itens.length && contagem(notas.itens.length, "item", "itens"),
+    notas.skins.length && contagem(notas.skins.length, "skin nova", "skins novas"),
+  ].filter(Boolean);
+  const resumo = partes.length
+    ? `Mudanças em ${partes.length > 1 ? `${partes.slice(0, -1).join(", ")} e ${partes.at(-1)}` : partes[0]}.`
+    : "As notas do novo patch saíram.";
+  return [
+    mensagemEmBloco(CORES.patch, [
+      texto(`## Saiu o patch ${numero}
+${resumo}`),
+      linhaDeBotoes(botaoLink("Ler as notas completas", notas.url)),
+    ]),
+  ];
+}
+
+export function mensagensDoPatch(versao, notas, opcoes = opcoesDoPatch()) {
   const numero = versaoPublica(versao).split(".").slice(0, 2).join(".");
+  if (opcoes.formato === "compacto") return mensagemCompacta(numero, notas);
   // Fundo: a arte da primeira skin nova do patch (costuma ser a da coleção
   // em destaque, com vários campeões) ou, sem skin, a imagem do artigo.
   const fundo = [notas.skins[0]?.imagem, notas.banner].find((u) => u && FUNDO_PERMITIDO.test(u));
   const arte = fundo ? urlArteDoPatch(SITE, numero, fundo) : notas.banner;
+  if (opcoes.formato === "resumido") return mensagemResumida(numero, notas, arte, opcoes);
 
   // Cada campeão com o que mudou e, embaixo em letra pequena, a primeira
   // mudança inteira ("R · Dano: 90/170/250 ⇒ 100/190/280").
   const campeoes = notas.campeoes.slice(0, MAX_CAMPEOES).map(
     (c) =>
       `**${c.nome}**${c.partes.length ? ` · ${c.partes.join(", ")}` : ""}` +
-      (c.linha ? `\n-# ${c.tecla && c.tecla !== "atributos" ? `${c.tecla} · ` : ""}${c.linha}` : "")
+      (opcoes.detalhes && c.linha ? `\n-# ${c.tecla && c.tecla !== "atributos" ? `${c.tecla} · ` : ""}${c.linha}` : "")
   );
   if (notas.campeoes.length > MAX_CAMPEOES) campeoes.push(`…e mais ${notas.campeoes.length - MAX_CAMPEOES} nas notas completas.`);
-  const itens = notas.itens.slice(0, MAX_ITENS).map((i) => `**${i.nome}**${i.linha ? `\n-# ${i.linha}` : ""}`);
-  const skins = notas.skins.slice(0, 12);
+  const itens = notas.itens.slice(0, MAX_ITENS).map((i) => `**${i.nome}**${opcoes.detalhes && i.linha ? `\n-# ${i.linha}` : ""}`);
+  const skins = opcoes.skins ? notas.skins.slice(0, 12) : [];
 
   const mensagens = [];
   let pecas = [];
@@ -226,10 +299,10 @@ export function mensagensDoPatch(versao, notas) {
     soltar();
   };
 
-  por(arte && galeria([{ url: arte }]));
+  por(opcoes.arte && arte && galeria([{ url: arte }]));
   por(texto(`# Patch ${numero}\n${notas.intro ? citar(resumir(notas.intro, 900)) : "As notas do novo patch saíram!"}`));
   por(divisoria());
-  if (notas.destaques) {
+  if (opcoes.arte && notas.destaques) {
     por(texto("## Destaques da atualização"));
     por(galeria([{ url: notas.destaques }]));
     por(divisoria());

@@ -14,8 +14,8 @@ import {
   versaoPublica,
 } from "./riot.js";
 import { traduzirParaPtBr } from "./traducao.js";
-import { registrarBuildPedida, pegarEstado, salvarEstado } from "./db.js";
-import { buscarNotas, mensagensDoPatch } from "./patchnotes.js";
+import { registrarBuildPedida, pegarEstado, salvarEstado, pegarConfig } from "./db.js";
+import { buscarNotas, mensagensDoPatch, opcoesDoPatch } from "./patchnotes.js";
 import { MODOS, ROTAS, FRAGMENTOS, buscarBuild, buscarCounters, dadosDoJogo } from "./builds.js";
 
 const CAMPEAO = { type: 3, name: "campeao", description: "Campeão", required: true, autocomplete: true };
@@ -83,6 +83,17 @@ export const DEFINICOES = [
           TIPO_AVISO,
           { type: 7, name: "canal", description: "Canal do aviso (padrão: este canal)", required: false, channel_types: [0, 5] },
           { type: 8, name: "cargo", description: "Cargo para marcar quando o aviso sair (opcional)", required: false },
+          {
+            type: 3,
+            name: "formato",
+            description: "Só para o patch: completo, resumido ou compacto",
+            required: false,
+            choices: [
+              { name: "Completo (tudo, 2 ou 3 mensagens)", value: "completo" },
+              { name: "Resumido (1 mensagem)", value: "resumido" },
+              { name: "Compacto (título e link)", value: "compacto" },
+            ],
+          },
         ],
       },
       { type: 1, name: "desligar", description: "Desliga um aviso", options: [TIPO_AVISO] },
@@ -222,12 +233,16 @@ export const COMANDOS = {
       // Mesmo post do aviso automático (guardado por versão — ver
       // construirEmbedPatch em index.js); se não der, o resumo simples.
       try {
-        const chave = `post_patch_v2_${versao}`;
-        let mensagens = JSON.parse((await pegarEstado(env, chave)) ?? "null");
-        if (!mensagens) {
-          mensagens = mensagensDoPatch(versao, await buscarNotas(versao));
-          await salvarEstado(env, chave, JSON.stringify(mensagens)).catch(ignorar("comandos"));
+        // Mesmas notas guardadas do aviso automático, no formato que o
+        // servidor escolheu no painel.
+        const chave = `notas_patch_${versao}`;
+        let notas = JSON.parse((await pegarEstado(env, chave)) ?? "null");
+        if (!notas) {
+          notas = await buscarNotas(versao);
+          await salvarEstado(env, chave, JSON.stringify(notas)).catch(ignorar("comandos"));
         }
+        const config = interacao.guild_id ? await pegarConfig(env, interacao.guild_id).catch(() => ({})) : {};
+        const mensagens = mensagensDoPatch(versao, notas, opcoesDoPatch(config));
         // A primeira vira a resposta do comando; o resto (continuação) vai
         // logo abaixo, na mesma conversa.
         await editarResposta(interacao, mensagens[0]);

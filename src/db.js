@@ -33,19 +33,27 @@ export async function pegarConfig(env, guildId) {
       pbe_channel_id: null,
       pbe_last_error: null,
       pbe_last_error_at: null,
+      patch_formato: "completo",
+      patch_arte: 1,
+      patch_detalhes: 1,
+      patch_skins: 1,
     }
   );
 }
 
 // As colunas rotation_* continuam na tabela (SQLite antigo não apaga coluna
 // com segurança), mas nada mais lê nem grava nelas desde que a rotação saiu.
+// Ajuste fino sem valor = ligado (é o post de sempre).
+const liga = (v) => (v === undefined || v === null || v === true || Number(v) === 1 ? 1 : 0);
+
 export async function salvarConfig(env, guildId, config) {
   await env.DB.prepare(
     `INSERT INTO guild_config (guild_id, patch_enabled, patch_channel_id, news_enabled, news_channel_id,
        sale_enabled, sale_channel_id, skins_enabled, skins_channel_id, youtube_enabled, youtube_channel_id,
        patch_role_id, news_role_id, sale_role_id, skins_role_id, youtube_role_id,
-       pbe_enabled, pbe_channel_id, pbe_role_id, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))
+       pbe_enabled, pbe_channel_id, pbe_role_id,
+       patch_formato, patch_arte, patch_detalhes, patch_skins, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))
      ON CONFLICT(guild_id) DO UPDATE SET
        patch_role_id = excluded.patch_role_id,
        news_role_id = excluded.news_role_id,
@@ -65,6 +73,10 @@ export async function salvarConfig(env, guildId, config) {
        pbe_enabled = excluded.pbe_enabled,
        pbe_channel_id = excluded.pbe_channel_id,
        pbe_role_id = excluded.pbe_role_id,
+       patch_formato = excluded.patch_formato,
+       patch_arte = excluded.patch_arte,
+       patch_detalhes = excluded.patch_detalhes,
+       patch_skins = excluded.patch_skins,
        updated_at = datetime('now')`
   )
     .bind(
@@ -86,7 +98,11 @@ export async function salvarConfig(env, guildId, config) {
       config.youtube_role_id ?? null,
       config.pbe_enabled ? 1 : 0,
       config.pbe_channel_id ?? null,
-      config.pbe_role_id ?? null
+      config.pbe_role_id ?? null,
+      ["completo", "resumido", "compacto"].includes(config.patch_formato) ? config.patch_formato : "completo",
+      liga(config.patch_arte),
+      liga(config.patch_detalhes),
+      liga(config.patch_skins)
     )
     .run();
 }
