@@ -116,6 +116,7 @@ import { buscarNoticias, mensagemDaNoticia } from "./noticias.js";
 import { buscarNotas, mensagensDoPatch, camadasDaArte, FUNDO_PERMITIDO } from "./patchnotes.js";
 import { varrerPbe, mensagensDoPbe, novidadesAgora } from "./pbe.js";
 import { montarServidorDeSuporte } from "./suporte.js";
+import { ANUNCIOS } from "./anuncios.js";
 import { comCargo, ehRobo, caminhoParaContar, origemDaVisita } from "./regras.js";
 
 // Os dois crons do wrangler.jsonc. O texto tem que bater exatamente com o de
@@ -1224,6 +1225,28 @@ async function rotear(request, env, ctx) {
       if (!/^\d{17,20}$/.test(servidor)) return json({ ok: false, erro: "servidor inválido" }, 400);
       try {
         return json({ ok: true, ...(await montarServidorDeSuporte(env, servidor, dono)) });
+      } catch (err) {
+        return json({ ok: false, erro: err.message }, 500);
+      }
+    }
+
+    // Posta um anúncio pronto (src/anuncios.js) num canal. Só o dono do bot;
+    // cada anúncio sai uma vez por canal.
+    if (url.pathname === "/admin/anunciar" && request.method === "GET") {
+      const sessao = await pegarSessao(env, request);
+      const dono = await idDoDono(env);
+      if (!sessao || !dono || sessao.usuario_id !== dono) {
+        return new Response("Essa página é só para quem cuida do bot.", { status: 401 });
+      }
+      const id = url.searchParams.get("id") ?? "";
+      const canal = url.searchParams.get("canal") ?? "";
+      if (!ANUNCIOS[id] || !/^\d{17,20}$/.test(canal)) return json({ ok: false, erro: "anúncio ou canal inválido" }, 400);
+      const chave = `anuncio_${id}_${canal}`;
+      if (await pegarEstado(env, chave)) return json({ ok: false, erro: "esse anúncio já foi postado nesse canal" }, 409);
+      try {
+        const msg = await enviarMensagem(env, canal, ANUNCIOS[id]());
+        await salvarEstado(env, chave, msg?.id ?? "1");
+        return json({ ok: true, mensagem: msg?.id });
       } catch (err) {
         return json({ ok: false, erro: err.message }, 500);
       }
