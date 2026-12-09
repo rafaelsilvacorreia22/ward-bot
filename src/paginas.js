@@ -762,7 +762,12 @@ const ESTILO = `
   .fp-opcao:has(input:checked) { border-color: var(--verde); }
   .fp-opcao span { display: flex; flex-direction: column; gap: 2px; }
   .fp-opcao em { font-style: normal; font-size: 13px; color: var(--texto-fraco); }
-  .fp-ajustes { display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; }
+  .fp-ajustes { display: flex; flex-direction: column; gap: 10px; margin: 4px 0 14px; }
+  .fp-ajuste { display: flex; align-items: center; gap: 10px; font-size: .9rem; cursor: pointer; color: var(--texto); }
+  .fp-ajuste input[type="checkbox"] { width: 32px; height: 18px; margin: 0; rotate: 0deg; border-radius: 999px; position: relative; background: var(--superficie-2); border-color: var(--linha); }
+  .fp-ajuste input[type="checkbox"]::before { content: ""; position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 50%; background: var(--texto-fraco); transition: transform .15s ease, background-color .15s ease; }
+  .fp-ajuste input[type="checkbox"]:checked { background: var(--verde); border-color: var(--verde); }
+  .fp-ajuste input[type="checkbox"]:checked::before { transform: translateX(14px); background: var(--btn-texto); }
   .fp-ajuste.fp-off { opacity: .45; }
   .fp-ver summary { cursor: pointer; color: var(--verde); font-size: 14px; margin-bottom: 10px; }
   .fp-previa { background: #313338; border-radius: 8px; padding: 14px; max-width: 460px; }
@@ -2868,7 +2873,7 @@ function blocoFormatoPatch(config) {
         <span><strong>${nome}</strong><em>${desc}</em></span>
       </label>`;
   const ajuste = (campo, texto, vale) => `
-      <label class="interruptor fp-ajuste" data-vale="${vale}">
+      <label class="fp-ajuste" data-vale="${vale}">
         <input type="checkbox" name="${campo}" ${ligado(config[campo]) ? "checked" : ""}>
         ${texto}
       </label>`;
