@@ -2328,6 +2328,9 @@ export function paginaUso(servidores, configs, uso, estadoGlobal = {}) {
   const configPorGuild = new Map(configs.map((c) => [c.guild_id, c]));
   const est = estadoGlobal.estatisticas;
   const info = estadoGlobal.infoServidores ?? new Map();
+  // Servidores do próprio dono do bot (suporte, testes) não são "suspeitos".
+  const sinaisDe = (g) =>
+    estadoGlobal.donoId && info.get(g.id)?.dono?.id === estadoGlobal.donoId ? [] : sinaisDoServidor(g, info.get(g.id));
   const usoRecente = estadoGlobal.usoRecente ?? new Map();
   const hoje = est?.hoje ?? new Date().toISOString().slice(0, 10);
   const dias30 = ultimosDias(hoje, 30);
@@ -2357,7 +2360,7 @@ export function paginaUso(servidores, configs, uso, estadoGlobal = {}) {
   }).length;
   const comFalha = servidores.filter((g) => falhasDe(configPorGuild.get(g.id)).length > 0);
   const comLimite = [...usoRecente.values()].filter((u) => u.limite24 > 0);
-  const paraOlhar = servidores.filter((g) => sinaisDoServidor(g, info.get(g.id)).length);
+  const paraOlhar = servidores.filter((g) => sinaisDe(g).length);
 
   const kpis = `
     <div class="kpis">
@@ -2502,7 +2505,7 @@ export function paginaUso(servidores, configs, uso, estadoGlobal = {}) {
   const cartaoServidor = (g) => {
     const c = configPorGuild.get(g.id);
     const i = info.get(g.id);
-    const sinais = sinaisDoServidor(g, i);
+    const sinais = sinaisDe(g);
     const recente = usoRecente.get(g.id);
     const icone = urlIconeServidor(g, i);
     const iniciais = escapar(
@@ -2607,10 +2610,10 @@ export function paginaUso(servidores, configs, uso, estadoGlobal = {}) {
       </article>`;
   };
 
-  // Suspeitos primeiro; depois os maiores.
+  // Os maiores primeiro; os com sinais de bot ou teste vão para o fim.
   const ordenados = [...servidores].sort(
     (a, b) =>
-      sinaisDoServidor(b, info.get(b.id)).length - sinaisDoServidor(a, info.get(a.id)).length ||
+      Number(sinaisDe(a).length > 0) - Number(sinaisDe(b).length > 0) ||
       (b.approximate_member_count ?? 0) - (a.approximate_member_count ?? 0)
   );
 
@@ -2634,7 +2637,7 @@ export function paginaUso(servidores, configs, uso, estadoGlobal = {}) {
     ${cartaoInstalacoes(estadoGlobal.instalacoes, servidores, info)}
     ${est ? graficos : `<div class="cartao"><p class="fraco">Não consegui carregar as estatísticas agora.</p></div>`}
     <h2 class="titulo-servidores" id="servidores">Servidores <span class="fraco">(${servidores.length})</span></h2>
-    <p class="fraco">Os com sinais de bot ou teste aparecem primeiro. "Ver perfil do dono" abre o perfil dele no Discord
+    <p class="fraco">Os maiores aparecem primeiro; os com sinais de bot ou teste ficam no fim. "Ver perfil do dono" abre o perfil dele no Discord
     para você chamar no privado. "Entrar no servidor" só aparece quando o servidor tem link público; sem ele, só o dono
     pode te convidar. Os dados de dono e servidor são atualizados a cada 12 horas.</p>
     <div class="servidores">${ordenados.map(cartaoServidor).join("")}</div>

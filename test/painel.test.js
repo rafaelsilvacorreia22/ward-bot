@@ -10,7 +10,7 @@ test("abre sem estatísticas, sem servidores e sem detalhes", () => {
   assert.match(html, /Não consegui carregar as estatísticas/);
 });
 
-test("servidor suspeito vem primeiro, com o perfil do dono e sem convite", () => {
+test("servidor suspeito vai para o fim, com o perfil do dono e sem convite", () => {
   const recente = new Date(Date.now() - 2 * 86400000).toISOString();
   const servidores = [
     { id: "100000000000000001", name: "Grande", approximate_member_count: 500 },
@@ -20,7 +20,7 @@ test("servidor suspeito vem primeiro, com o perfil do dono e sem convite", () =>
     ["100000000000000002", { criado: recente, online: 0, membros: 2, dono: { id: "200000000000000000", usuario: "novo", nome: "Novo", criado: recente } }],
   ]);
   const html = paginaUso(servidores, [], [], { infoServidores: info });
-  assert.ok(html.indexOf("Suspeito") < html.indexOf("Grande"), "suspeito primeiro");
+  assert.ok(html.indexOf("Grande") < html.indexOf("Suspeito"), "suspeito no fim");
   assert.match(html, /Suspeito &lt;b&gt;/, "nome do servidor escapado");
   assert.match(html, /discord\.com\/users\/200000000000000000/);
   assert.match(html, /servidor criado há menos de 7 dias/);

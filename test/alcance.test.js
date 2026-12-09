@@ -105,3 +105,23 @@ test("painel de uso mostra Spoilers em todos, ligado ou não", () => {
   assert.equal((html.match(/✓ Spoilers/g) ?? []).length, 1);
   assert.equal((html.match(/– Spoilers/g) ?? []).length, 1);
 });
+
+test("painel de uso: servidores com sinais vão para o fim e os do dono não são marcados", () => {
+  const recente = new Date(Date.now() - 86400000).toISOString();
+  const antigo = new Date(Date.now() - 400 * 86400000).toISOString();
+  const servidores = [
+    { id: "1", name: "Pequeno", approximate_member_count: 2 },
+    { id: "2", name: "Grande", approximate_member_count: 500 },
+    { id: "3", name: "Meu suporte", approximate_member_count: 2 },
+  ];
+  const info = new Map([
+    ["1", { membros: 2, criado: antigo, dono: { id: "9", criado: antigo } }],
+    ["2", { membros: 500, criado: antigo, dono: { id: "8", criado: antigo } }],
+    ["3", { membros: 2, criado: recente, dono: { id: "7", criado: antigo } }],
+  ]);
+  const html = paginaUso(servidores, [], [], { infoServidores: info, donoId: "7" });
+  const pos = (n) => html.indexOf(`id="s${n}"`);
+  assert.ok(pos("2") < pos("1"), "grande antes do marcado");
+  assert.ok(pos("3") < pos("1"), "servidor do dono não fica no fim");
+  assert.ok(!html.slice(pos("3"), pos("1")).includes("Vale olhar"));
+});

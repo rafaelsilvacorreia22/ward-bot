@@ -1293,6 +1293,7 @@ async function rotear(request, env, ctx) {
       const pagina = paginaHtml(
         "Uso do Ward",
         paginaUso(servidores, configs, uso, {
+          donoId: dono,
           opggErro,
           opggErroEm,
           buildsEmCache,
