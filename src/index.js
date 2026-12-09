@@ -116,6 +116,22 @@ import { buscarNoticias, mensagemDaNoticia } from "./noticias.js";
 import { buscarNotas, mensagensDoPatch, camadasDaArte, FUNDO_PERMITIDO, opcoesDoPatch, chaveDasOpcoes } from "./patchnotes.js";
 import { varrerPbe, mensagensDoPbe, novidadesAgora } from "./pbe.js";
 import { montarServidorDeSuporte } from "./suporte.js";
+
+// Texto do perfil do Ward no Discord (até 400 caracteres). O painel vem logo
+// no começo para aparecer antes do "ver mais"; o suporte fica no fim.
+const DESCRICAO_DO_APP = [
+  "Ward: tudo do League of Legends direto no seu Discord.",
+  "⚙️ Configure grátis: https://wardbot.com.br/dashboard",
+  "",
+  "- Patch novo e notícias oficiais",
+  "- Skins novas e em promoção",
+  "- Spoilers do PBE",
+  "- Vídeos do canal oficial do LoL",
+  "- /build e /counter de cada campeão",
+  "- /avisos para ligar tudo pelo Discord",
+  "",
+  "💬 Dúvidas ou sugestões: https://discord.gg/RcTKhsbpRC",
+].join("\n");
 import { ANUNCIOS } from "./anuncios.js";
 import { comCargo, ehRobo, caminhoParaContar, origemDaVisita } from "./regras.js";
 
@@ -1247,6 +1263,22 @@ async function rotear(request, env, ctx) {
       if (!/^\d{17,20}$/.test(servidor)) return json({ ok: false, erro: "servidor inválido" }, 400);
       try {
         return json({ ok: true, ...(await montarServidorDeSuporte(env, servidor, dono)) });
+      } catch (err) {
+        return json({ ok: false, erro: err.message }, 500);
+      }
+    }
+
+    // Troca a descrição do perfil do Ward no Discord (o texto do "Sobre mim"
+    // do app). O painel fica logo no começo, para aparecer sem "ver mais".
+    if (url.pathname === "/admin/descricao" && request.method === "GET") {
+      const sessao = await pegarSessao(env, request);
+      const dono = await idDoDono(env);
+      if (!sessao || !dono || sessao.usuario_id !== dono) {
+        return new Response("Essa página é só para quem cuida do bot.", { status: 401 });
+      }
+      try {
+        const app = await api(env, "/applications/@me", { method: "PATCH", body: JSON.stringify({ description: DESCRICAO_DO_APP }) });
+        return json({ ok: true, descricao: app.description });
       } catch (err) {
         return json({ ok: false, erro: err.message }, 500);
       }
