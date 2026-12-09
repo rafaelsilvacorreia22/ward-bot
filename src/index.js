@@ -115,7 +115,7 @@ import {
 import { traduzirParaPtBr } from "./traducao.js";
 import { buscarNoticias, mensagemDaNoticia } from "./noticias.js";
 import { buscarNotas, mensagensDoPatch, camadasDaArte, FUNDO_PERMITIDO, opcoesDoPatch, chaveDasOpcoes } from "./patchnotes.js";
-import { varrerPbe, mensagensDoPbe, novidadesAgora, corrigirPostsSemNome } from "./pbe.js";
+import { varrerPbe, mensagensDoPbe, novidadesAgora, corrigirPostsSemNome, traducoesQueChegaram, mensagemTraduzida } from "./pbe.js";
 import { montarServidorDeSuporte } from "./suporte.js";
 
 // Texto do perfil do Ward no Discord (até 400 caracteres). O painel vem logo
@@ -453,6 +453,7 @@ async function drenarFila(env, limite) {
     for (const u of ultimas) anteriores.set(`${u.guild_id}|${u.funcao}`, u);
   }
   const novasUltimas = [];
+  const pbeEnviadas = [];
 
   const remover = [];
   const deuCerto = new Map(); // funcao -> Set(guild)
@@ -460,6 +461,7 @@ async function drenarFila(env, limite) {
   for (const envio of results) {
     try {
       const enviada = await enviarMensagem(env, envio.canal_id, JSON.parse(envio.corpo));
+      if (envio.funcao === "pbe" && enviada?.id) pbeEnviadas.push({ canal: envio.canal_id, id: enviada.id, corpo: envio.corpo });
       if (envio.grupo && enviada?.id) {
         const chave = `${envio.guild_id}|${envio.funcao}`;
         const anterior = anteriores.get(chave);
@@ -511,6 +513,7 @@ async function drenarFila(env, limite) {
     consultas.push(...[...guilds].map((g) => limparErroEnvio(env, g, funcao, { soConsulta: true })));
   }
   if (consultas.length) await env.DB.batch(consultas);
+  if (pbeEnviadas.length) await anotarPbeEmIngles(env, pbeEnviadas).catch(ignorar("index"));
   return { enviados, naFila: results.length - remover.length };
 }
 
@@ -965,9 +968,79 @@ async function checarPbe(env) {
   const versao = r.versao.split(".").slice(0, 2).join(".");
   const posts = mensagensDoPbe({ versao, ...r.dados });
   await salvarEstado(env, "pbe_ultimo_post", JSON.stringify(posts));
+  const emIngles = (r.dados.icones ?? []).filter((i) => i.emIngles);
+  if (emIngles.length) {
+    const pend = await lerTraducaoPbe(env);
+    for (const i of emIngles) pend.nomes[i.id] = i.title;
+    pend.desde ??= new Date().toISOString();
+    await salvarEstado(env, "pbe_traducao", JSON.stringify(pend));
+  }
   const alvos = await listarComAvisoLigado(env, "pbe");
   await enfileirar(env, alvos, (c) => c.canal_do_aviso, posts, "pbe");
   return { skins: r.skins, icones: r.icones, servidores: alvos.length };
+}
+
+// Ícones de Spoilers que saíram com o nome em inglês (a Riot ainda não tinha
+// traduzido) e as mensagens onde eles estão. Quando o português chega, o Ward
+// edita essas mensagens no lugar: sem post novo e sem marcar ninguém.
+// pbe_traducao = { nomes: { idDoIcone: "nome em inglês" }, mensagens: [{ canal, id }], desde }
+async function lerTraducaoPbe(env) {
+  try {
+    const v = JSON.parse((await pegarEstado(env, "pbe_traducao")) ?? "null");
+    if (v && typeof v === "object") return { nomes: v.nomes ?? {}, mensagens: v.mensagens ?? [], desde: v.desde ?? null };
+  } catch {}
+  return { nomes: {}, mensagens: [], desde: null };
+}
+
+// Anota as mensagens de Spoilers recém-enviadas que têm algum nome em inglês.
+async function anotarPbeEmIngles(env, enviadas) {
+  const pend = await lerTraducaoPbe(env);
+  const nomes = Object.values(pend.nomes);
+  if (!nomes.length) return;
+  const novas = enviadas.filter((e) => nomes.some((n) => e.corpo.includes(n)));
+  if (!novas.length) return;
+  pend.mensagens.push(...novas.map(({ canal, id }) => ({ canal, id })));
+  await salvarEstado(env, "pbe_traducao", JSON.stringify(pend));
+}
+
+const DIAS_ESPERANDO_TRADUCAO = 30;
+
+async function traduzirPbe(env) {
+  const pend = await lerTraducaoPbe(env);
+  if (!Object.keys(pend.nomes).length) return { pendentes: 0 };
+  const velho = pend.desde && Date.now() - Date.parse(pend.desde) > DIAS_ESPERANDO_TRADUCAO * 86400000;
+  if (velho) {
+    await salvarEstado(env, "pbe_traducao", "null");
+    return { desistiu: true };
+  }
+  const textoPt = await fetch("https://raw.communitydragon.org/pbe/plugins/rcp-be-lol-game-data/global/pt_br/v1/summoner-icons.json").then((r) => {
+    if (!r.ok) throw new Error(`PBE pt_br: HTTP ${r.status}`);
+    return r.text();
+  });
+  const trocas = traducoesQueChegaram(pend.nomes, textoPt);
+  if (!Object.keys(trocas).length) return { pendentes: Object.keys(pend.nomes).length, traduzidos: 0 };
+
+  let editadas = 0;
+  for (const m of pend.mensagens) {
+    try {
+      const atual = await api(env, `/channels/${m.canal}/messages/${m.id}`);
+      await api(env, `/channels/${m.canal}/messages/${m.id}`, { method: "PATCH", body: JSON.stringify(mensagemTraduzida(atual, trocas)) });
+      editadas++;
+    } catch (err) {
+      console.log(`PBE: não traduzi a mensagem ${m.id}:`, err.message);
+    }
+  }
+  // O "postar agora" também passa a sair em português.
+  const ultimo = await pegarEstado(env, "pbe_ultimo_post");
+  if (ultimo) {
+    const traduzido = Object.entries(trocas).reduce((t, [de, para]) => t.split(JSON.stringify(de).slice(1, -1)).join(JSON.stringify(para).slice(1, -1)), ultimo);
+    await salvarEstado(env, "pbe_ultimo_post", traduzido);
+  }
+  const traduzidos = new Set(Object.keys(trocas));
+  for (const [id, nome] of Object.entries(pend.nomes)) if (traduzidos.has(nome)) delete pend.nomes[id];
+  if (!Object.keys(pend.nomes).length) pend.mensagens = [];
+  await salvarEstado(env, "pbe_traducao", Object.keys(pend.nomes).length ? JSON.stringify(pend) : "null");
+  return { traduzidos: traduzidos.size, editadas };
 }
 
 const MAXIMO_VIDEOS_POR_RODADA = 3;
@@ -1327,6 +1400,57 @@ async function rotear(request, env, ctx) {
         resultado.push(r);
       }
       return json({ ok: true, resultado });
+    }
+
+    // Anota os posts de Spoilers que já estão no ar com ícone em inglês, para
+    // o Ward traduzir sozinho depois (os que saírem daqui em diante já são
+    // anotados no envio).
+    if (url.pathname === "/admin/pbe-traducao" && request.method === "GET") {
+      const sessao = await pegarSessao(env, request);
+      const dono = await idDoDono(env);
+      if (!sessao || !dono || sessao.usuario_id !== dono) {
+        return new Response("Essa página é só para quem cuida do bot.", { status: 401 });
+      }
+      const base = "https://raw.communitydragon.org/pbe/plugins/rcp-be-lol-game-data/global";
+      const [pt, en] = await Promise.all(
+        ["pt_br", "default"].map((l) => fetch(`${base}/${l}/v1/summoner-icons.json`).then((r) => r.json()))
+      );
+      const ingles = new Map(en.map((i) => [i.id, i.title]));
+      const pend = await lerTraducaoPbe(env);
+      for (const i of pt) if (/^summoner_icon_title_\d+$/i.test(i.title) && ingles.get(i.id)) pend.nomes[i.id] ??= ingles.get(i.id);
+      pend.desde ??= new Date().toISOString();
+      const nomes = Object.values(pend.nomes);
+      const { results: servidores } = await env.DB.prepare(
+        "SELECT guild_id, pbe_channel_id FROM guild_config WHERE pbe_enabled = 1 AND pbe_channel_id IS NOT NULL"
+      ).all();
+      const conhecidas = new Set(pend.mensagens.map((m) => m.id));
+      for (const s of servidores) {
+        const recentes = await api(env, `/channels/${s.pbe_channel_id}/messages?limit=50`).catch(() => []);
+        for (const m of recentes) {
+          const texto = JSON.stringify(m.components ?? []);
+          if (m.author?.bot && !conhecidas.has(m.id) && nomes.some((n) => texto.includes(n))) {
+            pend.mensagens.push({ canal: s.pbe_channel_id, id: m.id });
+            conhecidas.add(m.id);
+          }
+        }
+      }
+      await salvarEstado(env, "pbe_traducao", JSON.stringify(pend));
+      // ?testar=<canal>: edita sem mudar nada uma mensagem anotada daquele
+      // canal, só para provar que o Discord aceita a edição.
+      const testar = url.searchParams.get("testar");
+      if (testar) {
+        const m = pend.mensagens.find((x) => x.canal === testar);
+        if (!m) return json({ ok: false, erro: "nenhuma mensagem anotada nesse canal" }, 404);
+        try {
+          const atual = await api(env, `/channels/${m.canal}/messages/${m.id}`);
+          await api(env, `/channels/${m.canal}/messages/${m.id}`, { method: "PATCH", body: JSON.stringify(mensagemTraduzida(atual, {})) });
+          return json({ ok: true, editou: m.id });
+        } catch (err) {
+          return json({ ok: false, erro: err.message }, 500);
+        }
+      }
+      const agora = await traduzirPbe(env).catch((err) => ({ erro: err.message }));
+      return json({ ok: true, iconesEsperando: nomes.length, mensagens: pend.mensagens.length, agora });
     }
 
     // Troca a descrição do perfil do Ward no Discord (o texto do "Sobre mim"
@@ -2072,6 +2196,8 @@ export default {
           if ((fila.enviados ?? 0) < 15 && skins.completo) {
             const pbe = await checarPbe(env).catch((err) => ({ erro: err.message }));
             if (!pbe.completo) console.log("pbe:", JSON.stringify(pbe));
+            const traducao = await traduzirPbe(env).catch((err) => ({ erro: err.message }));
+            if (traducao.traduzidos || traducao.erro) console.log("pbe tradução:", JSON.stringify(traducao));
           }
         })()
       );

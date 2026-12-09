@@ -112,3 +112,29 @@ test("ícone sem tradução: usa o nome em inglês e nunca mostra a chave crua",
   const post = corrigirPostsSemNome([{ content: "summoner_icon_title_7380" }], ingles);
   assert.equal(post[0].content, "Ravenous Entity Icon");
 });
+
+test("tradução chega depois: troca o inglês pelo português na mensagem já postada", async () => {
+  const { traducoesQueChegaram, mensagemTraduzida } = await import("../src/pbe.js");
+  const pendentes = { 7374: "Star Scorcher Icon", 7380: "Ravenous Entity Icon" };
+  const ptBr = '[{"id":7374,"contentId":"a","title":"Ícone Abrasador Estelar"},{"id":7380,"contentId":"b","title":"summoner_icon_title_7380"}]';
+  const trocas = traducoesQueChegaram(pendentes, ptBr);
+  assert.deepEqual(trocas, { "Star Scorcher Icon": "Abrasador Estelar" }, "só o que já foi traduzido");
+
+  const postada = {
+    id: "1",
+    components: [
+      {
+        type: 17,
+        id: 1,
+        components: [
+          { type: 10, id: 2, content: "**Ícones novos:** Star Scorcher Icon · Ravenous Entity Icon" },
+          { type: 12, id: 3, items: [{ media: { url: "https://x/a.jpg", proxy_url: "https://p", width: 10, height: 10 } }] },
+        ],
+      },
+    ],
+  };
+  const edicao = mensagemTraduzida(postada, trocas);
+  const [texto, galeria] = edicao.components[0].components;
+  assert.equal(texto.content, "**Ícones novos:** Abrasador Estelar · Ravenous Entity Icon");
+  assert.deepEqual(galeria.items[0].media, { url: "https://x/a.jpg" }, "imagem volta só com a url");
+});

@@ -54,7 +54,7 @@ export function linhasDosIcones(icones) {
     if (lista.length >= 3) linhas.push(`• **${prefixo}** · ${lista.length} ícones`);
     else soltos.push(...lista);
   }
-  const limpo = (t) => String(t).replace(/^Ícone\s+(de\s+)?/i, "").replace(/\s+[–-]\s+/, " · ");
+  const limpo = nomeCurtoDoIcone;
   const semNome = soltos.filter((i) => SEM_TRADUCAO.test(i.title)).length;
   return [
     ...soltos.filter((i) => !SEM_TRADUCAO.test(i.title)).map((i) => `• ${limpo(i.title)}`),
@@ -205,7 +205,7 @@ export function nomesEmIngles(icones, textoIngles) {
   for (const m of textoIngles.matchAll(/\{"id":(\d+),"contentId":"[^"]*","title":"((?:[^"\\]|\\.)*)"/g)) {
     ingles.set(Number(m[1]), JSON.parse(`"${m[2]}"`));
   }
-  return icones.map((i) => (SEM_TRADUCAO.test(i.title) && ingles.get(i.id) ? { ...i, title: ingles.get(i.id) } : i));
+  return icones.map((i) => (SEM_TRADUCAO.test(i.title) && ingles.get(i.id) ? { ...i, title: ingles.get(i.id), emIngles: true } : i));
 }
 
 // Uma rodada da varredura. Devolve { dados } quando terminou uma volta e achou
@@ -305,4 +305,45 @@ export function corrigirPostsSemNome(posts, textoIngles) {
     ingles.has(Number(id)) ? JSON.stringify(ingles.get(Number(id))).slice(1, -1) : chave
   );
   return JSON.parse(texto);
+}
+
+// Como o nome do ícone aparece no post: sem o "Ícone" repetido no começo.
+export function nomeCurtoDoIcone(t) {
+  return String(t).replace(/^Ícone\s+(de\s+)?/i, "").replace(/\s+[–-]\s+/, " · ");
+}
+
+// Nomes em português que já chegaram para ícones que saíram em inglês:
+// devolve { inglês -> português } só dos que a Riot já traduziu.
+export function traducoesQueChegaram(pendentes, textoPtBr) {
+  const pt = new Map();
+  for (const m of textoPtBr.matchAll(/\{"id":(\d+),"contentId":"[^"]*","title":"((?:[^"\\]|\\.)*)"/g)) {
+    pt.set(Number(m[1]), JSON.parse(`"${m[2]}"`));
+  }
+  const trocas = {};
+  for (const [id, ingles] of Object.entries(pendentes ?? {})) {
+    const nome = pt.get(Number(id));
+    if (nome && !SEM_TRADUCAO.test(nome)) trocas[ingles] = nomeCurtoDoIcone(nome);
+  }
+  return trocas;
+}
+
+// Aplica as trocas no texto de uma mensagem do Discord já postada e devolve
+// só o que dá para mandar de volta na edição (as imagens voltam só com a url).
+export function mensagemTraduzida(mensagem, trocas) {
+  const trocar = (texto) =>
+    Object.entries(trocas)
+      .sort((a, b) => b[0].length - a[0].length)
+      .reduce((t, [de, para]) => t.split(de).join(para), texto);
+  const limpar = (v) => {
+    if (Array.isArray(v)) return v.map(limpar);
+    if (!v || typeof v !== "object") return v;
+    if (v.media) return { ...limpar({ ...v, media: undefined }), media: { url: v.media.url } };
+    const o = {};
+    for (const [k, valor] of Object.entries(v)) {
+      if (valor === undefined) continue;
+      o[k] = k === "content" && typeof valor === "string" ? trocar(valor) : limpar(valor);
+    }
+    return o;
+  };
+  return { components: limpar(mensagem.components ?? []) };
 }
