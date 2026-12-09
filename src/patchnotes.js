@@ -96,7 +96,7 @@ export function lerNotas(html) {
       if (m[3] === "skin-title") {
         // Croma vem com a variação entre parênteses no fim ("(Vívido)") e
         // fica de fora — o post é das skins.
-        if (ultimaImagem && !/\)\s*$/.test(titulo)) notas.skins.push({ nome: titulo, imagem: ultimaImagem });
+        if (ultimaImagem && !/\)\s*$/.test(titulo) && !notas.skins.some((s) => s.nome === titulo)) notas.skins.push({ nome: titulo, imagem: ultimaImagem });
       } else if (atual?.partes) {
         // "Q – Pregos Ritualísticos" vira "Q"; "Atributos base" vira "atributos".
         const tecla = /^(Passiva|[QWER])\s*[–-]/.exec(titulo)?.[1] ?? (/atributo/i.test(titulo) ? "atributos" : titulo.split(/\s+[–-]\s+/)[0]);

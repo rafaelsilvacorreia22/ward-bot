@@ -135,3 +135,8 @@ test("ajustes finos do patch completo", () => {
   const tudo = JSON.stringify(mensagensDoPatch("26.22.1", notas));
   assert.ok(tudo.includes("\\n-# "));
 });
+
+test("skins repetidas nas notas aparecem uma vez só", () => {
+  const nomes = lerNotas(html).skins.map((s) => s.nome);
+  assert.equal(new Set(nomes).size, nomes.length);
+});
