@@ -3052,6 +3052,9 @@ export function paginaConviteObrigado(guildId) {
 // Quem somos: de onde veio o Ward, o que ele faz e quem cuida dele. O cartão
 // do criador imita um perfil do Discord (faixa no alto, avatar redondo
 // "furando" a faixa, bolinha de status e o "Sobre mim").
+// Convite permanente do servidor de ajuda e sugestões do Ward.
+export const SUPORTE = "https://discord.gg/RcTKhsbpRC";
+
 export function paginaQuemSomos() {
   const pilar = (titulo, texto) => `
       <div class="cartao sobre-pilar">
@@ -3107,6 +3110,7 @@ export function paginaQuemSomos() {
       .perfil-caixa p + p { margin-top: 8px; }
       .perfil-acoes { margin-top: 16px; display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
       .sobre-fim { text-align: center; }
+      main.conteudo .sobre-fim + .sobre-fim { margin-top: 16px; }
     </style>
 
     <a class="voltar" href="/">← início</a>
@@ -3140,7 +3144,7 @@ export function paginaQuemSomos() {
           bem comum: sair do Discord para procurar as atualizações e novidades do LoL, ou alguém perguntar na
           call o que tinha mudado e ninguém querer ir até o site para ver.</p>
           <p>Hoje cuido do bot e do site, e o que guia o projeto é o que as comunidades pedem. Tem alguma
-          sugestão? Fique à vontade para me mandar na DM. Por enquanto ainda não temos um servidor de suporte.</p>
+          dúvida ou sugestão? Chame no <a href="${SUPORTE}" target="_blank" rel="noopener">servidor de suporte</a> ou, se preferir, me mande na DM.</p>
         </div>
         <div class="perfil-acoes">
           <a class="botao destaque discreto" href="https://discord.com/users/360283677139402752" target="_blank" rel="noopener">Falar comigo no Discord ↗</a>
@@ -3148,6 +3152,13 @@ export function paginaQuemSomos() {
         </div>
       </div>
     </article>
+
+    <div class="cartao sobre-fim">
+      <h2>Servidor de suporte</h2>
+      <p>Dúvidas, erros e ideias para o Ward ficam no nosso servidor no Discord. Cada assunto tem o seu fórum,
+      e é por lá que as novidades do bot são anunciadas.</p>
+      <a class="botao destaque" href="${SUPORTE}" target="_blank" rel="noopener">Entrar no servidor de suporte ↗</a>
+    </div>
 
     <div class="cartao sobre-fim">
       <h2>Leve o Ward para a sua comunidade</h2>

@@ -76,6 +76,7 @@ test("página quem somos tem o cartão do criador", async () => {
   assert.match(html, /<h1>Quem somos<\/h1>/);
   assert.match(html, /src="\/criador\.webp"/);
   assert.match(html, /Sem vínculo com a Riot/);
+  assert.match(html, /href="https:\/\/discord\.gg\/RcTKhsbpRC"/);
 });
 
 test("painel mostra os prováveis robôs à parte", () => {
