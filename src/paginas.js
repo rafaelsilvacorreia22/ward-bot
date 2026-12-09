@@ -1088,6 +1088,49 @@ const ESTILO = `
     .teclas { font-size: 1.15rem; }
     .teclas span.tecla { width: 32px; height: 32px; }
     .carregando-logo { width: 76px; height: 76px; }
+
+    /* ---------- layout de celular: tudo mais enxuto ---------- */
+    .topo { height: 52px; gap: 8px; padding: 0 12px; }
+    .marca { gap: 8px; font-size: .95rem; letter-spacing: .14em; }
+    .marca img { width: 26px; height: 26px; }
+    .topo-dir { gap: 2px; }
+    .topo-link { font-size: .74rem; letter-spacing: .08em; padding: 6px 5px; }
+    .tema { width: 30px; height: 30px; margin-left: 4px; }
+    main.conteudo { padding: 72px 16px 44px; }
+
+    .heroi { min-height: auto; padding: 92px 16px 44px; }
+    .heroi h1 { font-size: 1.9rem; }
+    .rolar { display: none; }
+    .botao { padding: 10px 18px; font-size: .82rem; letter-spacing: .1em; margin: 4px 4px 4px 0; }
+
+    .faixa { padding: 32px 14px; }
+    .titulo-secao { margin-bottom: 18px; }
+    .cartao { padding: 14px; }
+
+    .funcoes { gap: 10px; }
+    .funcao-corpo { padding: 12px 14px 8px; }
+    .funcao-num { font-size: 1.1rem; margin-bottom: 0; }
+    .funcao h3 { font-size: 1.02rem; margin-bottom: 4px; }
+    .funcao p { font-size: .82rem; line-height: 1.45; }
+    .funcao-ao-vivo { margin: 8px 14px 10px; padding-top: 8px; }
+    .valor-vivo { font-size: 1rem; }
+
+    .numeros { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .numero-ward { padding: 14px 6px 12px; gap: 4px; }
+    .numero-icone, .numero-texto { display: none; }
+    .numero-ward strong { font-size: 1.45rem; }
+    .numero-titulo { font-size: .6rem; letter-spacing: .1em; line-height: 1.3; }
+    .comunidades { margin-top: 28px; }
+    .comunidades-titulo { font-size: .7rem; letter-spacing: .2em; gap: 10px; margin-bottom: 14px; }
+    .comunidade img, .comunidade-sigla { width: 52px; height: 52px; border-radius: 16px; }
+    .trilho { gap: 28px; }
+    .comunidades-fixas { gap: 24px; }
+
+    .grade-campeoes { grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 8px; }
+    .grade-campeoes img { width: 46px; height: 46px; }
+    .grade-campeoes a { font-size: .74rem; }
+
+    .rodape { padding: 24px 16px 30px; font-size: .74rem; }
   }
 `;
 
@@ -3234,6 +3277,15 @@ export function paginaQuemSomos() {
       .perfil-acoes { margin-top: 16px; display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
       .sobre-fim { text-align: center; }
       main.conteudo .sobre-fim + .sobre-fim { margin-top: 16px; }
+    @media (max-width: 620px) {
+        .sobre-pilares { gap: 10px; margin-bottom: 28px; }
+        .sobre-pilar h2 { font-size: 1rem; margin-bottom: 4px; }
+        .sobre-pilar p { font-size: .84rem; line-height: 1.5; }
+        .perfil-faixa { height: 80px; }
+        .perfil-avatar { width: 92px; height: 92px; margin-top: -46px; }
+        .perfil-corpo { padding: 0 14px 16px; }
+        .perfil-nome { font-size: 1.25rem; }
+      }
     </style>
 
     <a class="voltar" href="/">← início</a>
