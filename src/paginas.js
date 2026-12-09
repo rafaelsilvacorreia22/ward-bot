@@ -764,6 +764,7 @@ const ESTILO = `
   .fp-opcao em { font-style: normal; font-size: 13px; color: var(--texto-fraco); }
   .fp-ajustes { display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; }
   .fp-ajuste.fp-off { opacity: .45; }
+  .fp-ver summary { cursor: pointer; color: var(--verde); font-size: 14px; margin-bottom: 10px; }
   .fp-previa { background: #313338; border-radius: 8px; padding: 14px; max-width: 460px; }
   .fp-msg { border-left: 4px solid #0ac8b9; background: #2b2d31; border-radius: 4px; padding: 10px 12px; color: #dbdee1; font-size: 13px; display: flex; flex-direction: column; gap: 6px; }
   .fp-msg [hidden] { display: none !important; }
@@ -2884,7 +2885,8 @@ function blocoFormatoPatch(config) {
         ${ajuste("patch_detalhes", "Linha com o detalhe de cada mudança", "completo")}
         ${ajuste("patch_skins", "Skins novas", "completo resumido")}
       </div>
-      <p class="fraco">Prévia</p>
+      <details class="fp-ver">
+        <summary>Ver prévia</summary>
       <div class="fp-previa" aria-hidden="true">
         <div class="fp-msg">
           <div class="fp-img" data-parte="arte">arte do patch</div>
@@ -2912,6 +2914,7 @@ function blocoFormatoPatch(config) {
           <span class="fp-botao">Ler as notas completas</span>
         </div>
       </div>
+      </details>
       <script>
         (function () {
           var raiz = document.currentScript.closest(".formato-patch");
