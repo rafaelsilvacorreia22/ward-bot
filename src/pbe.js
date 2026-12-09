@@ -68,6 +68,9 @@ export function linhasDosIcones(icones) {
 // pela varredura; null quando ainda não existe); icones: [{ id, title,
 // imagePath }]. Devolve uma lista (com uma mensagem) para quem envia.
 const MAX_SKINS_LISTADAS = 10;
+// Espaço para as skins com descrição, deixando folga para o título, os
+// ícones e o rodapé dentro dos 4000 caracteres.
+const ORCAMENTO_SKINS = 2400;
 
 export function mensagensDoPbe({ versao, skins = [], icones = [], quando = Date.now() }) {
   const ordenadas = skins.slice().sort((a, b) => peso(a) - peso(b) || a.id - b.id);
@@ -79,13 +82,28 @@ export function mensagensDoPbe({ versao, skins = [], icones = [], quando = Date.
   ].filter(Boolean);
   const titulo = skins.length && icones.length ? "Skins e ícones novos no PBE" : skins.length ? "Skins novas no PBE" : "Ícones novos no PBE";
 
-  const linhasSkins = ordenadas.slice(0, MAX_SKINS_LISTADAS).map(
-    (s) =>
-      `**${s.name}**${RARIDADE[s.rarity] ? ` · ${RARIDADE[s.rarity]}` : ""}` +
+  // Todas as skins entram. As primeiras levam a descrição enquanto couber no
+  // limite de texto do Discord (4000 caracteres por mensagem); as outras
+  // vêm só com nome e raridade, numa linha corrida.
+  const nomeDaSkin = (s) => `**${s.name}**${RARIDADE[s.rarity] ? ` · ${RARIDADE[s.rarity]}` : ""}`;
+  const linhasSkins = [];
+  let usados = 0;
+  let detalhadas = 0;
+  for (const s of ordenadas) {
+    const linha =
+      nomeDaSkin(s) +
       (s.description ? `\n-# ${resumir(s.description, 170)}` : "") +
-      (temImagem(s) ? "" : "\n-# 🖼️ Ainda não há imagens desta skin no PBE.")
-  );
-  if (ordenadas.length > MAX_SKINS_LISTADAS) linhasSkins.push(`…e mais ${ordenadas.length - MAX_SKINS_LISTADAS} skins.`);
+      (temImagem(s) ? "" : "\n-# 🖼️ Ainda não há imagens desta skin no PBE.");
+    if (detalhadas >= MAX_SKINS_LISTADAS || usados + linha.length > ORCAMENTO_SKINS) break;
+    linhasSkins.push(linha);
+    usados += linha.length + 1;
+    detalhadas++;
+  }
+  const resto = ordenadas.slice(detalhadas);
+  if (resto.length)
+    linhasSkins.push(
+      `\n**Também chegaram:** ${resto.map((s) => `${s.name}${RARIDADE[s.rarity] ? ` (${RARIDADE[s.rarity]})` : ""}`).join(" · ")}`
+    );
 
   // Ícones: os avulsos primeiro (costumam ser os das skins).
   const avulsosPrimeiro = icones

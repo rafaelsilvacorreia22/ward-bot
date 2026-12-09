@@ -81,3 +81,19 @@ test("varredura do PBE: primeira volta só aprende, a segunda acha a novidade", 
     globalThis.fetch = original;
   }
 });
+
+test("post do PBE cita todas as skins, mesmo com muitas", () => {
+  const skins = Array.from({ length: 25 }, (_, i) => ({
+    id: 1000 + i,
+    name: `Skin Teste ${i}`,
+    rarity: "kEpic",
+    description: "Uma descrição oficial bem comprida da skin, com detalhes da temática e do universo dela. ".repeat(3),
+    imagem: null,
+  }));
+  const [msg] = mensagensDoPbe({ versao: "16.24", skins });
+  const textoTodo = JSON.stringify(msg);
+  for (let i = 0; i < 25; i++) assert.ok(textoTodo.includes(`Skin Teste ${i}**`) || textoTodo.includes(`Skin Teste ${i} (`), `falta a skin ${i}`);
+  assert.doesNotMatch(textoTodo, /e mais \d+ skins/);
+  const caracteres = msg.components[0].components.filter((c) => c.type === 10).reduce((n, c) => n + c.content.length, 0);
+  assert.ok(caracteres <= 4000, `texto com ${caracteres} caracteres`);
+});
