@@ -9,6 +9,7 @@
     "banco": "wrangler d1 execute ward-bot --remote --file=schema.sql"
   },
   "devDependencies": {
+    "sharp": "^0.35.4",
     "wrangler": "^4"
   }
 }

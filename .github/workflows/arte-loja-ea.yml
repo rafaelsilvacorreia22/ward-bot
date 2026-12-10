@@ -1,0 +1,39 @@
+# Arte do aviso da Loja de Essências Azuis: de 3 em 3 horas confere no
+# lolskins.io se abriu edição nova e, se ainda não tem arte, faz e salva
+# no repositório. O Ward lê a arte direto daqui (ver urlArteDaLoja).
+name: Arte da Loja de Essências Azuis
+
+on:
+  schedule:
+    - cron: "17 */3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  arte:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Fontes (Anton no lugar do Impact, Liberation no lugar do Arial)
+        run: |
+          sudo apt-get install -y -qq fonts-liberation > /dev/null
+          mkdir -p ~/.fonts
+          curl -sL -o ~/.fonts/Anton-Regular.ttf https://raw.githubusercontent.com/google/fonts/main/ofl/anton/Anton-Regular.ttf
+          fc-cache -f > /dev/null
+      - run: npm ci --no-audit --no-fund
+      - run: node scripts/arte-loja-ea.mjs
+      - name: Salvar a arte nova
+        run: |
+          if [ -n "$(git status --porcelain public/anuncios)" ]; then
+            git config user.name "ward-bot"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add public/anuncios
+            git commit -m "Arte da Loja de Essencias Azuis (edicao nova)"
+            git push
+          fi

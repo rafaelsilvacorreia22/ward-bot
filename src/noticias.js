@@ -159,7 +159,13 @@ export const lojaEAAberta = (loja, hoje) => Boolean(loja && hoje >= loja.inicio 
 
 // O aviso entra nas Notícias como se fosse uma: o "url" é único por edição,
 // então cada servidor recebe uma vez só.
-// comArteDaEdicao: existe public/anuncios/loja-ea-<início>.png (com a data na arte).
+// Arte da edição, feita pelo scripts/arte-loja-ea.mjs e guardada no repositório
+// (o GitHub serve na hora, sem precisar publicar o Worker de novo).
+export function urlArteDaLoja(inicio) {
+  return `https://raw.githubusercontent.com/rafaelsilvacorreia22/ward-bot/main/public/anuncios/loja-ea-${inicio}.png`;
+}
+
+// comArteDaEdicao: a arte com a data dessa edição já existe (urlArteDaLoja).
 export function noticiaDaLojaEA(loja, comArteDaEdicao = false) {
   return {
     titulo: "Loja de Essências Azuis aberta",
@@ -176,7 +182,7 @@ export function mensagemLojaEA(loja, comArteDaEdicao = false) {
   return mensagemEmBloco(0x3b82f6, [
     galeria([
       {
-        url: comArteDaEdicao ? `https://wardbot.com.br/anuncios/loja-ea-${loja.inicio}.png` : "https://wardbot.com.br/anuncios/loja-ea.png?v=4",
+        url: comArteDaEdicao ? urlArteDaLoja(loja.inicio) : "https://wardbot.com.br/anuncios/loja-ea.png?v=4",
         descricao: "A Loja de Essências Azuis abriu",
       },
     ]),
