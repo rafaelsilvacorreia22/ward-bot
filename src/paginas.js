@@ -2363,6 +2363,47 @@ function numeroDestaque(rotulo, valor, { variacao = null, periodo = "vs. 7 dias 
 // Instalações dos últimos 30 dias: de onde vieram (etiqueta do link, canal
 // do site ou "fora do site" — botão da lista de bots, perfil do bot no
 // Discord) e quais servidores entraram e saíram.
+// "criado" vem do SQLite em UTC ("2026-12-09 22:45:04"): mostra dia e hora de Brasília.
+function quandoBrasil(iso) {
+  const d = new Date(String(iso).replace(" ", "T") + (/[zZ]|[+-]\d\d:?\d\d$/.test(String(iso)) ? "" : "Z"));
+  if (isNaN(d)) return dataCurtaPainel(String(iso).slice(0, 10));
+  return new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })
+    .format(d)
+    .replace(",", " ·");
+}
+
+// Quem ligou, desligou ou trocou o canal de algum aviso (pelo site ou pelo /avisos).
+const NOMES_AVISO = { patch: "Patch", news: "Notícias", sale: "Promoções", skins: "Skins novas", youtube: "Vídeos", pbe: "Spoilers" };
+export function cartaoMudancasAvisos(lista = [], servidores, periodo, nomesVistos = new Map()) {
+  const nomes = new Map(servidores.map((g) => [g.id, g.name]));
+  const ligaram = lista.filter((m) => m.acao === "ligou").length;
+  const desligaram = lista.filter((m) => m.acao === "desligou").length;
+  const acao = { ligou: "✅ Ligou", desligou: "➖ Desligou", canal: "🔁 Trocou o canal de" };
+  const linhas = lista
+    .slice(0, 40)
+    .map((m) => {
+      const servidor = nomes.get(m.guild_id) ?? nomesVistos.get(m.guild_id) ?? "servidor de onde o Ward saiu";
+      const pessoa = m.usuario_id
+        ? `<a href="https://discord.com/users/${escapar(m.usuario_id)}" target="_blank" rel="noopener">${escapar(m.usuario_nome ?? m.usuario_id)}</a>`
+        : "—";
+      return `<tr><td>${quandoBrasil(m.criado)}</td><td><a href="#s${escapar(m.guild_id)}">${escapar(servidor)}</a></td><td>${pessoa}</td><td>${
+        acao[m.acao] ?? escapar(m.acao)
+      } <strong>${escapar(NOMES_AVISO[m.aviso] ?? m.aviso)}</strong> <span class="fraco">${m.origem === "discord" ? "pelo /avisos" : "pelo site"}</span></td></tr>`;
+    })
+    .join("");
+  return `
+      <div class="cartao">
+        <h2>Quem mexeu nos avisos</h2>
+        <p class="fraco">${escapar(periodo.rotulo)}: <strong>${fmt(ligaram)}</strong> aviso${ligaram === 1 ? "" : "s"} ligado${ligaram === 1 ? "" : "s"}
+        e <strong>${fmt(desligaram)}</strong> desligado${desligaram === 1 ? "" : "s"}. O registro começou em 10/12; antes disso não se guardava quem mudou.</p>
+        ${
+          linhas
+            ? `<table class="tabela-estat colunas" style="margin-top:14px"><tr><th>Quando</th><th>Servidor</th><th>Quem</th><th>O que</th></tr>${linhas}</table>`
+            : `<p class="fraco">Ninguém mexeu nos avisos nesse período.</p>`
+        }
+      </div>`;
+}
+
 function cartaoInstalacoes(dados, servidores, info, periodo = { chave: "mes", rotulo: "Últimos 30 dias" }, extra = {}) {
   const lista = dados?.lista ?? [];
   const saidas = dados?.saidas ?? [];
@@ -2376,12 +2417,7 @@ function cartaoInstalacoes(dados, servidores, info, periodo = { chave: "mes", ro
     "Nenhuma instalação registrada ainda — a contagem começou em 01/12/2026."
   );
   // "criado" vem do SQLite em UTC ("2026-12-09 22:45:04"): mostra dia e hora de Brasília.
-  const quando = (iso) => {
-    const d = new Date(String(iso).replace(" ", "T") + (/[zZ]|[+-]\d\d:?\d\d$/.test(String(iso)) ? "" : "Z"));
-    if (isNaN(d)) return dataCurtaPainel(String(iso).slice(0, 10));
-    const partes = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }).format(d);
-    return partes.replace(",", " ·");
-  };
+  const quando = quandoBrasil;
   const nomeDe = (id) =>
     escapar(nomes.get(id) ?? (extra.nomesVistos?.get(id) ? `${extra.nomesVistos.get(id)} (o Ward saiu)` : "servidor de onde o Ward saiu"));
   const inicioLista = extra.inicios?.instalacoes;
@@ -2826,6 +2862,7 @@ export function paginaUso(servidores, configs, uso, estadoGlobal = {}) {
       periodo,
       estadoGlobal.nomesVistos
     )}
+    ${cartaoMudancasAvisos(estadoGlobal.mudancas, servidores, periodo, estadoGlobal.nomesVistos)}
     ${cartaoInstalacoes(estadoGlobal.instalacoes, servidores, info, periodo, {
       nomesVistos: estadoGlobal.nomesVistos,
       inicios,

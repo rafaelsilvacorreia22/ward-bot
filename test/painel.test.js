@@ -85,3 +85,27 @@ test("painel de uso: filtro de período muda os números e marca o botão", asyn
   assert.ok(tudo.includes("Comandos · desde o início"));
   assert.ok(tudo.includes(">40<") || tudo.includes("40"), "desde o início usa o total geral");
 });
+
+test("quem mexeu nos avisos: diferença e cartão", async () => {
+  const { mudancasDosAvisos } = await import("../src/db.js");
+  const { cartaoMudancasAvisos } = await import("../src/paginas.js");
+  const m = mudancasDosAvisos(
+    { patch_enabled: 0, news_enabled: 1, news_channel_id: "1", sale_enabled: 1, sale_channel_id: "2" },
+    { patch_enabled: 1, patch_channel_id: "9", news_enabled: 0, sale_enabled: 1, sale_channel_id: "3", pbe_enabled: 0 }
+  );
+  assert.deepEqual(m, [
+    { aviso: "patch", acao: "ligou", canal_id: "9" },
+    { aviso: "news", acao: "desligou", canal_id: null },
+    { aviso: "sale", acao: "canal", canal_id: "3" },
+  ]);
+  const html = cartaoMudancasAvisos(
+    [{ guild_id: "5", usuario_id: "7", usuario_nome: "fulano", origem: "discord", aviso: "pbe", acao: "ligou", criado: "2026-12-10 03:15:00" }],
+    [{ id: "5", name: "Meu Servidor" }],
+    { rotulo: "Hoje" }
+  );
+  assert.match(html, /Meu Servidor/);
+  assert.match(html, /fulano/);
+  assert.match(html, /Ligou <strong>Spoilers<\/strong>/);
+  assert.match(html, /10\/12 · 00:15/);
+  assert.match(html, /pelo \/avisos/);
+});

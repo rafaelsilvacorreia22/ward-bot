@@ -105,19 +105,27 @@ const semMencoes = (corpo) => ({ allowed_mentions: SEM_MENCOES, ...corpo });
 
 // Edita a mensagem que o bot já respondeu (depois de ADIAR_MENSAGEM). Usa o
 // token da interação, não o do bot — por isso não passa pelo api() acima.
-export async function editarResposta(interacao, corpo) {
-  const res = await fetch(
-    `${API}/webhooks/${interacao.application_id}/${interacao.token}/messages/@original`,
-    {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(semMencoes(corpo)),
+// Comando rápido (só banco de dados) pode terminar antes de o Discord
+// registrar o "pensando…": a edição volta 404 "Unknown Webhook" (10015).
+// Espera um pouco e tenta de novo, até ~3 segundos.
+export async function editarResposta(interacao, corpo, esperas = [250, 500, 1000, 1500]) {
+  for (let tentativa = 0; ; tentativa++) {
+    const res = await fetch(
+      `${API}/webhooks/${interacao.application_id}/${interacao.token}/messages/@original`,
+      {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(semMencoes(corpo)),
+      }
+    );
+    if (res.ok) return res.json();
+    const texto = await res.text();
+    if (res.status === 404 && texto.includes("10015") && tentativa < esperas.length) {
+      await new Promise((r) => setTimeout(r, esperas[tentativa]));
+      continue;
     }
-  );
-  if (!res.ok) {
-    throw new Error(`Falha ao editar resposta: ${res.status} ${await res.text()}`);
+    throw new Error(`Falha ao editar resposta: ${res.status} ${texto}`);
   }
-  return res.json();
 }
 
 // Mensagem extra na mesma interação (o Discord só deixa 10 embeds por

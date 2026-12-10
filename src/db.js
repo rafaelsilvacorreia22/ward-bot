@@ -697,3 +697,43 @@ export async function contagensDoPeriodo(env, periodo) {
   ]);
   return { cliques: cliques.results[0]?.total ?? 0, inicios: inicios.results[0] ?? {} };
 }
+
+// ---------- quem mexe nos avisos ----------
+const AVISOS_REGISTRADOS = ["patch", "news", "sale", "skins", "youtube", "pbe"];
+
+// Compara a configuração de antes e de depois e diz o que mudou em cada aviso.
+export function mudancasDosAvisos(antes = {}, depois = {}) {
+  const lista = [];
+  for (const c of AVISOS_REGISTRADOS) {
+    const era = Boolean(Number(antes[`${c}_enabled`] ?? 0));
+    const ficou = Boolean(Number(depois[`${c}_enabled`] ?? 0));
+    const canal = depois[`${c}_channel_id`] ?? null;
+    if (!era && ficou) lista.push({ aviso: c, acao: "ligou", canal_id: canal });
+    else if (era && !ficou) lista.push({ aviso: c, acao: "desligou", canal_id: null });
+    else if (era && ficou && (antes[`${c}_channel_id`] ?? null) !== canal) lista.push({ aviso: c, acao: "canal", canal_id: canal });
+  }
+  return lista;
+}
+
+export async function registrarMudancasAvisos(env, guildId, antes, depois, quem = {}, origem = "site") {
+  const lista = mudancasDosAvisos(antes, depois);
+  if (!lista.length) return 0;
+  await env.DB.batch(
+    lista.map((m) =>
+      env.DB.prepare(
+        "INSERT INTO mudancas_avisos (guild_id, usuario_id, usuario_nome, origem, aviso, acao, canal_id) VALUES (?, ?, ?, ?, ?, ?, ?)"
+      ).bind(guildId, quem.id ?? null, quem.nome ?? null, origem, m.aviso, m.acao, m.canal_id)
+    )
+  );
+  return lista.length;
+}
+
+export async function mudancasAvisosNoPeriodo(env, periodo) {
+  const { results } = await env.DB.prepare(
+    `SELECT guild_id, usuario_id, usuario_nome, origem, aviso, acao, canal_id, criado FROM mudancas_avisos
+     WHERE date(criado, '-3 hours') BETWEEN ? AND ? ORDER BY criado DESC LIMIT 200`
+  )
+    .bind(periodo.de, periodo.ate)
+    .all();
+  return results ?? [];
+}

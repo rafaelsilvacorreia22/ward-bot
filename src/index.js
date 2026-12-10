@@ -76,6 +76,8 @@ import {
   periodoDoPainel,
   nomesDosServidoresVistos,
   contagensDoPeriodo,
+  registrarMudancasAvisos,
+  mudancasAvisosNoPeriodo,
   pegarInfoServidores,
   limparComandosPorDia,
   salvarMetricaDiaria,
@@ -698,6 +700,10 @@ COMANDOS.avisos = {
         if (t.coluna === "patch" && opcao("formato")) novo.patch_formato = opcao("formato");
       }
       await salvarConfig(env, guildId, novo);
+      const quem = interacao.member?.user ?? {};
+      await registrarMudancasAvisos(env, guildId, config, novo, { id: quem.id, nome: quem.global_name ?? quem.username }, "discord").catch(
+        ignorar("index")
+      );
       if (!ligar) return responder(`➖ **${t.nome}** desligado.`);
       const cargo = novo[`${t.coluna}_role_id`];
       const formato = t.coluna === "patch" ? `, formato **${novo.patch_formato ?? "completo"}**` : "";
@@ -1512,7 +1518,7 @@ async function rotear(request, env, ctx) {
       const inicioSerie = new Date(Date.parse(`${periodo.hoje}T12:00:00Z`) - 27 * 86400000).toISOString().slice(0, 10);
       const mesPassado = new Date(Date.parse(`${periodo.de}T12:00:00Z`) - 31 * 86400000).toISOString().slice(0, 10);
       const desdeSerie = [inicioSerie, periodo.de, mesPassado].sort()[0];
-      const [servidores, configs, uso, opggErro, opggErroEm, buildsEmCache, emojisCompletos, avisosAoDono, estatisticas, usoRecente, serieComandos, instalacoes, comandosPeriodo, nomesVistos, contagens] =
+      const [servidores, configs, uso, opggErro, opggErroEm, buildsEmCache, emojisCompletos, avisosAoDono, estatisticas, usoRecente, serieComandos, instalacoes, comandosPeriodo, nomesVistos, contagens, mudancas] =
         await Promise.all([
           listarServidoresDoBot(env),
           listarTodasConfigs(env),
@@ -1532,6 +1538,7 @@ async function rotear(request, env, ctx) {
           comandosNoPeriodo(env, periodo).catch(() => ({ porServidor: new Map(), porComando: [] })),
           nomesDosServidoresVistos(env).catch(() => new Map()),
           contagensDoPeriodo(env, periodo).catch(() => ({ cliques: 0, inicios: {} })),
+          mudancasAvisosNoPeriodo(env, periodo).catch(() => []),
         ]);
       const infoServidores = await infoDosServidores(env, servidores);
       // Aproveita a lista que acabou de chegar para atualizar o retrato de
@@ -1564,6 +1571,7 @@ async function rotear(request, env, ctx) {
           comandosPeriodo,
           nomesVistos,
           contagens,
+          mudancas,
           podeAvisarDono: !temChave,
           resultadoAviso: {
             tipo: url.searchParams.get("aviso"),
@@ -2087,7 +2095,8 @@ async function rotear(request, env, ctx) {
           const id = dados.get(campo);
           return id && cargosValidos.has(id) ? id : null;
         };
-        await salvarConfig(env, guildId, {
+        const antes = await pegarConfig(env, guildId).catch(() => ({}));
+        const depois = {
           patch_role_id: cargo("patch_role_id"),
           news_role_id: cargo("news_role_id"),
           sale_role_id: cargo("sale_role_id"),
@@ -2112,7 +2121,11 @@ async function rotear(request, env, ctx) {
           patch_arte: dados.get("patch_arte") === "on" ? 1 : 0,
           patch_detalhes: dados.get("patch_detalhes") === "on" ? 1 : 0,
           patch_skins: dados.get("patch_skins") === "on" ? 1 : 0,
-        });
+        };
+        await salvarConfig(env, guildId, depois);
+        await registrarMudancasAvisos(env, guildId, antes, depois, { id: sessao.usuario_id, nome: sessao.usuario_nome }, "site").catch(
+          ignorar("index")
+        );
         salvo = true;
         ctx.waitUntil(
           registrarUsoComando(env, guildId, "painel:salvar").catch((err) =>
