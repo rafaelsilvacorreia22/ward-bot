@@ -173,7 +173,7 @@ export function mensagemLojaEA(loja) {
   const fim = Math.floor(new Date(`${loja.fim}T12:00:00Z`).getTime() / 1000);
   const inicio = Math.floor(new Date(`${loja.inicio}T12:00:00Z`).getTime() / 1000);
   return mensagemEmBloco(0x3b82f6, [
-    galeria([{ url: "https://wardbot.com.br/anuncios/loja-ea.png", descricao: "A Loja de Essências Azuis abriu" }]),
+    galeria([{ url: "https://wardbot.com.br/anuncios/loja-ea.png?v=4", descricao: "A Loja de Essências Azuis abriu" }]),
     texto(
       [
         "-# 📰 Notícia não oficial · Loja do cliente",
