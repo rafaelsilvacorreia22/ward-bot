@@ -8,6 +8,8 @@ import { CORES, texto, mensagemEmBloco } from "./visual.js";
 // Permissões (bits do Discord).
 const P = {
   ADMINISTRADOR: 1n << 3n,
+  VER_CANAL: 1n << 10n,
+  USAR_COMANDOS: 1n << 31n,
   EXPULSAR: 1n << 1n,
   GERENCIAR_CANAIS: 1n << 4n,
   ENVIAR: 1n << 11n,
@@ -74,6 +76,13 @@ export function estruturaDoSuporte() {
         { nome: "Bate-papo", tipo: VOZ },
       ],
     },
+    {
+      // Só a equipe (Dono e Moderador) e o Ward veem: lugar para testar
+      // comandos e avisos sem aparecer para a comunidade.
+      categoria: "🔒 Equipe",
+      somenteEquipe: true,
+      canais: [{ nome: "testes", tipo: TEXTO, topico: "Testes do Ward. Só a equipe vê este canal." }],
+    },
   ];
 }
 
@@ -125,7 +134,7 @@ export async function montarServidorDeSuporte(env, guildId, donoId) {
     return api(env, `/guilds/${guildId}/roles`, { method: "POST", body: JSON.stringify({ name: nome, ...corpo }) });
   };
   const dono = await cargo("Dono", { color: 0xc8a24a, hoist: true, permissions: bits(P.ADMINISTRADOR) });
-  await cargo("Moderador", {
+  const moderador = await cargo("Moderador", {
     color: 0x2fbba0,
     hoist: true,
     permissions: bits(P.EXPULSAR, P.GERENCIAR_MENSAGENS, P.CASTIGAR, P.GERENCIAR_TOPICOS),
@@ -145,11 +154,18 @@ export async function montarServidorDeSuporte(env, guildId, donoId) {
     feito.push(`apagado ${c.name}`);
   }
 
+  const ward = await api(env, "/users/@me");
   const ids = {};
   for (const [posicao, grupo] of estruturaDoSuporte().entries()) {
-    const fechado = grupo.somenteLeitura
-      ? [{ id: guildId, type: 0, deny: bits(P.ENVIAR, P.CRIAR_TOPICO, P.ENVIAR_EM_TOPICO), allow: "0" }]
-      : [];
+    const fechado = grupo.somenteEquipe
+      ? [
+          { id: guildId, type: 0, deny: bits(P.VER_CANAL), allow: "0" },
+          { id: moderador.id, type: 0, allow: bits(P.VER_CANAL, P.ENVIAR, P.USAR_COMANDOS), deny: "0" },
+          { id: ward.id, type: 1, allow: bits(P.VER_CANAL, P.ENVIAR), deny: "0" },
+        ]
+      : grupo.somenteLeitura
+        ? [{ id: guildId, type: 0, deny: bits(P.ENVIAR, P.CRIAR_TOPICO, P.ENVIAR_EM_TOPICO), allow: "0" }]
+        : [];
     let categoria = canais.find((c) => c.type === CATEGORIA && c.name === grupo.categoria);
     if (!categoria) {
       categoria = await api(env, `/guilds/${guildId}/channels`, {
