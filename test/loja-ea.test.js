@@ -28,3 +28,9 @@ test("vira uma notícia por edição, com a mensagem pronta", () => {
   assert.match(t, /Notícia não oficial/);
   assert.match(t, /anuncios\/loja-ea.png/);
 });
+
+test("usa a arte com data quando a edição tem uma", () => {
+  const loja = { inicio: "2026-12-09", fim: "2027-01-06" };
+  assert.match(JSON.stringify(noticiaDaLojaEA(loja, true).mensagem), /loja-ea-2026-12-09\.png/);
+  assert.match(JSON.stringify(noticiaDaLojaEA(loja).mensagem), /loja-ea\.png\?v=/);
+});

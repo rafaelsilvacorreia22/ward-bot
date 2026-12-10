@@ -159,21 +159,27 @@ export const lojaEAAberta = (loja, hoje) => Boolean(loja && hoje >= loja.inicio 
 
 // O aviso entra nas Notícias como se fosse uma: o "url" é único por edição,
 // então cada servidor recebe uma vez só.
-export function noticiaDaLojaEA(loja) {
+// comArteDaEdicao: existe public/anuncios/loja-ea-<início>.png (com a data na arte).
+export function noticiaDaLojaEA(loja, comArteDaEdicao = false) {
   return {
     titulo: "Loja de Essências Azuis aberta",
     url: `${PAGINA_LOJA_EA}#${loja.inicio}`,
     data: `${loja.inicio}T20:00:00Z`,
-    mensagem: mensagemLojaEA(loja),
+    mensagem: mensagemLojaEA(loja, comArteDaEdicao),
   };
 }
 
-export function mensagemLojaEA(loja) {
+export function mensagemLojaEA(loja, comArteDaEdicao = false) {
   // Meio-dia UTC: a data mostrada é a mesma em qualquer fuso do Brasil.
   const fim = Math.floor(new Date(`${loja.fim}T12:00:00Z`).getTime() / 1000);
   const inicio = Math.floor(new Date(`${loja.inicio}T12:00:00Z`).getTime() / 1000);
   return mensagemEmBloco(0x3b82f6, [
-    galeria([{ url: "https://wardbot.com.br/anuncios/loja-ea.png?v=4", descricao: "A Loja de Essências Azuis abriu" }]),
+    galeria([
+      {
+        url: comArteDaEdicao ? `https://wardbot.com.br/anuncios/loja-ea-${loja.inicio}.png` : "https://wardbot.com.br/anuncios/loja-ea.png?v=4",
+        descricao: "A Loja de Essências Azuis abriu",
+      },
+    ]),
     texto(
       [
         "-# 📰 Notícia não oficial · Loja do cliente",

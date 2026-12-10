@@ -781,7 +781,11 @@ async function checarNoticias(env, apenasGuild) {
   // Cada edição nova só sai para todos depois de liberada (bot_state
   // loja_ea_liberada = data de início); antes disso, só no teste de um servidor.
   const lojaLiberada = loja && (apenasGuild || (await pegarEstado(env, "loja_ea_liberada").catch(() => null)) === loja.inicio);
-  if (lojaLiberada && lojaEAAberta(loja, diaBrasil())) noticias = [...noticias, noticiaDaLojaEA(loja)];
+  if (lojaLiberada && lojaEAAberta(loja, diaBrasil())) {
+    // Arte com a data, feita para a edição (bot_state loja_ea_arte = início).
+    const comArte = (await pegarEstado(env, "loja_ea_arte").catch(() => null)) === loja.inicio;
+    noticias = [...noticias, noticiaDaLojaEA(loja, comArte)];
+  }
 
   const todos = await listarNoticiasAtiva(env);
   const alvos = (apenasGuild ? todos.filter((c) => c.guild_id === apenasGuild) : todos).filter(
