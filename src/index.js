@@ -74,6 +74,7 @@ import {
   comandosPorDia,
   comandosNoPeriodo,
   periodoDoPainel,
+  diaBrasil,
   nomesDosServidoresVistos,
   contagensDoPeriodo,
   registrarMudancasAvisos,
@@ -120,7 +121,7 @@ import {
   mensagemVideo,
 } from "./avisos.js";
 import { traduzirParaPtBr } from "./traducao.js";
-import { buscarNoticias, mensagemDaNoticia } from "./noticias.js";
+import { buscarNoticias, mensagemDaNoticia, buscarLojaEA, lojaEAAberta, noticiaDaLojaEA } from "./noticias.js";
 import { buscarNotas, mensagensDoPatch, camadasDaArte, FUNDO_PERMITIDO, opcoesDoPatch, chaveDasOpcoes } from "./patchnotes.js";
 import { varrerPbe, mensagensDoPbe, novidadesAgora, corrigirPostsSemNome, traducoesQueChegaram, mensagemTraduzida } from "./pbe.js";
 import { montarServidorDeSuporte } from "./suporte.js";
@@ -743,6 +744,15 @@ const MAXIMO_NOTICIAS_POR_RODADA = 3;
 // O controle do que já foi anunciado é por servidor: assim postar uma notícia
 // à mão num servidor não tira ela dos outros, e quem liga a função depois não
 // recebe um mês de notícias atrasadas de uma vez.
+// A página do lolskins é grande: busca no máximo a cada 6 horas.
+async function lojaEAComCache(env) {
+  const guardada = JSON.parse((await pegarEstado(env, "loja_ea").catch(() => null)) ?? "null");
+  if (guardada && Date.now() - guardada.em < 6 * 3600000) return guardada.loja;
+  const loja = await buscarLojaEA();
+  await salvarEstado(env, "loja_ea", JSON.stringify({ em: Date.now(), loja })).catch(ignorar("index"));
+  return loja;
+}
+
 async function checarNoticias(env, apenasGuild) {
   let noticias;
   try {
@@ -765,6 +775,13 @@ async function checarNoticias(env, apenasGuild) {
         .map((n) => ({ titulo: n.titulo, categoria: n.categoria, data: n.data, imagem: n.imagem, url: n.url }))
     )
   ).catch(ignorar("index"));
+
+  // Loja de Essências Azuis aberta vira uma "notícia" a mais (ver noticias.js).
+  const loja = await lojaEAComCache(env).catch((err) => (console.log("loja EA:", err.message), null));
+  // Cada edição nova só sai para todos depois de liberada (bot_state
+  // loja_ea_liberada = data de início); antes disso, só no teste de um servidor.
+  const lojaLiberada = loja && (apenasGuild || (await pegarEstado(env, "loja_ea_liberada").catch(() => null)) === loja.inicio);
+  if (lojaLiberada && lojaEAAberta(loja, diaBrasil())) noticias = [...noticias, noticiaDaLojaEA(loja)];
 
   const todos = await listarNoticiasAtiva(env);
   const alvos = (apenasGuild ? todos.filter((c) => c.guild_id === apenasGuild) : todos).filter(
@@ -802,7 +819,7 @@ async function checarNoticias(env, apenasGuild) {
       env,
       [config],
       (c) => c.news_channel_id,
-      novas.map(mensagemDaNoticia),
+      novas.map((n) => n.mensagem ?? mensagemDaNoticia(n)),
       "noticias"
     );
     for (const noticia of novas) await marcarNoticiaPostada(env, config.guild_id, noticia.url);
@@ -1466,6 +1483,26 @@ async function rotear(request, env, ctx) {
 
     // Troca a descrição do perfil do Ward no Discord (o texto do "Sobre mim"
     // do app). O painel fica logo no começo, para aparecer sem "ver mais".
+    // Loja de Essências Azuis: ?servidor=<id> testa num servidor só;
+    // ?liberar=1 deixa a edição atual sair para todos na próxima rodada.
+    if (url.pathname === "/admin/loja-ea" && request.method === "GET") {
+      const sessao = await pegarSessao(env, request);
+      const dono = await idDoDono(env);
+      if (!sessao || !dono || sessao.usuario_id !== dono) {
+        return new Response("Essa página é só para quem cuida do bot.", { status: 401 });
+      }
+      const loja = await lojaEAComCache(env).catch((err) => ({ erro: err.message }));
+      if (url.searchParams.get("liberar") === "1" && loja?.inicio) {
+        await salvarEstado(env, "loja_ea_liberada", loja.inicio);
+        return json({ ok: true, loja, liberada: loja.inicio });
+      }
+      const servidor = url.searchParams.get("servidor");
+      if (!servidor) return json({ ok: true, loja, aberta: lojaEAAberta(loja, diaBrasil()) });
+      const noticias = await checarNoticias(env, servidor);
+      const fila = await drenarFila(env, 5).catch((err) => ({ erro: err.message }));
+      return json({ ok: true, loja, noticias, fila });
+    }
+
     if (url.pathname === "/admin/descricao" && request.method === "GET") {
       const sessao = await pegarSessao(env, request);
       const dono = await idDoDono(env);

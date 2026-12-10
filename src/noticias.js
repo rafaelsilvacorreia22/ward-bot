@@ -133,3 +133,61 @@ export function embedDaNoticia(noticia) {
     timestamp: noticia.data,
   };
 }
+
+// ---------- Loja de Essências Azuis ----------
+//
+// A Riot não publica notícia nem API quando a loja (Empório de Essência Azul)
+// abre; só aparece no cliente. O lolskins.io acompanha cada edição e deixa as
+// datas num bloco de dados da página: {"latest":{"start":"2026-12-09","end":"2027-01-06",...}}.
+const PAGINA_LOJA_EA = "https://lolskins.io/blue-essence-emporium/";
+
+export function lerLojaEA(html) {
+  const bloco = String(html).replace(/\\"/g, '"');
+  const m = bloco.match(/"latest":\{"start":"(\d{4}-\d{2}-\d{2})","end":"(\d{4}-\d{2}-\d{2})"/);
+  if (!m) return null;
+  return { inicio: m[1], fim: m[2] };
+}
+
+export async function buscarLojaEA() {
+  const res = await fetch(PAGINA_LOJA_EA, { headers: CABECALHO_NAVEGADOR });
+  if (!res.ok) throw new Error(`lolskins -> ${res.status}`);
+  return lerLojaEA(await res.text());
+}
+
+// Aberta hoje (dia de Brasília entre início e fim, inclusive)?
+export const lojaEAAberta = (loja, hoje) => Boolean(loja && hoje >= loja.inicio && hoje <= loja.fim);
+
+// O aviso entra nas Notícias como se fosse uma: o "url" é único por edição,
+// então cada servidor recebe uma vez só.
+export function noticiaDaLojaEA(loja) {
+  return {
+    titulo: "Loja de Essências Azuis aberta",
+    url: `${PAGINA_LOJA_EA}#${loja.inicio}`,
+    data: `${loja.inicio}T20:00:00Z`,
+    mensagem: mensagemLojaEA(loja),
+  };
+}
+
+export function mensagemLojaEA(loja) {
+  // Meio-dia UTC: a data mostrada é a mesma em qualquer fuso do Brasil.
+  const fim = Math.floor(new Date(`${loja.fim}T12:00:00Z`).getTime() / 1000);
+  const inicio = Math.floor(new Date(`${loja.inicio}T12:00:00Z`).getTime() / 1000);
+  return mensagemEmBloco(0x3b82f6, [
+    galeria([{ url: "https://wardbot.com.br/anuncios/loja-ea.png", descricao: "A Loja de Essências Azuis abriu" }]),
+    texto(
+      [
+        "-# 📰 Notícia não oficial · Loja do cliente",
+        "## 💎 Loja de Essências Azuis aberta!",
+        `Aberta desde <t:${inicio}:D> e vai **até <t:${fim}:D>** (<t:${fim}:R>).`,
+        "",
+        "Por tempo limitado, as Essências Azuis compram o que normalmente só sai com RP:",
+        "🎨 **Cromas** por **2.000 EA** cada, sem limite de compra",
+        "🖼️ Ícones, emotes, títulos e bandeiras exclusivas",
+        "",
+        "-# Só entram cromas de skins lançadas há mais de 6 meses. No cliente: Loja → Empório de Essência Azul.",
+        "-# A Riot não anuncia a loja em notícia: as datas vêm do lolskins.io e podem mudar.",
+      ].join("\n")
+    ),
+    linhaDeBotoes(botaoLink("Ver todos os cromas da loja", PAGINA_LOJA_EA)),
+  ]);
+}
