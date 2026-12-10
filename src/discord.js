@@ -297,3 +297,22 @@ export function emoji(mapa, nome) {
   const id = mapa?.get(nome);
   return id ? `<:${nome}:${id}>` : "";
 }
+
+// Confere agora, direto no Discord, se a pessoa ainda pode mexer no Ward
+// naquele servidor (dono, Administrador ou Gerenciar servidor). O login
+// guarda a lista por 7 dias; isto fecha a brecha de quem perdeu o cargo
+// nesse meio tempo.
+export async function aindaGerencia(env, guildId, usuarioId) {
+  const servidor = await api(env, `/guilds/${guildId}`);
+  if (servidor.owner_id === usuarioId) return true;
+  let membro;
+  try {
+    membro = await api(env, `/guilds/${guildId}/members/${usuarioId}`);
+  } catch {
+    return false; // saiu do servidor
+  }
+  const porCargo = new Map((servidor.roles ?? []).map((r) => [r.id, BigInt(r.permissions ?? "0")]));
+  let p = porCargo.get(guildId) ?? 0n; // @everyone tem o mesmo id do servidor
+  for (const id of membro.roles ?? []) p |= porCargo.get(id) ?? 0n;
+  return (p & 0x8n) !== 0n || (p & 0x20n) !== 0n;
+}

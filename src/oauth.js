@@ -133,7 +133,8 @@ export async function tratarCallback(env, request, origin) {
 
   // "permissions" vem como string (cabe mais de 32 bits) — precisa BigInt.
   const gerenciados = guildsDoUsuario
-    .filter((g) => g.owner || (BigInt(g.permissions ?? 0) & 0x20n) !== 0n)
+    // Dono, Administrador (0x8) ou Gerenciar servidor (0x20) — o mesmo do /avisos.
+    .filter((g) => g.owner || (BigInt(g.permissions ?? 0) & 0x28n) !== 0n)
     .map((g) => g.id);
 
   const sessao = await assinar(env, {

@@ -65,7 +65,15 @@ export const DEFINICOES = [
     description: "Contra quem o campeão vai bem e mal (partida normal)",
     options: [CAMPEAO, ROTA],
   },
-  { name: "dashboard", description: "Link pra configurar o Ward neste servidor" },
+  // Configuração é só para quem pode "Gerenciar servidor" (como o /avisos);
+  // os comandos de consulta acima (/patch, /build, /build-aram, /counter)
+  // são para todo mundo.
+  {
+    name: "dashboard",
+    description: "Link pra configurar o Ward neste servidor",
+    default_member_permissions: "32",
+    dm_permission: false,
+  },
   // Tudo do painel do site, direto no Discord. Só aparece para quem tem
   // "Gerenciar servidor" (o dono do servidor pode mudar isso nas
   // integrações), e o Ward confere a permissão de novo ao receber.
@@ -347,6 +355,15 @@ export const COMANDOS = {
   dashboard: {
     adiar: false,
     async executar(env, interacao, origin) {
+      // O Discord já esconde o comando, mas o dono pode liberar para outros
+      // cargos nas Integrações: confere aqui também.
+      const p = BigInt(interacao.member?.permissions ?? "0");
+      if ((p & 0x28n) === 0n) {
+        return {
+          type: RESPOSTA.MENSAGEM,
+          data: { content: "Só quem pode **Gerenciar servidor** configura o Ward.", flags: EFEMERA },
+        };
+      }
       return {
         type: RESPOSTA.MENSAGEM,
         data: {

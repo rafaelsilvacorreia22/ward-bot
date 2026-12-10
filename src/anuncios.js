@@ -106,4 +106,24 @@ export const ANUNCIOS = {
         ].join("\n")
       ),
     ]),
+  "permissoes-comandos": () =>
+    mensagemEmBloco(CORES.noticia, [
+      texto(
+        [
+          "## 🔒 Quem pode usar cada comando",
+          "Para ninguém mexer nos avisos do seu servidor sem permissão, a configuração do Ward agora fica **só com a equipe**.",
+          "",
+          "**Para todo mundo** (consulta, como no site):",
+          "`/build` · `/build-aram` · `/counter` · `/patch`",
+          "",
+          "**Só para quem pode Gerenciar servidor** (ou é Administrador):",
+          "`/avisos` · `/dashboard`",
+          "",
+          "O `/dashboard` some da lista para os membros comuns. E o painel do site agora confere a permissão **na hora de salvar**: quem perdeu o cargo não consegue mais mudar nada.",
+          "",
+          "**Não precisa fazer nada:** seus avisos continuam iguais.",
+          "-# Quer liberar o `/dashboard` para outro cargo? Configurações do servidor → Integrações → Ward.",
+        ].join("\n")
+      ),
+    ]),
 };

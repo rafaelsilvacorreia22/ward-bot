@@ -18,6 +18,7 @@ import {
   registrarComandosGlobais,
   pegarServidor,
   enviarDM,
+  aindaGerencia,
   SITE,
   sairDoServidor,
   listarEmojisDoApp,
@@ -1978,7 +1979,7 @@ async function rotear(request, env, ctx) {
       if (!sessao) return paginaHtml("Entrar", precisaLogar(), { indexar: false });
 
       const servidores = await servidoresDoUsuario(env, sessao);
-      if (!servidores.some((s) => s.id === guildId)) {
+      if (!servidores.some((s) => s.id === guildId) || !(await aindaGerencia(env, guildId, sessao.usuario_id).catch(() => false))) {
         return new Response("Você não administra esse servidor (ou o Ward não está nele).", { status: 403 });
       }
 
@@ -2024,7 +2025,7 @@ async function rotear(request, env, ctx) {
       if (!sessao) return paginaHtml("Entrar", precisaLogar(), { indexar: false });
 
       const servidores = await servidoresDoUsuario(env, sessao);
-      if (!servidores.some((s) => s.id === guildId)) {
+      if (!servidores.some((s) => s.id === guildId) || !(await aindaGerencia(env, guildId, sessao.usuario_id).catch(() => false))) {
         return new Response("Você não administra esse servidor (ou o Ward não está nele).", { status: 403 });
       }
 
@@ -2075,6 +2076,9 @@ async function rotear(request, env, ctx) {
 
       let salvo = false;
       if (request.method === "POST") {
+        if (!(await aindaGerencia(env, guildId, sessao.usuario_id).catch(() => false))) {
+          return new Response("Você não tem mais permissão de Gerenciar servidor aí. Peça a quem administra.", { status: 403 });
+        }
         const dados = await request.formData();
         // Só aceita cargo que existe mesmo no servidor (o formulário poderia
         // ser forjado com qualquer id).
