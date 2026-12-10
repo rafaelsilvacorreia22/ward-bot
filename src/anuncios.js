@@ -4,6 +4,7 @@
 
 import { CORES, texto, galeria, divisoria, mensagemEmBloco } from "./visual.js";
 import { mensagensDoPatch, opcoesDoPatch } from "./patchnotes.js";
+import { buscarLojaEA, noticiaDaLojaEA } from "./noticias.js";
 
 // Coloca uma legenda ("Exemplo: Resumido") em cima de uma mensagem pronta.
 const comLegenda = (legenda, mensagem) => ({ ...mensagem, components: [texto(legenda), ...mensagem.components] });
@@ -11,6 +12,35 @@ const comLegenda = (legenda, mensagem) => ({ ...mensagem, components: [texto(leg
 // Cada anúncio devolve uma mensagem ou uma lista delas (pode ser assíncrono).
 // `ajuda.patch()` entrega { versao, notas } do patch atual, para exemplos.
 export const ANUNCIOS = {
+  "loja-ea": async () => {
+    const explicacao = mensagemEmBloco(CORES.noticia, [
+      texto(
+        [
+          "## 💎 Aviso da Loja de Essências Azuis",
+          "Agora o Ward avisa quando a **Loja de Essências Azuis** abre no cliente do LoL: é a loja em que os **cromas** e outros itens que normalmente custam RP saem por **Essência Azul**.",
+          "",
+          "O post mostra **até quando a loja fica aberta**, o que dá para comprar (cromas por **2.000 EA** cada) e um link com todos os cromas da edição. Cada edição ganha uma arte própria, com a data de fim.",
+        ].join("\n")
+      ),
+      divisoria(),
+      texto(
+        [
+          "### Como receber",
+          "O aviso chega no canal de **Notícias**, junto com as notícias oficiais do LoL.",
+          "• **Já tem as Notícias ligadas?** Não precisa fazer nada: o aviso chega sozinho no mesmo canal.",
+          "• **Ainda não tem?** No site, entre em [wardbot.com.br](https://wardbot.com.br/dashboard), abra o seu servidor e ligue **Notícias**. Ou no Discord: `/avisos ligar aviso:Notícias`.",
+          "",
+          "-# É uma notícia **não oficial**: a Riot não anuncia a loja em notícia, então as datas vêm do lolskins.io e podem mudar.",
+          "",
+          "Abaixo, o aviso desta edição 👇",
+        ].join("\n")
+      ),
+    ]);
+    const loja = await buscarLojaEA();
+    if (!loja) return explicacao;
+    return [explicacao, comLegenda("-# 👇 Exemplo: o aviso que saiu hoje", noticiaDaLojaEA(loja, true).mensagem)];
+  },
+
   "formatos-patch": async (ajuda) => {
     const explicacao = mensagemEmBloco(CORES.patch, [
       texto(
