@@ -3468,7 +3468,7 @@ export function paginaQuemSomos() {
       .sobre-topo { text-align: center; max-width: 680px; margin: 0 auto 34px; }
       .sobre-topo h1 { margin-bottom: 10px; }
       .sobre-topo p { font-size: 1.08rem; line-height: 1.7; }
-      .sobre-pilares { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; margin: 0 0 40px; }
+      .sobre-pilares { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; margin: 0 0 40px; }
       main.conteudo .sobre-pilares .cartao { margin: 0; }
       .sobre-pilar h2 { font-size: 1.15rem; margin-bottom: 8px; }
       .sobre-pilar p { margin: 0; color: var(--texto-fraco); line-height: 1.6; }
@@ -3513,7 +3513,27 @@ export function paginaQuemSomos() {
       .perfil-caixa p + p { margin-top: 8px; }
       .perfil-acoes { margin-top: 16px; display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
       .sobre-fim { text-align: center; }
-      main.conteudo .sobre-fim + .sobre-fim { margin-top: 16px; }
+      .sobre-fins { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+      main.conteudo .sobre-fins .cartao { margin: 0; display: flex; flex-direction: column; align-items: center; }
+      main.conteudo .sobre-fins .cartao p { flex: 1; }
+
+      .linha-tempo { list-style: none; padding: 0; margin: 0 0 40px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; counter-reset: marco; }
+      .linha-tempo li { position: relative; padding: 22px 0 0; }
+      .linha-tempo li::before {
+        content: ""; position: absolute; left: 0; right: -14px; top: 6px; height: 2px;
+        background: linear-gradient(90deg, var(--latao) 0%, var(--latao-escuro) 100%);
+      }
+      .linha-tempo li:last-child::before { right: 0; }
+      .linha-tempo li::after {
+        counter-increment: marco; content: counter(marco);
+        position: absolute; left: 0; top: -4px; width: 22px; height: 22px; border-radius: 50%;
+        display: grid; place-items: center; font-size: .72rem; font-weight: 700;
+        background: var(--fundo); color: var(--latao-claro); border: 2px solid var(--latao);
+      }
+      .linha-tempo li.agora::after { background: var(--verde); border-color: var(--verde); color: var(--btn-texto); content: "★"; }
+      .linha-tempo h3 { margin: 0 0 4px; font-size: 1rem; }
+      .linha-tempo p { margin: 0; color: var(--texto-fraco); font-size: .88rem; line-height: 1.5; }
+      .linha-tempo li.agora h3 { color: var(--verde); }
     @media (max-width: 620px) {
         .sobre-pilares { gap: 10px; margin-bottom: 28px; }
         .sobre-pilar h2 { font-size: 1rem; margin-bottom: 4px; }
@@ -3527,18 +3547,44 @@ export function paginaQuemSomos() {
         .perfil-selos li { font-size: .72rem; padding: 5px 11px; }
         .perfil-caixa p { text-align: center; font-size: .9rem; line-height: 1.55; }
         .perfil-acoes { justify-content: center; }
+        .linha-tempo { grid-template-columns: 1fr; gap: 0; margin-bottom: 28px; }
+        .linha-tempo li { padding: 0 0 18px 36px; }
+        .linha-tempo li::before { left: 10px; right: auto; top: 18px; bottom: 0; width: 2px; height: auto; background: var(--latao-escuro); }
+        .linha-tempo li:last-child::before { display: none; }
+        .linha-tempo li::after { top: 0; }
       }
     </style>
 
     <a class="voltar" href="/">← início</a>
     <div class="sobre-topo">
       <h1>Quem somos</h1>
-      <div class="ornamento"><i></i></div>    </div>
+      <div class="ornamento"><i></i></div>
+      <p class="fraco">Como o Ward nasceu e para onde ele vai.</p>
+    </div>
+
+    <ol class="linha-tempo">
+      <li>
+        <h3>A ideia</h3>
+        <p>Saber o que mudou no patch sem sair da call nem abrir o site da Riot.</p>
+      </li>
+      <li>
+        <h3>Avisos automáticos</h3>
+        <p>Patch, notícias, skins em promoção, vídeos e spoilers do PBE chegando sozinhos no canal.</p>
+      </li>
+      <li>
+        <h3>O meta no Discord</h3>
+        <p>/build e /counter de cada campeão, e as builds também aqui no site.</p>
+      </li>
+      <li class="agora">
+        <h3>Mais de 30 mil jogadores</h3>
+        <p>Hoje, com servidor de suporte e cada melhoria vindo do que as comunidades pedem.</p>
+      </li>
+    </ol>
 
     <div class="sobre-pilares">
-      ${pilar("Feito no Brasil", "Um projeto brasileiro e independente, em português, pensado para as comunidades daqui. Cada melhoria vem do que os servidores que usam o Ward pedem.")}
-      ${pilar("Sem vínculo com a Riot", "O Ward não tem ligação com a Riot Games. As informações vêm das fontes públicas do jogo e são organizadas para chegar mais rápido e mais fácil de ler.")}
-      ${pilar("Gratuito e aberto", "Adicionar o Ward não custa nada, e o código é aberto no <a href=\"https://github.com/rafaelsilvacorreia22/ward-bot\" target=\"_blank\" rel=\"noopener\">GitHub</a>, para quem quiser ver como ele funciona por dentro.")}
+      ${pilar("Feito no Brasil", "Um projeto brasileiro e independente, em português, pensado para as comunidades daqui.")}
+      ${pilar("Sem vínculo com a Riot", "O Ward não tem ligação com a Riot Games. As informações vêm das fontes públicas do jogo, organizadas para chegar mais rápido.")}
+      ${pilar("Gratuito e aberto", "Adicionar o Ward não custa nada, e o código é aberto no <a href=\"https://github.com/rafaelsilvacorreia22/ward-bot\" target=\"_blank\" rel=\"noopener\">GitHub</a>.")}
     </div>
 
     <h2 class="sobre-titulo">Quem cuida do Ward</h2>
@@ -3557,11 +3603,8 @@ export function paginaQuemSomos() {
         </ul>
         <div class="perfil-caixa">
           <h3>Sobre mim</h3>
-          <p>Jogador de LoL e usuário de Discord há muito tempo. O Ward começou para resolver um problema
-          bem comum: sair do Discord para procurar as atualizações e novidades do LoL, ou alguém perguntar na
-          call o que tinha mudado e ninguém querer ir até o site para ver.</p>
-          <p>Hoje cuido do bot e do site, e o que guia o projeto é o que as comunidades pedem. Tem alguma
-          dúvida ou sugestão? Chame no <a href="${SUPORTE}" target="_blank" rel="noopener">servidor de suporte</a> ou, se preferir, me mande na DM.</p>
+          <p>Jogador de LoL e usuário de Discord há muito tempo. Criei o Ward para ninguém precisar sair da call
+          para saber o que mudou. Hoje cuido do bot e do site, guiado pelo que as comunidades pedem.</p>
         </div>
         <div class="perfil-acoes">
           <a class="botao destaque discreto" href="https://discord.com/users/360283677139402752" target="_blank" rel="noopener">Falar comigo no Discord ↗</a>
@@ -3570,17 +3613,17 @@ export function paginaQuemSomos() {
       </div>
     </article>
 
-    <div class="cartao sobre-fim">
-      <h2>Servidor de suporte</h2>
-      <p>Dúvidas, erros e ideias para o Ward ficam no nosso servidor no Discord. Cada assunto tem o seu fórum,
-      e é por lá que as novidades do bot são anunciadas.</p>
-      <a class="botao destaque" href="${SUPORTE}" target="_blank" rel="noopener">Entrar no servidor de suporte ↗</a>
-    </div>
-
-    <div class="cartao sobre-fim">
-      <h2>Leve o Ward para a sua comunidade</h2>
-      <p>Leva menos de um minuto para adicionar e escolher os canais.</p>
-      <a class="botao destaque" href="/convidar?ref=quem-somos">Adicionar ao Discord</a>
+    <div class="sobre-fins">
+      <div class="cartao sobre-fim">
+        <h2>Servidor de suporte</h2>
+        <p>Dúvidas, erros e ideias para o Ward, cada assunto no seu fórum. As novidades do bot saem por lá.</p>
+        <a class="botao vazado" href="${SUPORTE}" target="_blank" rel="noopener">Entrar no servidor ↗</a>
+      </div>
+      <div class="cartao sobre-fim">
+        <h2>Leve o Ward para a sua comunidade</h2>
+        <p>Leva menos de um minuto para adicionar e escolher os canais.</p>
+        <a class="botao destaque" href="/convidar?ref=quem-somos">Adicionar ao Discord</a>
+      </div>
     </div>
     ${rodape()}
   `;
