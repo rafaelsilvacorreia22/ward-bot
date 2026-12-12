@@ -1885,6 +1885,7 @@ async function rotear(request, env, ctx) {
         `Build ${campeao.nome}${nomeModo} — patch ${patchPub} | Ward`,
         paginaBuild({ campeao, build, dados, versao, modo }),
         {
+          medio: true,
           caminho: `/build/${encodeURIComponent(campeao.arquivoImagem)}${modo === "aram" ? "?modo=aram" : ""}`,
           imagem: `https://ddragon.leagueoflegends.com/cdn/img/champion/splash/${campeao.arquivoImagem}_0.jpg`,
           descricao: build?.jogos

@@ -571,7 +571,41 @@ const ESTILO = `
   .grade-campeoes a:hover { color: var(--latao-claro); }
   .grade-campeoes img { width: 56px; height: 56px; border: 1px solid var(--latao-escuro); background: var(--fundo); }
   .grade-campeoes a:hover img { border-color: var(--latao); }
-  .build-topo { display: flex; align-items: center; gap: 16px; margin-bottom: 8px; }
+  .build-topo { display: flex; align-items: center; flex-wrap: wrap; gap: 12px 16px; margin-bottom: 18px; }
+  .build-nome { flex: 1 1 220px; min-width: 0; }
+  .build-abas { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+  .build-abas .abas { margin: 0; }
+  .verde { color: var(--verde); }
+  .build-grade {
+    display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); column-gap: 16px; align-items: start;
+    grid-template-areas: "esq dir" "hab dir"; grid-template-rows: auto 1fr;
+  }
+  .build-esq { grid-area: esq; } .build-dir { grid-area: dir; } .build-hab { grid-area: hab; }
+  main.conteudo .build-grade .cartao { margin: 0 0 16px; }
+  .ordem-compra { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 4px 2px; }
+  .ordem-compra .seta { align-self: center; margin-top: 4px; color: var(--latao); font-size: 1.4rem; padding: 0 2px; }
+  .passo, .depois-slot { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .passo small, .depois-slot small { font-size: .66rem; letter-spacing: .08em; text-transform: uppercase; color: var(--latao); }
+  .passo-itens { display: flex; gap: 4px; }
+  .depois { display: flex; flex-wrap: wrap; gap: 14px 22px; }
+  .depois-slot { align-items: flex-start; }
+  .item em { font-style: normal; color: var(--verde); }
+  .rotulo-arvore { margin: 0 0 6px; font-size: .78rem; letter-spacing: .06em; text-transform: uppercase; color: var(--latao); }
+  .runas-linha + .rotulo-arvore { margin-top: 14px; }
+  .runas-linha .item { width: 64px; }
+  .runas-linha .item img { width: 40px; height: 40px; border-radius: 50%; }
+  .runas-linha .item.runa.chave img { width: 52px; height: 52px; }
+  .fragmentos { margin: 12px 0 0; font-size: .8rem; }
+  .maximizar { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; }
+  .tabela-niveis-rolagem { overflow-x: auto; }
+  .tabela-niveis { border-collapse: separate; border-spacing: 3px; font-size: .78rem; }
+  .tabela-niveis th { color: var(--texto-fraco); font-weight: 600; padding: 0 4px; text-align: center; }
+  .tabela-niveis tbody th { color: var(--latao-claro); font-size: .9rem; }
+  .tabela-niveis td { width: 30px; height: 28px; text-align: center; background: var(--fundo); border: 1px solid var(--linha); }
+  .tabela-niveis td.n-q { background: #2b5f9e; border-color: #4a86cf; color: #fff; }
+  .tabela-niveis td.n-w { background: #23755a; border-color: #3aa37f; color: #fff; }
+  .tabela-niveis td.n-e { background: #9a6417; border-color: #c98c2d; color: #fff; }
+  .tabela-niveis td.n-r { background: #8f2a2a; border-color: #c24848; color: #fff; }
   .build-topo img { width: 72px; height: 72px; border: 2px solid var(--latao); flex: none; }
   .build-topo h1 { margin: 0 0 4px; }
   .build-topo p { margin: 0; }
@@ -602,6 +636,7 @@ const ESTILO = `
   /* ---------- páginas internas ---------- */
   main.conteudo { max-width: 720px; margin: 0 auto; padding: 100px 20px 70px; }
   main.conteudo.largo { max-width: 1200px; }
+  main.conteudo.medio { max-width: 1000px; }
   main.cheio { padding: 0; }
   .centro { text-align: center; }
   .voltar {
@@ -1119,6 +1154,15 @@ const ESTILO = `
     .topo-link { font-size: .8rem; letter-spacing: .12em; padding: 6px 6px; }
     .tile strong { font-size: 1.6rem; }
     .build-topo img { width: 56px; height: 56px; }
+    .build-abas { align-items: flex-start; width: 100%; flex-direction: row; flex-wrap: wrap; }
+    .build-grade { grid-template-columns: 1fr; grid-template-areas: "esq" "dir" "hab"; grid-template-rows: auto; }
+    .ordem-compra { gap: 10px 4px; justify-content: center; }
+    .ordem-compra .seta { display: none; }
+    .ordem-compra .item { width: 54px; font-size: .66rem; }
+    .ordem-compra .item img { width: 38px; height: 38px; }
+    .depois { gap: 12px 16px; }
+    .tabela-niveis td { width: 22px; height: 24px; }
+    .tabela-niveis { font-size: .7rem; border-spacing: 2px; }
     .item { width: 66px; }
     .item img { width: 42px; height: 42px; }
     .teclas { font-size: 1.15rem; }
@@ -1186,7 +1230,7 @@ const DESCRICAO_PADRAO =
 const VERSAO_OG = 2;
 
 function layout(titulo, corpo, opcoes = {}) {
-  const classeMain = opcoes.cheio ? "cheio" : opcoes.largo ? "conteudo largo" : "conteudo";
+  const classeMain = opcoes.cheio ? "cheio" : opcoes.largo ? "conteudo largo" : opcoes.medio ? "conteudo medio" : "conteudo";
   const descricao = opcoes.descricao ?? DESCRICAO_PADRAO;
   const imagem = opcoes.imagem ?? `${SITE}/og.png?v=${VERSAO_OG}`;
   // Página só para quem está logado (painel, admin) não deve ir para o
@@ -3662,23 +3706,26 @@ export function paginaBuild({ campeao, build, dados, versao, modo }) {
     )
     .join("");
 
+  const rotaAtual = modo === "aram" ? "ARAM" : NOMES_ROTA[build?.rota] ?? "";
   const topo = `
     <a class="voltar" href="/build">← todas as builds</a>
     <div class="build-topo">
       <img src="${DDRAGON}/cdn/${escapar(versao)}/img/champion/${escapar(campeao.arquivoImagem)}.png" alt="" width="72" height="72">
-      <div>
+      <div class="build-nome">
         <h1>${escapar(campeao.nome)}</h1>
         <p class="fraco">${
           build?.jogos
-            ? `${porcentagem(build.taxa)} de vitória em ${build.jogos.toLocaleString("pt-BR")} partidas${
+            ? `${rotaAtual ? `${escapar(rotaAtual)} · ` : ""}<strong class="verde">${porcentagem(build.taxa)}</strong> de vitória${
                 build.tier ? ` · Tier ${escapar(build.tier)}` : ""
-              } · dados OP.GG`
+              } · ${build.jogos.toLocaleString("pt-BR")} partidas`
             : "Build do meta"
         }</p>
       </div>
+      <div class="build-abas">
+        <div class="abas">${abaModo("normal", "Normal")}${abaModo("aram", "ARAM")}</div>
+        ${abasRota ? `<div class="abas">${abasRota}</div>` : ""}
+      </div>
     </div>
-    <div class="abas">${abaModo("normal", "Partida normal")}${abaModo("aram", "ARAM")}</div>
-    ${abasRota ? `<div class="abas">${abasRota}</div>` : ""}
   `;
 
   if (!build?.jogos) {
@@ -3687,32 +3734,37 @@ export function paginaBuild({ campeao, build, dados, versao, modo }) {
       partidas suficientes, ou o OP.GG não respondeu. Tenta de novo em instantes.</p></div>`;
   }
 
+  // Ordem de compra: itens iniciais, botas e os 3 principais, numa linha só.
   const contagem = new Map();
   for (const id of build.inicio?.ids ?? []) contagem.set(id, (contagem.get(id) ?? 0) + 1);
-  const inicio = [...contagem.entries()].map(([id, n]) => item(id, n > 1 ? ` ×${n}` : "")).join("");
+  const passo = (rotulo, conteudo) => `<div class="passo"><small>${rotulo}</small><div class="passo-itens">${conteudo}</div></div>`;
+  const seta = `<span class="seta" aria-hidden="true">›</span>`;
+  const passos = [
+    contagem.size ? passo("Início", [...contagem.entries()].map(([id, n]) => item(id, n > 1 ? ` ×${n}` : "")).join("")) : "",
+    build.botas ? passo("Botas", build.botas.ids.map((id) => item(id)).join("")) : "",
+    ...(build.nucleo?.ids ?? []).map((id, i) => passo(`${i + 1}º item`, item(id))),
+  ].filter(Boolean);
+  const compra = passos.length ? `<div class="ordem-compra">${passos.join(seta)}</div>${estat(build.nucleo)}` : "";
 
-  const nucleo = build.nucleo
-    ? build.nucleo.ids.map((id) => item(id)).join(`<span class="seta" aria-hidden="true">➜</span>`)
-    : "";
-  const extras = ["4º item", "5º item", "6º item"]
+  // Depois dos 3 principais: as opções mais comuns para 4º, 5º e 6º.
+  const depois = ["4º", "5º", "6º"]
     .map((titulo, i) => {
-      const lista = build.extras?.[i] ?? [];
+      const lista = (build.extras?.[i] ?? []).slice(0, 3);
       if (!lista.length) return "";
-      return `<div class="cartao"><h2>${titulo}</h2><div class="linha-itens">${lista
-        .map((o) => item(o.ids[0], `<br>${porcentagem(o.taxa)}`))
+      return `<div class="depois-slot"><small>${titulo} item</small><div class="passo-itens">${lista
+        .map((o) => item(o.ids[0], o.taxa > 0 ? `<br><em>${porcentagem(o.taxa)}</em>` : ""))
         .join("")}</div></div>`;
     })
+    .filter(Boolean)
     .join("");
 
   const r = build.runas;
   const runas = r
-    ? `<p class="fraco">${escapar(dados.runas[r.primario]?.nome ?? "")}</p>
-       <div class="linha-itens">${r.runasPrimarias.map((id, i) => runa(id, i === 0)).join("")}</div>
-       <p class="fraco" style="margin-top:14px">${escapar(dados.runas[r.secundario]?.nome ?? "")}</p>
-       <div class="linha-itens">${r.runasSecundarias.map((id) => runa(id)).join("")}</div>
-       <p class="fraco" style="margin-top:14px">Fragmentos: ${r.fragmentos
-         .map((id) => escapar(FRAGMENTOS[id] ?? id))
-         .join(" · ")}</p>
+    ? `<p class="rotulo-arvore">${escapar(dados.runas[r.primario]?.nome ?? "")}</p>
+       <div class="linha-itens runas-linha">${r.runasPrimarias.map((id, i) => runa(id, i === 0)).join("")}</div>
+       <p class="rotulo-arvore">${escapar(dados.runas[r.secundario]?.nome ?? "")}</p>
+       <div class="linha-itens runas-linha">${r.runasSecundarias.map((id) => runa(id)).join("")}</div>
+       <p class="fraco fragmentos">Fragmentos: ${r.fragmentos.map((id) => escapar(FRAGMENTOS[id] ?? id)).join(" · ")}</p>
        ${estat(r)}`
     : "";
 
@@ -3727,35 +3779,43 @@ export function paginaBuild({ campeao, build, dados, versao, modo }) {
         .join("")
     : "";
 
+  // Habilidades: o que maximizar e a tabela do nível 1 ao 18.
   const h = build.habilidades;
+  const seq = (h?.sequencia ?? "").toUpperCase().split("").filter((c) => "QWER".includes(c));
+  const tabela = seq.length
+    ? `<div class="tabela-niveis-rolagem"><table class="tabela-niveis">
+        <thead><tr><th></th>${seq.map((_, i) => `<th>${i + 1}</th>`).join("")}</tr></thead>
+        <tbody>${["Q", "W", "E", "R"]
+          .map(
+            (tecla) =>
+              `<tr><th>${tecla}</th>${seq
+                .map((c, i) => (c === tecla ? `<td class="n-${tecla.toLowerCase()}">${i + 1}</td>` : "<td></td>"))
+                .join("")}</tr>`
+          )
+          .join("")}</tbody></table></div>`
+    : "";
   const habilidades = h
-    ? `<p class="fraco">Maximizar</p>
-       <div class="teclas">${h.ordem.split(">").map((t) => `<span class="tecla">${escapar(t)}</span>`).join("›")}</div>
-       ${
-         h.sequencia
-           ? `<p class="fraco" style="margin-top:12px">Ordem dos níveis</p>
-              <div class="teclas">${h.sequencia
-                .split("")
-                .map((t) => `<span class="tecla">${escapar(t)}</span>`)
-                .join("")}</div>`
-           : ""
-       }
+    ? `<div class="maximizar"><span class="fraco">Maximizar</span><div class="teclas">${h.ordem
+        .split(">")
+        .map((c) => `<span class="tecla">${escapar(c)}</span>`)
+        .join("›")}</div></div>
+       ${tabela}
        ${estat(h)}`
     : "";
 
   const cartao = (titulo, corpo) => (corpo ? `<div class="cartao"><h2>${titulo}</h2>${corpo}</div>` : "");
 
   return `${topo}
-    ${cartao("Build principal", nucleo ? `<div class="linha-itens">${nucleo}</div>${estat(build.nucleo)}` : "")}
-    <div class="duas-colunas">
-      ${cartao("Itens iniciais", inicio ? `<div class="linha-itens">${inicio}</div>${estat(build.inicio)}` : "")}
-      ${cartao("Botas", build.botas ? `<div class="linha-itens">${build.botas.ids.map((id) => item(id)).join("")}</div>${estat(build.botas)}` : "")}
-    </div>
-    <div class="duas-colunas tres">${extras}</div>
-    ${cartao("Runas", runas)}
-    <div class="duas-colunas">
-      ${cartao("Feitiços", feiticos ? `<div class="linha-itens">${feiticos}</div>${estat(build.feiticos)}` : "")}
-      ${cartao("Habilidades", habilidades)}
+    <div class="build-grade">
+      <div class="build-esq">
+        ${cartao("O que comprar, na ordem", compra)}
+        ${cartao("Depois, conforme a partida", depois ? `<div class="depois">${depois}</div>` : "")}
+      </div>
+      <div class="build-dir">
+        ${cartao("Runas", runas)}
+        ${cartao("Feitiços", feiticos ? `<div class="linha-itens">${feiticos}</div>${estat(build.feiticos)}` : "")}
+      </div>
+      <div class="build-hab">${cartao("Habilidades por nível", habilidades)}</div>
     </div>
     <p class="aviso">Estatísticas do OP.GG sobre as partidas do patch atual, atualizadas a cada
     poucas horas. É sugestão, não garantia de vitória.</p>
