@@ -536,6 +536,33 @@ const ESTILO = `
     border: 1px solid var(--linha); border-radius: 0; background: var(--fundo);
   }
   .busca:focus-visible { outline: 2px solid var(--latao); outline-offset: 2px; border-color: var(--latao); }
+  .titulo-builds { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 14px; }
+  .selo-patch {
+    font-family: inherit; font-size: .8rem; letter-spacing: .04em; padding: 4px 12px; border-radius: 999px;
+    background: var(--verde-escuro); color: var(--verde); -webkit-text-fill-color: var(--verde); vertical-align: middle;
+  }
+  .sub-builds { font-size: 1rem; letter-spacing: .08em; text-transform: uppercase; color: var(--latao); margin: 22px 0 10px; }
+  .destaques-rota { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin-bottom: 22px; }
+  .destaque-rota {
+    display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; padding: 12px 6px; text-decoration: none;
+    background: var(--superficie); border: 1px solid var(--linha); color: var(--texto);
+  }
+  .destaque-rota:hover { border-color: var(--latao); }
+  .destaque-rota img { width: 48px; height: 48px; border: 1px solid var(--latao-escuro); flex: none; }
+  .destaque-rota span { display: flex; flex-direction: column; line-height: 1.25; min-width: 0; max-width: 100%; }
+  .destaque-rota small { color: var(--latao); font-size: .7rem; letter-spacing: .08em; text-transform: uppercase; }
+  .destaque-rota b { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .destaque-rota em { font-style: normal; color: var(--verde); font-size: .78rem; }
+  .filtro-classes { display: flex; flex-wrap: wrap; gap: 6px; margin: -6px 0 18px; }
+  .filtro-classes button {
+    font: inherit; font-size: .82rem; padding: 5px 12px; border-radius: 999px; cursor: pointer;
+    background: transparent; color: var(--texto); border: 1px solid var(--linha);
+  }
+  .filtro-classes button span { color: var(--texto-fraco); margin-left: 2px; }
+  .filtro-classes button:hover { border-color: var(--latao); }
+  .filtro-classes button.ativo { background: var(--latao); color: var(--btn-texto); border-color: var(--latao); }
+  .filtro-classes button.ativo span { color: var(--btn-texto); }
+  .sem-resultado { color: var(--texto-fraco); text-align: center; margin: 24px 0; }
   .grade-campeoes { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 10px; }
   .grade-campeoes a {
     display: flex; flex-direction: column; align-items: center; gap: 4px;
@@ -1136,6 +1163,10 @@ const ESTILO = `
     .comunidades-fixas { gap: 24px; }
 
     .grade-campeoes { grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 8px; }
+    .destaques-rota { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .destaque-rota { padding: 10px 4px; }
+    .destaque-rota img { width: 40px; height: 40px; }
+    .destaque-rota b { font-size: .82rem; }
     .grade-campeoes img { width: 46px; height: 46px; }
     .grade-campeoes a { font-size: .74rem; }
 
@@ -3521,33 +3552,79 @@ export function paginaConviteCancelado() {
     </div>`;
 }
 
-// Lista pública de campeões, cada um levando à sua build. O filtro é só no
-// navegador: a lista inteira (uns 170) já vem na página.
-export function paginaListaBuilds(campeoes, versao) {
+// Lista pública de campeões, cada um levando à sua build. No topo, o melhor
+// campeão de cada rota no patch (OP.GG); depois busca, filtro por classe e a
+// grade. Busca e filtro são só no navegador: a lista inteira já vem na página.
+const CLASSES = [
+  ["Fighter", "Lutador"],
+  ["Mage", "Mago"],
+  ["Assassin", "Assassino"],
+  ["Marksman", "Atirador"],
+  ["Support", "Suporte"],
+  ["Tank", "Tanque"],
+];
+
+export function paginaListaBuilds(campeoes, versao, destaques = []) {
   const ordenados = campeoes.slice().sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+  const icone = (c) => `${DDRAGON}/cdn/${escapar(versao)}/img/champion/${escapar(c.arquivoImagem)}.png`;
+  const link = (c) => `/build/${encodeURIComponent(c.arquivoImagem)}`;
   const itens = ordenados
     .map(
-      (c) => `<a href="/build/${encodeURIComponent(c.arquivoImagem)}" data-nome="${escapar(c.nome.toLowerCase())}">
-        <img src="${DDRAGON}/cdn/${escapar(versao)}/img/champion/${escapar(c.arquivoImagem)}.png" alt="" width="56" height="56" loading="lazy">
+      (c) => `<a href="${link(c)}" data-nome="${escapar(c.nome.toLowerCase())}" data-classes="${escapar((c.classes ?? []).join(" "))}">
+        <img src="${icone(c)}" alt="" width="56" height="56" loading="lazy">
         ${escapar(c.nome)}</a>`
     )
     .join("");
 
+  const porNome = new Map(campeoes.map((c) => [c.nome.toLowerCase(), c]));
+  const cartoes = destaques
+    .map((d) => ({ ...d, campeao: porNome.get(String(d.nome).toLowerCase()) }))
+    .filter((d) => d.campeao)
+    .map(
+      (d) => `<a class="destaque-rota" href="${link(d.campeao)}">
+        <img src="${icone(d.campeao)}" alt="" width="48" height="48" loading="lazy">
+        <span><small>${escapar(d.rota)}</small><b>${escapar(d.campeao.nome)}</b>${
+          d.taxa ? `<em>${Math.round(d.taxa * 100)}% de vitória</em>` : ""
+        }</span></a>`
+    )
+    .join("");
+
+  const contar = (tag) => campeoes.filter((c) => (c.classes ?? []).includes(tag)).length;
+  const filtros = [`<button type="button" class="ativo" data-classe="">Todos <span>${campeoes.length}</span></button>`]
+    .concat(CLASSES.map(([tag, nome]) => `<button type="button" data-classe="${tag}">${nome} <span>${contar(tag)}</span></button>`))
+    .join("");
+
   return `
     <a class="voltar" href="/">← início</a>
-    <h1>Builds do meta</h1>
-    <p class="aviso">A build que mais ganha de cada campeão, calculada sobre dezenas de milhares de
-    partidas do patch atual (dados do OP.GG) e atualizada sozinha conforme o meta muda.
-    No Discord é só usar <code>/build</code>.</p>
+    <h1 class="titulo-builds">Builds do meta <span class="selo-patch">Patch ${escapar(versaoPublica(versao).split(".").slice(0, 2).join("."))}</span></h1>
+    <p class="aviso">Escolha um campeão para ver itens, runas e habilidades.</p>
+    ${cartoes ? `<h2 class="sub-builds">Em alta neste patch</h2><div class="destaques-rota">${cartoes}</div>` : ""}
     <input class="busca" id="busca" type="search" placeholder="Buscar campeão..." aria-label="Buscar campeão" autocomplete="off">
+    <div class="filtro-classes" id="classes" role="group" aria-label="Filtrar por classe">${filtros}</div>
     <div class="grade-campeoes" id="grade">${itens}</div>
+    <p class="sem-resultado" id="vazio" hidden>Nenhum campeão encontrado.</p>
     <script>
-      document.getElementById("busca").addEventListener("input", function (e) {
-        var alvo = e.target.value.trim().toLowerCase();
-        document.querySelectorAll("#grade a").forEach(function (a) {
-          a.style.display = a.dataset.nome.indexOf(alvo) >= 0 ? "" : "none";
+      (function () {
+        var busca = document.getElementById("busca"), classe = "";
+        var links = document.querySelectorAll("#grade a"), vazio = document.getElementById("vazio");
+        function filtrar() {
+          var alvo = busca.value.trim().toLowerCase(), visiveis = 0;
+          links.forEach(function (a) {
+            var ok = a.dataset.nome.indexOf(alvo) >= 0 && (!classe || (" " + a.dataset.classes + " ").indexOf(" " + classe + " ") >= 0);
+            a.style.display = ok ? "" : "none";
+            if (ok) visiveis++;
+          });
+          vazio.hidden = visiveis > 0;
+        }
+        busca.addEventListener("input", filtrar);
+        document.getElementById("classes").addEventListener("click", function (e) {
+          var b = e.target.closest("button");
+          if (!b) return;
+          classe = b.dataset.classe;
+          document.querySelectorAll("#classes button").forEach(function (x) { x.classList.toggle("ativo", x === b); });
+          filtrar();
         });
-      });
+      })();
     </script>
   `;
 }

@@ -457,3 +457,27 @@ export async function buscarCounters(env, campeao, rota) {
     throw err;
   }
 }
+
+// O campeão nº 1 de cada rota no patch atual (lista de tiers do OP.GG), para
+// os destaques da página /build. Guardado por 6 horas.
+const ROTAS_DO_META = [
+  ["top", "Topo"],
+  ["jungle", "Selva"],
+  ["mid", "Meio"],
+  ["adc", "Atirador"],
+  ["support", "Suporte"],
+];
+
+export async function melhoresDeCadaRota(env) {
+  const chave = "meta_rotas";
+  const guardado = JSON.parse((await pegarEstado(env, chave).catch(() => null)) ?? "null");
+  if (guardado && Date.now() - guardado.em < 6 * 60 * 60 * 1000) return guardado.lista;
+  const campos = ROTAS_DO_META.map(([p]) => `data.positions.${p}[].{champion,rank,tier,win_rate,play}`);
+  const dados = await chamarOpgg({ position: "all", desired_output_fields: campos }, "lol_list_lane_meta_champions");
+  const lista = ROTAS_DO_META.map(([p, rota]) => {
+    const primeiro = (dados?.positions?.[p] ?? []).slice().sort((x, y) => x.rank - y.rank)[0];
+    return primeiro ? { rota, nome: primeiro.champion, taxa: primeiro.win_rate, tier: primeiro.tier } : null;
+  }).filter(Boolean);
+  if (lista.length) await salvarEstado(env, chave, JSON.stringify({ em: Date.now(), lista })).catch(() => {});
+  return lista.length ? lista : guardado?.lista ?? [];
+}

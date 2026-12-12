@@ -110,6 +110,7 @@ import {
   urlIconeItem,
   urlIconeRuna,
   urlIconeFeitico,
+  melhoresDeCadaRota,
 } from "./builds.js";
 import {
   buscarPromocoes,
@@ -1851,7 +1852,8 @@ async function rotear(request, env, ctx) {
     if (url.pathname === "/build" && request.method === "GET") {
       const versao = await versaoAtual();
       const campeoes = await todosOsCampeoes(env, versao);
-      return paginaHtml("Builds do meta de todos os campeões — Ward", paginaListaBuilds(campeoes, versao), {
+      const destaques = await melhoresDeCadaRota(env).catch((err) => (console.log("meta das rotas:", err.message), []));
+      return paginaHtml("Builds do meta de todos os campeões — Ward", paginaListaBuilds(campeoes, versao, destaques), {
         caminho: "/build",
         descricao:
           "A build que mais ganha de cada campeão do League of Legends no patch atual: itens, runas, feitiços " +

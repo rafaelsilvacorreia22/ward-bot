@@ -126,8 +126,9 @@ async function campeoesPorId(env, versao) {
   if (env?.DB) {
     try {
       const guardado = await pegarEstado(env, chave);
-      if (guardado) {
-        const mapa = JSON.parse(guardado);
+      const mapa = guardado ? JSON.parse(guardado) : null;
+      // Cache de antes das classes existirem: busca de novo.
+      if (mapa && Object.values(mapa)[0]?.classes) {
         mapaEmMemoria.set(versao, mapa);
         return mapa;
       }
@@ -143,7 +144,7 @@ async function campeoesPorId(env, versao) {
   for (const campeao of Object.values(dados.data)) {
     // "id" aqui é o nome usado no arquivo de imagem (ex: "MonkeyKing" pro
     // Wukong), diferente de "name" (nome de exibição) e "key" (id numérico).
-    porId[campeao.key] = { nome: campeao.name, arquivoImagem: campeao.id };
+    porId[campeao.key] = { nome: campeao.name, arquivoImagem: campeao.id, classes: campeao.tags ?? [] };
   }
   mapaEmMemoria.set(versao, porId);
 
