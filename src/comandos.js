@@ -169,15 +169,13 @@ export function embedDaBuild({ campeao, build, dados, emojis, versao, origin }) 
       value: `${build.nucleo.ids.map(item).join("  ➜  ")}\n${estatistica(build.nucleo)}`,
     });
   }
-  ["4º item", "5º item", "6º item"].forEach((titulo, i) => {
-    const lista = build.extras[i] ?? [];
-    if (!lista.length) return;
+  const complementos = (build.complementos ?? []).slice(0, 4);
+  if (complementos.length) {
     campos.push({
-      name: `${titulo} (opções)`,
-      value: lista.map((o) => `${o.ids.map(item).join(" + ")} · ${porcentagem(o.taxa)}`).join("\n"),
-      inline: true,
+      name: "Para fechar a build (4º item em diante)",
+      value: complementos.map((o) => `${o.ids.map(item).join(" + ")} · ${porcentagem(o.taxa)}`).join("\n"),
     });
-  });
+  }
   if (build.runas) {
     const r = build.runas;
     campos.push({

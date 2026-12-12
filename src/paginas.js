@@ -3743,20 +3743,17 @@ export function paginaBuild({ campeao, build, dados, versao, modo }) {
     contagem.size ? passo("Início", [...contagem.entries()].map(([id, n]) => item(id, n > 1 ? ` ×${n}` : "")).join("")) : "",
     build.botas ? passo("Botas", build.botas.ids.map((id) => item(id)).join("")) : "",
     ...(build.nucleo?.ids ?? []).map((id, i) => passo(`${i + 1}º item`, item(id))),
+    ...(build.complementos ?? []).slice(0, 2).map((o, i) => passo(`${i + 4}º item`, item(o.ids[0]))),
   ].filter(Boolean);
   const compra = passos.length ? `<div class="ordem-compra">${passos.join(seta)}</div>${estat(build.nucleo)}` : "";
 
-  // Depois dos 3 principais: as opções mais comuns para 4º, 5º e 6º.
-  const depois = ["4º", "5º", "6º"]
-    .map((titulo, i) => {
-      const lista = (build.extras?.[i] ?? []).slice(0, 3);
-      if (!lista.length) return "";
-      return `<div class="depois-slot"><small>${titulo} item</small><div class="passo-itens">${lista
+  // Depois do 5º item: outras opções para fechar a build, com a taxa de vitória.
+  const outras = (build.complementos ?? []).slice(2);
+  const depois = outras.length
+    ? `<div class="depois-slot"><small>6º item ou troca</small><div class="passo-itens">${outras
         .map((o) => item(o.ids[0], o.taxa > 0 ? `<br><em>${porcentagem(o.taxa)}</em>` : ""))
-        .join("")}</div></div>`;
-    })
-    .filter(Boolean)
-    .join("");
+        .join("")}</div></div>`
+    : "";
 
   const r = build.runas;
   const runas = r
@@ -3809,7 +3806,7 @@ export function paginaBuild({ campeao, build, dados, versao, modo }) {
     <div class="build-grade">
       <div class="build-esq">
         ${cartao("O que comprar, na ordem", compra)}
-        ${cartao("Depois, conforme a partida", depois ? `<div class="depois">${depois}</div>` : "")}
+        ${cartao("Outras opções", depois ? `<div class="depois">${depois}</div>` : "")}
       </div>
       <div class="build-dir">
         ${cartao("Runas", runas)}

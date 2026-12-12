@@ -218,6 +218,7 @@ const CAMPOS_PEDIDOS = [
   "data.fourth_items[].{ids[],play,win,pick_rate}",
   "data.fifth_items[].{ids[],play,win,pick_rate}",
   "data.sixth_items[].{ids[],play,win,pick_rate}",
+  "data.last_items[].{ids[],play,win,pick_rate}",
   "data.runes.{primary_page_id,primary_rune_ids[],secondary_page_id,secondary_rune_ids[],stat_mod_ids[],play,win,pick_rate}",
   "data.summoner_spells.{ids[],play,win,pick_rate}",
   "data.skills.{order[],play,win,pick_rate}",
@@ -260,6 +261,27 @@ export async function chamarOpgg(argumentos, ferramenta = "lol_get_champion_anal
 const opcao = (o) => (o?.play ? { ids: o.ids ?? [], jogos: o.play, taxa: o.win / o.play } : null);
 const opcoes = (lista) => (Array.isArray(lista) ? lista.map(opcao).filter(Boolean).slice(0, 3) : []);
 
+// Itens para fechar a build depois dos 3 principais. O OP.GG só manda
+// 4º/5º/6º item quando há muitas partidas (e às vezes com 1 ou 2 jogos), então
+// junta isso com os itens finais mais montados (last_items), tirando o que já
+// está na build principal e nas botas. Só entra opção com 20+ partidas.
+const MINIMO_COMPLEMENTO = 20;
+function complementosDaBuild(dados) {
+  const jaTem = new Set([...(dados.core_items?.ids ?? []), ...(dados.boots?.ids ?? [])]);
+  const vistos = new Set();
+  const lista = [];
+  const fontes = [dados.fourth_items, dados.fifth_items, dados.sixth_items, dados.last_items];
+  for (const fonte of fontes) {
+    for (const o of Array.isArray(fonte) ? fonte : []) {
+      const id = o?.ids?.[0];
+      if (!id || jaTem.has(id) || vistos.has(id) || (o.play ?? 0) < MINIMO_COMPLEMENTO) continue;
+      vistos.add(id);
+      lista.push({ ids: [id], jogos: o.play, taxa: o.win / o.play });
+    }
+  }
+  return lista.slice(0, 5);
+}
+
 function normalizar(dados, modo, rota) {
   const rotas = (dados.summary?.positions ?? [])
     .map((p) => ({ rota: ROTA_DO_OPGG[p.name] ?? p.name, jogos: p.stats?.play ?? 0, taxa: p.stats?.win_rate ?? 0 }))
@@ -281,6 +303,7 @@ function normalizar(dados, modo, rota) {
     nucleo: opcao(dados.core_items),
     botas: opcao(dados.boots),
     extras: [opcoes(dados.fourth_items), opcoes(dados.fifth_items), opcoes(dados.sixth_items)],
+    complementos: complementosDaBuild(dados),
     runas: r?.play
       ? {
           primario: r.primary_page_id,
@@ -339,7 +362,8 @@ export async function buscarBuild(env, campeao, modo = "normal", rota) {
   }
   palpite ??= "MIDDLE"; // no ARAM a rota é ignorada, mas o campo é obrigatório
 
-  const chave = `build:${nome}:${modo}:${modo === "aram" ? "-" : palpite}`;
+  // build2: desde que a build passou a trazer os complementos (4º e 5º item).
+  const chave = `build2:${nome}:${modo}:${modo === "aram" ? "-" : palpite}`;
   const cache = await doCache(env, chave, VALIDADE_CACHE_MS);
   if (cache.valor && cache.fresco) return cache.valor;
 
