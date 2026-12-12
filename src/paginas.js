@@ -3457,101 +3457,86 @@ export function paginaConviteObrigado(guildId) {
 // Convite permanente do servidor de ajuda e sugestões do Ward.
 export const SUPORTE = "https://discord.gg/RcTKhsbpRC";
 
-export function paginaQuemSomos() {
+export function paginaQuemSomos(vitrine) {
   const pilar = (titulo, texto) => `
       <div class="cartao sobre-pilar">
         <h2>${titulo}</h2>
         <p>${texto}</p>
       </div>`;
+  // Números ao vivo do Ward (os mesmos da inicial). Sem dados, a faixa some.
+  const alcance = vitrine?.alcance;
+  const n = (v) => Number(v ?? 0).toLocaleString("pt-BR");
+  const numero = (valor, rotulo) => `<div class="sobre-numero"><strong>${valor}</strong><span>${rotulo}</span></div>`;
+  const numeros = alcance?.servidores
+    ? `<div class="sobre-numeros">
+        ${numero(n(alcance.servidores), "servidores usando o Ward")}
+        ${numero(n(alcance.membros), "jogadores alcançados")}
+        ${numero(n(vitrine?.comandos), "comandos usados")}
+      </div>`
+    : "";
   return `
     <style>
-      .sobre-topo { text-align: center; max-width: 680px; margin: 0 auto 34px; }
+      .sobre-topo { text-align: center; max-width: 640px; margin: 0 auto 28px; }
       .sobre-topo h1 { margin-bottom: 10px; }
-      .sobre-topo p { font-size: 1.08rem; line-height: 1.7; }
-      .sobre-pilares { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; margin: 0 0 40px; }
+      .sobre-topo p { font-size: 1.05rem; line-height: 1.7; margin: 0; }
+
+      .sobre-numeros { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin: 0 0 18px; }
+      .sobre-numero {
+        text-align: center; padding: 18px 10px; border-radius: 12px;
+        background: var(--superficie-2); border: 1px solid var(--linha);
+      }
+      .sobre-numero strong { display: block; font-family: "Big Shoulders Display", "Arial Narrow", sans-serif; font-weight: 800; font-size: 2.3rem; line-height: 1.1; color: var(--latao-claro); }
+      .sobre-numero span { display: block; margin-top: 4px; font-size: .85rem; color: var(--texto-fraco); }
+
+      .sobre-pilares { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin: 0 0 44px; }
       main.conteudo .sobre-pilares .cartao { margin: 0; }
-      .sobre-pilar h2 { font-size: 1.15rem; margin-bottom: 8px; }
-      .sobre-pilar p { margin: 0; color: var(--texto-fraco); line-height: 1.6; }
-      .sobre-titulo { text-align: center; margin: 10px 0 18px; }
+      .sobre-pilar h2 { font-size: 1.1rem; margin-bottom: 6px; }
+      .sobre-pilar p { margin: 0; color: var(--texto-fraco); line-height: 1.55; font-size: .92rem; }
+      .sobre-titulo { text-align: center; margin: 0 0 16px; }
 
       .perfil {
-        max-width: 440px; margin: 0 auto 40px; overflow: hidden;
-        border-radius: 14px; background: var(--superficie-2);
-        border: 1px solid var(--linha);
-        box-shadow: 0 18px 50px rgba(0, 0, 0, .35);
-      }
-      .perfil-faixa {
-        height: 110px;
+        display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 26px; align-items: center;
+        margin: 0 0 44px; padding: 26px 28px; border-radius: 14px;
         background:
-          radial-gradient(120% 140% at 85% -20%, color-mix(in srgb, var(--latao) 45%, transparent) 0%, transparent 55%),
-          linear-gradient(135deg, #1f8f78 0%, #2fbba0 45%, #11463f 100%);
+          radial-gradient(90% 140% at 0% 0%, color-mix(in srgb, var(--verde) 14%, transparent) 0%, transparent 60%),
+          var(--superficie-2);
+        border: 1px solid var(--linha);
       }
-      .perfil-corpo { position: relative; padding: 0 20px 20px; text-align: center; }
       .perfil-avatar {
-        position: relative; width: 112px; height: 112px; margin: -56px auto 0;
-        border-radius: 50%; border: 6px solid var(--superficie-2);
+        position: relative; width: 128px; height: 128px; border-radius: 50%; flex: none;
         background: radial-gradient(circle at 50% 40%, #2a3134 0%, #14181a 100%);
+        box-shadow: 0 0 0 3px var(--superficie-2), 0 0 0 5px color-mix(in srgb, var(--verde) 70%, transparent);
       }
       .perfil-avatar img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; transform: scale(1.12); }
-      .perfil-avatar::after {
-        content: ""; position: absolute; right: 2px; bottom: 4px;
-        width: 22px; height: 22px; border-radius: 50%;
-        background: #23a55a; border: 5px solid var(--superficie-2);
-      }
-      .perfil-nome { margin: 12px 0 0; font-size: 1.45rem; line-height: 1.2; }
-      .perfil-cargo { margin: 2px 0 0; color: var(--texto-fraco); font-size: .95rem; }
-      .perfil-selos { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 12px 0 0; padding: 0; list-style: none; }
-      .perfil-selos li {
-        display: inline-flex; align-items: center; justify-content: center;
-        font-size: .78rem; line-height: 1.3; padding: 5px 13px; border-radius: 999px; white-space: nowrap;
-        background: color-mix(in srgb, var(--verde) 16%, var(--superficie));
-        color: var(--texto); border: 1px solid color-mix(in srgb, var(--verde) 40%, transparent);
-      }
-      .perfil-caixa { margin-top: 16px; padding: 14px 16px; border-radius: 10px; background: var(--superficie); }
-      .perfil-caixa h3 { margin: 0 0 6px; font-size: .75rem; letter-spacing: .08em; text-transform: uppercase; color: var(--texto-fraco); }
-      .perfil-caixa p { margin: 0; line-height: 1.6; }
-      .perfil-caixa p + p { margin-top: 8px; }
-      .perfil-acoes { margin-top: 16px; display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
-      .sobre-fim { text-align: center; }
-      .sobre-fins { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
-      main.conteudo .sobre-fins .cartao { margin: 0; display: flex; flex-direction: column; align-items: center; }
+      .perfil-nome { margin: 0; font-size: 1.6rem; line-height: 1.15; }
+      .perfil-cargo { margin: 2px 0 0; color: var(--verde); font-size: .95rem; }
+      .perfil-texto { margin: 12px 0 0; line-height: 1.65; color: var(--texto); }
+      .perfil-rodape { margin-top: 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+      .perfil-selos { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+      .perfil-selos li { font-size: .76rem; padding: 4px 11px; border-radius: 999px; color: var(--texto-fraco); border: 1px solid var(--linha); }
+      .perfil-links { display: flex; gap: 14px; margin-left: auto; }
+      .perfil-links a { font-size: .9rem; color: var(--latao-claro); text-decoration: none; }
+      .perfil-links a:hover { text-decoration: underline; }
+
+      .sobre-fins { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+      main.conteudo .sobre-fins .cartao { margin: 0; display: flex; flex-direction: column; align-items: center; text-align: center; }
       main.conteudo .sobre-fins .cartao p { flex: 1; }
 
-      .linha-tempo { list-style: none; padding: 0; margin: 0 0 40px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; counter-reset: marco; }
-      .linha-tempo li { position: relative; padding: 22px 0 0; }
-      .linha-tempo li::before {
-        content: ""; position: absolute; left: 0; right: -14px; top: 6px; height: 2px;
-        background: linear-gradient(90deg, var(--latao) 0%, var(--latao-escuro) 100%);
+      @media (max-width: 720px) {
+        .sobre-pilares, .sobre-fins { grid-template-columns: 1fr; }
       }
-      .linha-tempo li:last-child::before { right: 0; }
-      .linha-tempo li::after {
-        counter-increment: marco; content: counter(marco);
-        position: absolute; left: 0; top: -4px; width: 22px; height: 22px; border-radius: 50%;
-        display: grid; place-items: center; font-size: .72rem; font-weight: 700;
-        background: var(--fundo); color: var(--latao-claro); border: 2px solid var(--latao);
-      }
-      .linha-tempo li.agora::after { background: var(--verde); border-color: var(--verde); color: var(--btn-texto); content: "★"; }
-      .linha-tempo h3 { margin: 0 0 4px; font-size: 1rem; }
-      .linha-tempo p { margin: 0; color: var(--texto-fraco); font-size: .88rem; line-height: 1.5; }
-      .linha-tempo li.agora h3 { color: var(--verde); }
-    @media (max-width: 620px) {
-        .sobre-pilares { gap: 10px; margin-bottom: 28px; }
-        .sobre-pilar h2 { font-size: 1rem; margin-bottom: 4px; }
-        .sobre-pilar p { font-size: .84rem; line-height: 1.5; }
-        .perfil-faixa { height: 80px; }
-        .perfil-avatar { width: 92px; height: 92px; margin-top: -46px; }
-        .perfil-corpo { padding: 0 14px 16px; }
-        .perfil-nome { font-size: 1.25rem; }
-        .sobre-pilar, .perfil-caixa { text-align: center; }
-        .perfil-selos { gap: 6px 5px; }
-        .perfil-selos li { font-size: .72rem; padding: 5px 11px; }
-        .perfil-caixa p { text-align: center; font-size: .9rem; line-height: 1.55; }
-        .perfil-acoes { justify-content: center; }
-        .linha-tempo { grid-template-columns: 1fr; gap: 0; margin-bottom: 28px; }
-        .linha-tempo li { padding: 0 0 18px 36px; }
-        .linha-tempo li::before { left: 10px; right: auto; top: 18px; bottom: 0; width: 2px; height: auto; background: var(--latao-escuro); }
-        .linha-tempo li:last-child::before { display: none; }
-        .linha-tempo li::after { top: 0; }
+      @media (max-width: 620px) {
+        .sobre-numeros { gap: 8px; }
+        .sobre-numero { padding: 12px 4px; }
+        .sobre-numero strong { font-size: 1.35rem; }
+        .sobre-numero span { font-size: .72rem; }
+        .sobre-pilares { gap: 10px; margin-bottom: 32px; }
+        .sobre-pilar { text-align: center; }
+        .perfil { grid-template-columns: 1fr; justify-items: center; text-align: center; gap: 14px; padding: 22px 16px; }
+        .perfil-avatar { width: 104px; height: 104px; }
+        .perfil-rodape { flex-direction: column; }
+        .perfil-selos { justify-content: center; }
+        .perfil-links { margin-left: 0; }
       }
     </style>
 
@@ -3559,74 +3544,54 @@ export function paginaQuemSomos() {
     <div class="sobre-topo">
       <h1>Quem somos</h1>
       <div class="ornamento"><i></i></div>
-      <p class="fraco">Como o Ward nasceu e para onde ele vai.</p>
+      <p class="fraco">O Ward leva o League of Legends para dentro do seu Discord: patch, notícias, promoções, builds e counters, em português e sem sair da call.</p>
     </div>
 
-    <ol class="linha-tempo">
-      <li>
-        <h3>A ideia</h3>
-        <p>Saber o que mudou no patch sem sair da call nem abrir o site da Riot.</p>
-      </li>
-      <li>
-        <h3>Avisos automáticos</h3>
-        <p>Patch, notícias, skins em promoção, vídeos e spoilers do PBE chegando sozinhos no canal.</p>
-      </li>
-      <li>
-        <h3>O meta no Discord</h3>
-        <p>/build e /counter de cada campeão, e as builds também aqui no site.</p>
-      </li>
-      <li class="agora">
-        <h3>Mais de 30 mil jogadores</h3>
-        <p>Hoje, com servidor de suporte e cada melhoria vindo do que as comunidades pedem.</p>
-      </li>
-    </ol>
+    ${numeros}
 
     <div class="sobre-pilares">
-      ${pilar("Feito no Brasil", "Um projeto brasileiro e independente, em português, pensado para as comunidades daqui.")}
-      ${pilar("Sem vínculo com a Riot", "O Ward não tem ligação com a Riot Games. As informações vêm das fontes públicas do jogo, organizadas para chegar mais rápido.")}
-      ${pilar("Gratuito e aberto", "Adicionar o Ward não custa nada, e o código é aberto no <a href=\"https://github.com/rafaelsilvacorreia22/ward-bot\" target=\"_blank\" rel=\"noopener\">GitHub</a>.")}
+      ${pilar("Feito no Brasil", "Projeto brasileiro e independente, pensado para as comunidades daqui.")}
+      ${pilar("Sem vínculo com a Riot", "Usa as fontes públicas do jogo, organizadas para chegar mais rápido.")}
+      ${pilar("Gratuito e aberto", "Não custa nada, e o código é aberto no <a href=\"https://github.com/rafaelsilvacorreia22/ward-bot\" target=\"_blank\" rel=\"noopener\">GitHub</a>.")}
     </div>
 
     <h2 class="sobre-titulo">Quem cuida do Ward</h2>
     <article class="perfil">
-      <div class="perfil-faixa" aria-hidden="true"></div>
-      <div class="perfil-corpo">
-        <div class="perfil-avatar">
-          <img src="/criador.webp" alt="Fantasma de capuz verde, o personagem do criador do Ward" width="112" height="112">
-        </div>
+      <div class="perfil-avatar">
+        <img src="/criador.webp" alt="Fantasma de capuz verde, o personagem do criador do Ward" width="128" height="128">
+      </div>
+      <div>
         <h3 class="perfil-nome">Rafael</h3>
         <p class="perfil-cargo">Criador do Ward</p>
-        <ul class="perfil-selos">
-          <li>Desenvolvedor</li>
-          <li>Jogador de LoL</li>
-          <li>Feito no Brasil</li>
-        </ul>
-        <div class="perfil-caixa">
-          <h3>Sobre mim</h3>
-          <p>Jogador de LoL e usuário de Discord há muito tempo. Criei o Ward para ninguém precisar sair da call
-          para saber o que mudou. Hoje cuido do bot e do site, guiado pelo que as comunidades pedem.</p>
-        </div>
-        <div class="perfil-acoes">
-          <a class="botao destaque discreto" href="https://discord.com/users/360283677139402752" target="_blank" rel="noopener">Falar comigo no Discord ↗</a>
-          <a class="botao vazado discreto" href="https://github.com/rafaelsilvacorreia22" target="_blank" rel="noopener">GitHub ↗</a>
+        <p class="perfil-texto">Jogador de LoL e usuário de Discord há muito tempo. Criei o Ward para ninguém precisar sair da call
+        para saber o que mudou, e hoje cuido do bot e do site com base no que as comunidades pedem.</p>
+        <div class="perfil-rodape">
+          <ul class="perfil-selos">
+            <li>Desenvolvedor</li>
+            <li>Jogador de LoL</li>
+            <li>Feito no Brasil</li>
+          </ul>
+          <div class="perfil-links">
+            <a href="https://discord.com/users/360283677139402752" target="_blank" rel="noopener">Discord ↗</a>
+            <a href="https://github.com/rafaelsilvacorreia22" target="_blank" rel="noopener">GitHub ↗</a>
+          </div>
         </div>
       </div>
     </article>
 
     <div class="sobre-fins">
-      <div class="cartao sobre-fim">
+      <div class="cartao">
         <h2>Servidor de suporte</h2>
         <p>Dúvidas, erros e ideias para o Ward, cada assunto no seu fórum. As novidades do bot saem por lá.</p>
         <a class="botao vazado" href="${SUPORTE}" target="_blank" rel="noopener">Entrar no servidor ↗</a>
       </div>
-      <div class="cartao sobre-fim">
+      <div class="cartao">
         <h2>Leve o Ward para a sua comunidade</h2>
         <p>Leva menos de um minuto para adicionar e escolher os canais.</p>
         <a class="botao destaque" href="/convidar?ref=quem-somos">Adicionar ao Discord</a>
       </div>
     </div>
-    ${rodape()}
-  `;
+    ${rodape()}`;
 }
 
 export function paginaConviteCancelado() {

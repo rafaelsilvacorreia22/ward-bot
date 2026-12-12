@@ -1908,7 +1908,8 @@ async function rotear(request, env, ctx) {
     }
 
     if (url.pathname === "/quem-somos" && request.method === "GET") {
-      return paginaHtml("Quem somos — Ward", paginaQuemSomos(), {
+      const vitrine = await montarVitrine(env).catch(() => null);
+      return paginaHtml("Quem somos — Ward", paginaQuemSomos(vitrine), {
         caminho: "/quem-somos",
         descricao: "O Ward é um bot brasileiro e independente que leva patch, notícias e promoções do LoL direto para o Discord. Conheça o projeto e quem cuida dele.",
       });
