@@ -596,6 +596,7 @@ const ESTILO = `
   .runas-linha .item img { width: 40px; height: 40px; border-radius: 50%; }
   .runas-linha .item.runa.chave img { width: 52px; height: 52px; }
   .fragmentos { margin: 12px 0 0; font-size: .8rem; }
+  .nota-complemento { margin: 12px 0 0; font-size: .8rem; }
   .maximizar { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; }
   .tabela-niveis-rolagem { overflow-x: auto; }
   .tabela-niveis { border-collapse: separate; border-spacing: 3px; font-size: .78rem; }
@@ -3745,7 +3746,12 @@ export function paginaBuild({ campeao, build, dados, versao, modo }) {
     ...(build.nucleo?.ids ?? []).map((id, i) => passo(`${i + 1}º item`, item(id))),
     ...(build.complementos ?? []).slice(0, 2).map((o, i) => passo(`${i + 4}º item`, item(o.ids[0]))),
   ].filter(Boolean);
-  const compra = passos.length ? `<div class="ordem-compra">${passos.join(seta)}</div>${estat(build.nucleo)}` : "";
+  // Sem 4º/5º item: o OP.GG não tem partidas que bastem para indicar nesta rota.
+  const semComplemento =
+    build.nucleo && !(build.complementos ?? []).length
+      ? `<p class="fraco nota-complemento">4º e 5º item: ainda não há partidas suficientes nesta rota para indicar. Monte conforme a partida.</p>`
+      : "";
+  const compra = passos.length ? `<div class="ordem-compra">${passos.join(seta)}</div>${semComplemento}${estat(build.nucleo)}` : "";
 
   // Depois do 5º item: outras opções para fechar a build, com a taxa de vitória.
   const outras = (build.complementos ?? []).slice(2);
