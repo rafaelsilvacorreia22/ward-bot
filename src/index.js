@@ -1180,7 +1180,7 @@ async function checarYoutube(env, apenasGuild) {
 // Servidores mostrados na faixa "Comunidades que usam o Ward" da inicial:
 // os 12 maiores com pelo menos 5 membros (servidor de teste vazio fica de fora).
 const MINIMO_MEMBROS_VITRINE = 5;
-const MAXIMO_SERVIDORES_VITRINE = 12;
+const MAXIMO_SERVIDORES_VITRINE = 20;
 // Servidores que não aparecem no site (pedido do dono do bot):
 // CABARÉH e Xoxa radidi.
 const OCULTOS_NA_VITRINE = new Set(["1571215631209079005", "1527155708120793219"]);
@@ -2461,13 +2461,16 @@ export default {
             ? await listarServidoresDoBot(env)
                 .then(async (s) => {
                   await salvarMetricaDiaria(env, s.length, s.reduce((t, g) => t + (g.approximate_member_count ?? 0), 0));
-                  await salvarEstado(env, "vitrine_servidores_v2", JSON.stringify(servidoresParaVitrine(s)));
                 })
                 .then(() => ({ ok: true }), (err) => ({ erro: err.message }))
             : { pulado: true };
         // Quem entrou e quem saiu desde a última rodada (instalações que não
         // passaram pelo site, como o botão das listas de bots).
         const instalacoes = await listarServidoresDoBot(env)
+          .then(async (s) => {
+            await salvarEstado(env, "vitrine_servidores_v2", JSON.stringify(servidoresParaVitrine(s))).catch(ignorar("index"));
+            return s;
+          })
           .then((s) => sincronizarServidoresVistos(env, s.map((g) => g.id), new Map(s.map((g) => [g.id, g.name]))))
           .then((r) => ({ novos: r.novos?.length ?? 0, sairam: r.sairam?.length ?? 0 }), (err) => ({ erro: err.message }));
         if (new Date(evento.scheduledTime ?? Date.now()).getUTCHours() === 6 && minuto < 15) {
