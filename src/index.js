@@ -1189,7 +1189,6 @@ function servidoresParaVitrine(servidores) {
   return servidores
     .filter((g) => (g.approximate_member_count ?? 0) >= MINIMO_MEMBROS_VITRINE && !OCULTOS_NA_VITRINE.has(g.id))
     .sort((a, b) => (b.approximate_member_count ?? 0) - (a.approximate_member_count ?? 0))
-    .slice(0, MAXIMO_SERVIDORES_VITRINE)
     .map((g) => ({ id: g.id, nome: g.name, icone: g.icon ?? null, membros: g.approximate_member_count ?? 0 }));
 }
 
@@ -1222,8 +1221,13 @@ async function montarVitrine(env) {
       pegarLinksPublicos(env).catch(() => new Map()),
       pegarInfoServidores(env).catch(() => new Map()),
     ]);
+    // Servidores com link de convite vêm primeiro na faixa (e entram mesmo
+    // que outros sejam maiores); depois, os maiores.
     const comLink = (lista) =>
-      lista.map((c) => ({ ...c, link: linksManuais.get(c.id) ?? infos.get(c.id)?.convite ?? null }));
+      lista
+        .map((c) => ({ ...c, link: linksManuais.get(c.id) ?? infos.get(c.id)?.convite ?? null }))
+        .sort((a, b) => Number(Boolean(b.link)) - Number(Boolean(a.link)) || (b.membros ?? 0) - (a.membros ?? 0))
+        .slice(0, MAXIMO_SERVIDORES_VITRINE);
     return {
       patch,
       noticias: comoLista(noticias),
