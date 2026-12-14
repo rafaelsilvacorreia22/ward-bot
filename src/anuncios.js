@@ -23,7 +23,7 @@ export const ANUNCIOS = {
           "",
           "É opcional e vem **desligado**: nada muda em quem não ligar. Para ativar:",
           "• **No Discord:** use `/avisos ligar aviso:Wild Rift` no canal onde quer receber. Dá para escolher outro canal e um cargo para marcar.",
-          "• **No site:** entre no painel do seu servidor em [wardbot.com.br](https://wardbot.com.br/dashboard), ligue **📱 Wild Rift** e escolha o canal.",
+          "• **No site:** entre no painel do seu servidor em [wardbot.com.br](https://wardbot.com.br/dashboard), abra a aba **📱 Wild Rift**, ligue o aviso e escolha o canal.",
           "",
           "Os **Torneios de Comunidade** saem toda semana, então vêm de fora. Quem quiser recebe ligando a opção no painel.",
           "",
