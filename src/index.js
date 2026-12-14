@@ -55,6 +55,8 @@ import {
   marcarNoticiaPostada,
   marcarNoticiasSemeadas,
   marcarWildRiftSemeado,
+  pegarLinksPublicos,
+  salvarLinkPublico,
   registrarErroEnvio,
   limparErroEnvio,
   listarTodasConfigs,
@@ -1216,6 +1218,12 @@ async function montarVitrine(env) {
       const valor = ler(texto, []);
       return Array.isArray(valor) ? valor : [];
     };
+    const [linksManuais, infos] = await Promise.all([
+      pegarLinksPublicos(env).catch(() => new Map()),
+      pegarInfoServidores(env).catch(() => new Map()),
+    ]);
+    const comLink = (lista) =>
+      lista.map((c) => ({ ...c, link: linksManuais.get(c.id) ?? infos.get(c.id)?.convite ?? null }));
     return {
       patch,
       noticias: comoLista(noticias),
@@ -1226,15 +1234,17 @@ async function montarVitrine(env) {
       alcance,
       // Sem a lista ainda (o cron de hora em hora não rodou desde o deploy),
       // busca uma vez agora e guarda — as próximas visitas leem do banco.
-      comunidades: comoLista(comunidades).length
-        ? comoLista(comunidades).filter((c) => !OCULTOS_NA_VITRINE.has(c.id))
-        : await listarServidoresDoBot(env)
-            .then(async (s) => {
-              const lista = servidoresParaVitrine(s);
-              await salvarEstado(env, "vitrine_servidores_v2", JSON.stringify(lista));
-              return lista;
-            })
-            .catch(() => []),
+      comunidades: comLink(
+        comoLista(comunidades).length
+          ? comoLista(comunidades).filter((c) => !OCULTOS_NA_VITRINE.has(c.id))
+          : await listarServidoresDoBot(env)
+              .then(async (s) => {
+                const lista = servidoresParaVitrine(s);
+                await salvarEstado(env, "vitrine_servidores_v2", JSON.stringify(lista));
+                return lista;
+              })
+              .catch(() => [])
+      ),
       comandos,
     };
   } catch (err) {
@@ -1675,6 +1685,7 @@ async function rotear(request, env, ctx) {
           contagens,
           mudancas,
           podeAvisarDono: !temChave,
+          linksPublicos: await pegarLinksPublicos(env).catch(() => new Map()),
           resultadoAviso: {
             tipo: url.searchParams.get("aviso"),
             servidor: url.searchParams.get("servidor"),
@@ -1799,6 +1810,44 @@ async function rotear(request, env, ctx) {
       return new Response(null, {
         status: 302,
         headers: { Location: `/admin/uso?${busca}#s${guildId}` },
+      });
+    }
+
+    // Link do servidor no site, posto à mão no painel de uso (quando o dono
+    // de um servidor manda o convite para o dono do bot). Confere no Discord
+    // se o convite é mesmo daquele servidor e se não expira. Vazio = tira.
+    const linkMatch = url.pathname.match(/^\/admin\/link-servidor\/(\d+)$/);
+    if (linkMatch && request.method === "POST") {
+      const guildId = linkMatch[1];
+      const sessao = await pegarSessao(env, request);
+      const dono = await idDoDono(env);
+      if (!sessao || !dono || sessao.usuario_id !== dono) {
+        return new Response("Só quem cuida do bot pode fazer isso.", { status: 401 });
+      }
+      const texto = String((await request.formData()).get("link") ?? "").trim();
+      const codigo = texto
+        .replace(/^https?:\/\//i, "")
+        .replace(/^(www\.)?(discord\.gg|discord(app)?\.com\/invite)\//i, "")
+        .split(/[/?#\s]/)[0];
+      let resultado = "link_ok";
+      if (!texto) {
+        await salvarLinkPublico(env, guildId, null);
+        resultado = "link_tirado";
+      } else if (!/^[\w-]{2,64}$/.test(codigo)) {
+        resultado = "link_invalido";
+      } else {
+        try {
+          const convite = await api(env, `/invites/${encodeURIComponent(codigo)}?with_expiration=true`);
+          if (convite.guild?.id !== guildId) resultado = "link_outro";
+          else if (convite.expires_at) resultado = "link_expira";
+          else await salvarLinkPublico(env, guildId, convite.code ?? codigo);
+        } catch {
+          resultado = "link_invalido";
+        }
+      }
+      return new Response(null, {
+        status: 302,
+        headers: { Location: `/admin/uso?${new URLSearchParams({ aviso: resultado, servidor: guildId })}#s${guildId}` },
       });
     }
 

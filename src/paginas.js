@@ -866,6 +866,9 @@ const ESTILO = `
   .dono .fraco { font-size: .8rem; }
   .dono-acoes { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
   .sem-convite { font-size: .78rem; }
+  .form-link { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0; }
+  .form-link label { width: 100%; font-size: .85rem; font-weight: 600; }
+  .form-link input { flex: 1; min-width: 200px; }
   .chips { display: flex; flex-wrap: wrap; gap: 6px; }
   .chip { font-size: .75rem; padding: 3px 8px; border: 1px solid var(--linha); color: var(--texto-fraco); }
   .chip.ligado { border-color: var(--verde); color: var(--texto); }
@@ -1692,11 +1695,15 @@ export function secaoNumeros(vitrine) {
     );
   // Só a logo de cada servidor; o nome fica no texto alternativo e ao passar
   // o mouse.
-  const item = (c) => `<span class="comunidade" title="${escapar(c.nome)}">${
-    c.icone
+  const item = (c) => {
+    const logo = c.icone
       ? `<img src="https://cdn.discordapp.com/icons/${escapar(c.id)}/${escapar(c.icone)}.png?size=128" alt="${escapar(c.nome)}" width="72" height="72" loading="lazy">`
-      : `<span class="comunidade-sigla" role="img" aria-label="${escapar(c.nome)}">${iniciais(c.nome)}</span>`
-  }</span>`;
+      : `<span class="comunidade-sigla" role="img" aria-label="${escapar(c.nome)}">${iniciais(c.nome)}</span>`;
+    // Com link público: o ícone leva ao servidor (abre o convite em outra aba).
+    return c.link
+      ? `<a class="comunidade com-link" href="https://discord.gg/${escapar(c.link)}" target="_blank" rel="noopener" title="${escapar(c.nome)} · entrar no servidor">${logo}</a>`
+      : `<span class="comunidade" title="${escapar(c.nome)}">${logo}</span>`;
+  };
   return `
     <section class="faixa numeros-faixa">
       <div class="limite">
@@ -2793,6 +2800,11 @@ export function paginaUso(servidores, configs, uso, estadoGlobal = {}) {
     dm_fechada: "O dono não aceita mensagem privada e o servidor não tem canal de boas-vindas. Não deu para avisar.",
     sem_onde: "Não deu para avisar: o dono não aceita mensagem privada e o Ward não tem permissão de postar em nenhum canal desse servidor. Só alguém de lá pode liberar.",
     erro: "Não consegui mandar o aviso agora — tenta de novo em instantes.",
+    link_ok: "✓ Link salvo. O ícone deste servidor no site já leva para ele.",
+    link_tirado: "✓ Link tirado. O ícone volta a usar o endereço personalizado do servidor, se ele tiver um.",
+    link_invalido: "Esse convite não existe ou está escrito errado. Confira o link e tente de novo.",
+    link_outro: "Esse convite é de outro servidor, não deste.",
+    link_expira: "Esse convite expira. Peça ao dono um convite que nunca expira (Convidar pessoas → Editar link → Nunca).",
   };
   const usoPorGuild = new Map();
   for (const u of uso) {
@@ -2816,7 +2828,7 @@ export function paginaUso(servidores, configs, uso, estadoGlobal = {}) {
     const nomeSeguro = escapar(String(g.name).replace(/['"\\]/g, ""));
     const banner =
       resultado.servidor === g.id && RESULTADOS_AVISO[resultado.tipo]
-        ? `<p class="banner${["dm_fechada", "sem_onde", "erro"].includes(resultado.tipo) ? " atencao" : ""}">${RESULTADOS_AVISO[resultado.tipo]}${
+        ? `<p class="banner${["dm_fechada", "sem_onde", "erro", "link_invalido", "link_outro", "link_expira"].includes(resultado.tipo) ? " atencao" : ""}">${RESULTADOS_AVISO[resultado.tipo]}${
             resultado.erro ? `<br><span class="fraco">O que o Discord respondeu: ${escapar(resultado.erro)}</span>` : ""
           }</p>`
         : "";
@@ -2839,6 +2851,8 @@ export function paginaUso(servidores, configs, uso, estadoGlobal = {}) {
       .join(" · ");
     const dono = i?.dono;
     const membrosG = i?.membros ?? g.approximate_member_count;
+    const linkManual = estadoGlobal.linksPublicos?.get(g.id) ?? null;
+    const linkDoServidor = linkManual ?? i?.convite ?? null;
 
     return `
       <article class="servidor${sinais.length ? " suspeito" : ""}" id="s${g.id}">
@@ -2870,8 +2884,8 @@ export function paginaUso(servidores, configs, uso, estadoGlobal = {}) {
           <div class="dono-acoes">
             ${dono?.id ? `<a class="botao vazado discreto" href="https://discord.com/users/${escapar(dono.id)}" target="_blank" rel="noopener">Ver perfil do dono</a>` : ""}
             ${
-              i?.convite
-                ? `<a class="botao vazado discreto" href="https://discord.gg/${escapar(i.convite)}" target="_blank" rel="noopener">Entrar no servidor</a>`
+              linkDoServidor
+                ? `<a class="botao vazado discreto" href="https://discord.gg/${escapar(linkDoServidor)}" target="_blank" rel="noopener">Entrar no servidor</a>`
                 : `<span class="fraco sem-convite" title="Sem link público. Para entrar, peça um convite ao dono.">sem convite público</span>`
             }
           </div>
@@ -2895,6 +2909,19 @@ export function paginaUso(servidores, configs, uso, estadoGlobal = {}) {
                   }</button>
                   <span class="fraco">${
                     estadoGlobal.avisosAoDono?.get(g.id) ? `último aviso ${escapar(quandoFalhou(estadoGlobal.avisosAoDono.get(g.id)))}` : "nunca avisado"
+                  }</span>
+                </form>
+                <form method="POST" action="/admin/link-servidor/${g.id}" class="form-link">
+                  <label for="link-${g.id}">Link do servidor no site</label>
+                  <input id="link-${g.id}" name="link" type="text" inputmode="url" placeholder="discord.gg/convite"
+                    value="${linkManual ? `discord.gg/${escapar(linkManual)}` : ""}">
+                  <button class="botao vazado discreto" type="submit">Salvar link</button>
+                  <span class="fraco">${
+                    linkManual
+                      ? "Posto à mão. Apague e salve para tirar."
+                      : i?.convite
+                        ? `Hoje usa o endereço do próprio servidor (discord.gg/${escapar(i.convite)}).`
+                        : "Sem link: o ícone no site não leva a lugar nenhum."
                   }</span>
                 </form>
                 <form method="POST" action="/admin/sair/${g.id}" onsubmit="return confirm('Tirar o Ward do servidor ${nomeSeguro}? Para voltar, alguém de lá teria que adicionar de novo.')">

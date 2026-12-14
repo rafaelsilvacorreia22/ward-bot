@@ -763,3 +763,21 @@ export async function marcarWildRiftSemeado(env, guildId) {
     .bind(guildId)
     .run();
 }
+
+// Link de convite de cada servidor no site (faixa "Comunidades que usam o
+// Ward"), posto à mão pelo dono do bot no painel de uso. Guarda só o código
+// do convite (o que vem depois de discord.gg/).
+export async function pegarLinksPublicos(env) {
+  const { results } = await env.DB.prepare(
+    "SELECT key, value FROM bot_state WHERE key LIKE 'link\\_publico\\_%' ESCAPE '\\'"
+  ).all();
+  return new Map((results ?? []).map((r) => [r.key.slice("link_publico_".length), r.value]));
+}
+
+export async function salvarLinkPublico(env, guildId, codigo) {
+  if (!codigo) {
+    await env.DB.prepare("DELETE FROM bot_state WHERE key = ?").bind(`link_publico_${guildId}`).run();
+    return;
+  }
+  await salvarEstado(env, `link_publico_${guildId}`, codigo);
+}
