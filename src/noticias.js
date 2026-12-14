@@ -293,29 +293,43 @@ export function lerNotasWildRift(blades) {
   return partes;
 }
 
-// Cada seção vira um bloco de texto; seção muito grande é quebrada.
+// Emoji de cada seção das notas, pelo título que a Riot usa.
+const EMOJI_SECAO = [
+  [/campe/i, "🦸"],
+  [/ite(m|ns)/i, "🗡️"],
+  [/habilidade|feiti/i, "✨"],
+  [/campo de batalha|mapa|selva|objetivo/i, "🗺️"],
+  [/aram|modo/i, "🎲"],
+  [/skin|visua|efeito/i, "🎨"],
+  [/corre|bug/i, "🔧"],
+];
+const emojiDaSecao = (titulo) => EMOJI_SECAO.find(([re]) => re.test(titulo))?.[1] ?? "📌";
+
+// Uma mudança por linha, pensando no celular: "▸ *Habilidade* · Atributo:
+// antes → **depois**", com o valor novo em negrito para achar de relance.
+function linhaDaMudanca(mudanca) {
+  const m = mudanca.replace(/\s*→\s*/g, " → ");
+  const destacar = (s) => s.replace(/ → (.+)$/, " → **$1**");
+  const [, onde, resto] = m.match(/^([^:]{2,60}): (.+)$/) ?? [];
+  if (onde && /→|:/.test(resto)) return resumir(`▸ *${onde}* · ${destacar(resto)}`, 400);
+  return resumir(`▸ ${destacar(m)}`, 400);
+}
+
+// Cada seção vira um bloco: título com emoji e, para cada campeão/item, o
+// nome em negrito e as mudanças embaixo, com uma linha em branco entre eles.
+// Seção muito grande é quebrada entre um campeão e outro.
 function textoDasNotas(partes) {
   const blocos = [];
   for (const parte of partes) {
-    const linhas = parte.grupos.map((g) => {
-      // "Atributos base: A · Atributos base: B" vira "Atributos base: A; B".
-      const juntas = [];
-      for (const m of g.mudancas.map((x) => x.replace(/\s*→\s*/g, " → "))) {
-        const [, prefixo, resto] = m.match(/^([^:]{2,60}): (.+)$/) ?? [];
-        const anterior = juntas.at(-1);
-        if (prefixo && anterior?.prefixo === prefixo) anterior.itens.push(resto);
-        else juntas.push(prefixo ? { prefixo, itens: [resto] } : { prefixo: null, itens: [m] });
-      }
-      const corpo = juntas.map((j) => (j.prefixo ? `${j.prefixo}: ${j.itens.join("; ")}` : j.itens[0])).join(" · ");
-      return resumir(g.nome ? `**${g.nome}:** ${corpo}` : `• ${corpo}`, 900);
-    });
-    let bloco = `### ${parte.titulo}${parte.titulo === "Campeões" ? ` (${parte.grupos.length})` : ""}`;
-    for (const linha of linhas) {
-      if (bloco.length + linha.length > 3300) {
+    const titulo = `### ${emojiDaSecao(parte.titulo)} ${parte.titulo}${/campe/i.test(parte.titulo) ? ` (${parte.grupos.length})` : ""}`;
+    const grupos = parte.grupos.map((g) => [g.nome && `**${g.nome}**`, ...g.mudancas.map(linhaDaMudanca)].filter(Boolean).join("\n"));
+    let bloco = titulo;
+    for (const grupo of grupos) {
+      if (bloco.length + grupo.length > 3300 && bloco !== titulo) {
         blocos.push(bloco);
-        bloco = `### ${parte.titulo} (continuação)`;
+        bloco = `${titulo} · continuação`;
       }
-      bloco += `\n${linha}`;
+      bloco += `\n\n${grupo}`;
     }
     blocos.push(bloco);
   }

@@ -49,9 +49,9 @@ test("Wild Rift: notas de atualização viram lista de mudanças por campeão e 
   const notas = lerNotasWildRift(blades);
   assert.equal(notas[0].grupos[0].nome, "Rek'Sai");
   const texto = JSON.stringify(mensagensWildRift({ ...noticia }, notas));
-  assert.match(texto, /Campeões \(1\)/);
-  assert.match(texto, /Rek'Sai:\*\* Atributos base: Velocidade: 3,45 → 3,5; Vida: 600 → 620/);
-  assert.match(texto, /Cinzas do Destino:\*\* Preço: 900 → 800/);
+  assert.match(texto, /🦸 Campeões \(1\)/);
+  assert.match(texto, /\*\*Rek'Sai\*\*\\n▸ \*Atributos base\* · Velocidade: 3,45 → \*\*3,5\*\*\\n▸ \*Atributos base\* · Vida: 600 → \*\*620\*\*/);
+  assert.match(texto, /🗡️ Itens\\n\\n\*\*Cinzas do Destino\*\*\\n▸ \*Preço\* · 900 → \*\*800\*\*/);
   const daRiot = JSON.stringify(mensagensWildRift({ ...noticia, imagem: "https://cmsassets.rgpub.io/sanity/x.jpg" }));
   assert.match(daRiot, /wardbot\.com\.br\/arte\/wildrift\.jpg\?v=2&fundo=https%3A%2F%2Fcmsassets/);
 });
