@@ -1677,7 +1677,7 @@ export function secaoNumeros(vitrine) {
         <span class="numero-titulo">${titulo}</span>
         <span class="numero-texto">${texto}</span>
       </div>`;
-  const comunidades = (vitrine?.comunidades ?? []).filter((c) => c?.nome).slice(0, 20);
+  const comunidades = (vitrine?.comunidades ?? []).filter((c) => c?.nome).slice(0, 12);
   // A faixa rola devagar e as logos somem nas bordas. Com poucos servidores
   // (menos de 6) não dá para rolar sem a mesma logo aparecer duas vezes na
   // tela, então ficam paradas no centro.

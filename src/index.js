@@ -1180,10 +1180,10 @@ async function checarYoutube(env, apenasGuild) {
 // Servidores mostrados na faixa "Comunidades que usam o Ward" da inicial:
 // os 12 maiores com pelo menos 5 membros (servidor de teste vazio fica de fora).
 const MINIMO_MEMBROS_VITRINE = 5;
-const MAXIMO_SERVIDORES_VITRINE = 20;
+const MAXIMO_SERVIDORES_VITRINE = 12;
 // Servidores que não aparecem no site (pedido do dono do bot):
-// CABARÉH e Xoxa radidi.
-const OCULTOS_NA_VITRINE = new Set(["1571215631209079005", "1527155708120793219"]);
+// CABARÉH, Xoxa radidi, MatheusAL ReiDoSexo e o Ward · Suporte.
+const OCULTOS_NA_VITRINE = new Set(["1571215631209079005", "1527155708120793219", "1437258823202242742", "1580309293939556475"]);
 
 function servidoresParaVitrine(servidores) {
   return servidores

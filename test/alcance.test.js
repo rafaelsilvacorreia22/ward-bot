@@ -65,9 +65,9 @@ test("poucas comunidades ficam paradas e sem repetir; muitas rolam", async () =>
   assert.match(poucos, /comunidades-fixas/);
   assert.doesNotMatch(poucos, /faixa-rolante/);
   assert.equal((poucos.match(/alt="Servidor 0"/g) ?? []).length, 1, "cada servidor aparece uma vez");
-  const muitos = secaoNumeros({ alcance: { servidores: 24, membros: 2000 }, comunidades: servidores(24) });
+  const muitos = secaoNumeros({ alcance: { servidores: 16, membros: 2000 }, comunidades: servidores(16) });
   assert.match(muitos, /faixa-rolante/);
-  assert.equal((muitos.match(/class="comunidade"/g) ?? []).length, 40, "20 servidores + a cópia do loop");
+  assert.equal((muitos.match(/class="comunidade"/g) ?? []).length, 24, "12 servidores + a cópia do loop");
 });
 
 test("página quem somos tem o cartão do criador", async () => {
