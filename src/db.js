@@ -39,6 +39,11 @@ export async function pegarConfig(env, guildId) {
       wildrift_torneios: 0,
       wildrift_last_error: null,
       wildrift_last_error_at: null,
+      wrpatch_enabled: 0,
+      wrpatch_channel_id: null,
+      wrpatch_role_id: null,
+      wrpatch_last_error: null,
+      wrpatch_last_error_at: null,
       patch_formato: "completo",
       patch_arte: 1,
       patch_detalhes: 1,
@@ -59,8 +64,9 @@ export async function salvarConfig(env, guildId, config) {
        patch_role_id, news_role_id, sale_role_id, skins_role_id, youtube_role_id,
        pbe_enabled, pbe_channel_id, pbe_role_id,
        wildrift_enabled, wildrift_channel_id, wildrift_role_id, wildrift_torneios,
+       wrpatch_enabled, wrpatch_channel_id, wrpatch_role_id,
        patch_formato, patch_arte, patch_detalhes, patch_skins, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))
      ON CONFLICT(guild_id) DO UPDATE SET
        patch_role_id = excluded.patch_role_id,
        news_role_id = excluded.news_role_id,
@@ -84,6 +90,9 @@ export async function salvarConfig(env, guildId, config) {
        wildrift_channel_id = excluded.wildrift_channel_id,
        wildrift_role_id = excluded.wildrift_role_id,
        wildrift_torneios = excluded.wildrift_torneios,
+       wrpatch_enabled = excluded.wrpatch_enabled,
+       wrpatch_channel_id = excluded.wrpatch_channel_id,
+       wrpatch_role_id = excluded.wrpatch_role_id,
        patch_formato = excluded.patch_formato,
        patch_arte = excluded.patch_arte,
        patch_detalhes = excluded.patch_detalhes,
@@ -114,6 +123,9 @@ export async function salvarConfig(env, guildId, config) {
       config.wildrift_channel_id ?? null,
       config.wildrift_role_id ?? null,
       Number(config.wildrift_torneios ?? 0) ? 1 : 0,
+      config.wrpatch_enabled ? 1 : 0,
+      config.wrpatch_channel_id ?? null,
+      config.wrpatch_role_id ?? null,
       ["completo", "resumido", "compacto"].includes(config.patch_formato) ? config.patch_formato : "completo",
       liga(config.patch_arte),
       liga(config.patch_detalhes),
@@ -132,6 +144,7 @@ export const AVISOS_DO_PAINEL = [
   ["Vídeos do YouTube", "youtube_enabled", "youtube_channel_id"],
   ["Spoilers do PBE", "pbe_enabled", "pbe_channel_id"],
   ["Notícias do Wild Rift", "wildrift_enabled", "wildrift_channel_id"],
+  ["Notas de atualização do Wild Rift", "wrpatch_enabled", "wrpatch_channel_id"],
 ];
 
 // Nomes dos avisos que ainda não estão ligados com canal escolhido.
@@ -153,6 +166,7 @@ const COLUNAS_AVISO = {
   youtube: ["youtube_enabled", "youtube_channel_id"],
   pbe: ["pbe_enabled", "pbe_channel_id"],
   wildrift: ["wildrift_enabled", "wildrift_channel_id"],
+  wrpatch: ["wrpatch_enabled", "wrpatch_channel_id"],
 };
 
 export async function listarComAvisoLigado(env, aviso) {
@@ -204,6 +218,7 @@ const COLUNAS_ERRO = {
   youtube: { texto: "youtube_last_error", quando: "youtube_last_error_at" },
   pbe: { texto: "pbe_last_error", quando: "pbe_last_error_at" },
   wildrift: { texto: "wildrift_last_error", quando: "wildrift_last_error_at" },
+  wrpatch: { texto: "wrpatch_last_error", quando: "wrpatch_last_error_at" },
 };
 
 function colunasDe(funcao) {
@@ -717,7 +732,7 @@ export async function contagensDoPeriodo(env, periodo) {
 }
 
 // ---------- quem mexe nos avisos ----------
-const AVISOS_REGISTRADOS = ["patch", "news", "sale", "skins", "youtube", "pbe", "wildrift"];
+const AVISOS_REGISTRADOS = ["patch", "news", "sale", "skins", "youtube", "pbe", "wildrift", "wrpatch"];
 
 // Compara a configuração de antes e de depois e diz o que mudou em cada aviso.
 export function mudancasDosAvisos(antes = {}, depois = {}) {
@@ -758,6 +773,12 @@ export async function mudancasAvisosNoPeriodo(env, periodo) {
 
 // Wild Rift: mesma ideia do news_seeded_at — na estreia marca o que já existe
 // como visto, sem postar o atrasado.
+export async function marcarWrPatchSemeado(env, guildId) {
+  await env.DB.prepare("UPDATE guild_config SET wrpatch_seeded_at = datetime('now') WHERE guild_id = ?")
+    .bind(guildId)
+    .run();
+}
+
 export async function marcarWildRiftSemeado(env, guildId) {
   await env.DB.prepare("UPDATE guild_config SET wildrift_seeded_at = datetime('now') WHERE guild_id = ?")
     .bind(guildId)

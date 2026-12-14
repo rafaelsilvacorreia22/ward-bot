@@ -2038,6 +2038,7 @@ const MENSAGENS_STATUS = {
   youtube: "✓ Último vídeo postado no canal!",
   pbe: "✓ Últimos spoilers postados no canal!",
   wildrift: "✓ Última notícia do Wild Rift postada no canal!",
+  wrpatch: "✓ Últimas notas de atualização do Wild Rift postadas no canal!",
   sem_canal: "Escolhe um canal antes de postar.",
   erro: "Não consegui postar agora — tenta de novo em instantes.",
   noticia: "✓ Notícia postada no canal!",
@@ -2095,7 +2096,8 @@ function falhasDe(config) {
     ["Skins novas", config?.skins_last_error, config?.skins_last_error_at],
     ["YouTube", config?.youtube_last_error, config?.youtube_last_error_at],
     ["Spoilers", config?.pbe_last_error, config?.pbe_last_error_at],
-    ["Wild Rift", config?.wildrift_last_error, config?.wildrift_last_error_at],
+    ["Wild Rift · Notícias", config?.wildrift_last_error, config?.wildrift_last_error_at],
+    ["Wild Rift · Notas", config?.wrpatch_last_error, config?.wrpatch_last_error_at],
   ].filter(([, erro]) => erro);
 }
 
@@ -2459,7 +2461,7 @@ function quandoBrasil(iso) {
 }
 
 // Quem ligou, desligou ou trocou o canal de algum aviso (pelo site ou pelo /avisos).
-const NOMES_AVISO = { patch: "Patch", news: "Notícias", sale: "Promoções", skins: "Skins novas", youtube: "Vídeos", pbe: "Spoilers", wildrift: "Wild Rift" };
+const NOMES_AVISO = { patch: "Patch", news: "Notícias", sale: "Promoções", skins: "Skins novas", youtube: "Vídeos", pbe: "Spoilers", wildrift: "Wild Rift · Notícias", wrpatch: "Wild Rift · Notas" };
 export function cartaoMudancasAvisos(lista = [], servidores, periodo, nomesVistos = new Map()) {
   const nomes = new Map(servidores.map((g) => [g.id, g.name]));
   const ligaram = lista.filter((m) => m.acao === "ligou").length;
@@ -2583,7 +2585,8 @@ const NOMES_AVISOS = [
   ["Skins", "skins_enabled", "skins_channel_id"],
   ["Vídeos", "youtube_enabled", "youtube_channel_id"],
   ["Spoilers", "pbe_enabled", "pbe_channel_id"],
-  ["Wild Rift", "wildrift_enabled", "wildrift_channel_id"],
+  ["WR Notícias", "wildrift_enabled", "wildrift_channel_id"],
+  ["WR Notas", "wrpatch_enabled", "wrpatch_channel_id"],
 ];
 
 // Painel privado de acompanhamento (rota /admin/uso). Mostra só dados de
@@ -3372,7 +3375,19 @@ export function formularioConfig(servidor, config, canais, salvo, status, notici
         <button class="botao vazado discreto" type="submit" formaction="/dashboard/${servidor.id}/postar-pbe">Postar últimos spoilers</button>
       </div>
       <div class="cartao" data-aba="wildrift">
-        <h2>📱 Wild Rift <span class="selo-novo">Novo</span></h2>
+        <h2>📄 Notas de atualização do Wild Rift <span class="selo-novo">Novo</span></h2>
+        ${avisoDeFalha(config.wrpatch_last_error, config.wrpatch_last_error_at)}
+        <label class="interruptor">
+          <input type="checkbox" name="wrpatch_enabled" ${config.wrpatch_enabled ? "checked" : ""}>
+          Avisar quando sair uma atualização nova
+        </label>
+        <label class="campo"><span>Canal</span><select name="wrpatch_channel_id">${opcoesCanais(config.wrpatch_channel_id)}</select></label>${campoCargo("wrpatch_role_id")}
+        <p class="fraco">Só as notas de atualização (7.3h, 8.0…), com as mudanças de campeões, itens e modos
+        detalhadas. Ao ligar, as notas da versão atual já chegam no canal.</p>
+        <button class="botao vazado discreto" type="submit" formaction="/dashboard/${servidor.id}/postar-wrpatch">Postar últimas notas</button>
+      </div>
+      <div class="cartao" data-aba="wildrift">
+        <h2>📰 Notícias do Wild Rift <span class="selo-novo">Novo</span></h2>
         ${avisoDeFalha(config.wildrift_last_error, config.wildrift_last_error_at)}
         <label class="interruptor">
           <input type="checkbox" name="wildrift_enabled" ${config.wildrift_enabled ? "checked" : ""}>
@@ -3385,7 +3400,7 @@ export function formularioConfig(servidor, config, canais, salvo, status, notici
             Incluir os Torneios de Comunidade (saem toda semana)
           </label>
         </div>
-        <p class="fraco">Opcional, para quem joga no celular. Notas de atualização, skins, campeões novos e
+        <p class="fraco">Opcional, para quem joga no celular. Skins, campeões novos, eventos e
         comunicados do <a href="https://wildrift.leagueoflegends.com/pt-br/news/" target="_blank" rel="noopener">site oficial do Wild Rift</a>,
         com a marca 📱 Wild Rift para não confundir com as notícias do LoL.</p>
         <button class="botao vazado discreto" type="submit" formaction="/dashboard/${servidor.id}/postar-wildrift">Postar última notícia</button>

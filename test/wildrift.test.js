@@ -55,3 +55,10 @@ test("Wild Rift: notas de atualização viram lista de mudanças por campeão e 
   const daRiot = JSON.stringify(mensagensWildRift({ ...noticia, imagem: "https://cmsassets.rgpub.io/sanity/x.jpg" }));
   assert.match(daRiot, /wardbot\.com\.br\/arte\/wildrift\.jpg\?v=2&fundo=https%3A%2F%2Fcmsassets/);
 });
+
+test("notas de atualização ficam separadas das notícias do Wild Rift", async () => {
+  const { ehNotaDeAtualizacao } = await import("../src/noticias.js");
+  const base = "https://wildrift.leagueoflegends.com/pt-br/news/game-updates/";
+  assert.equal(ehNotaDeAtualizacao({ url: base + "wild-rift-patch-notes-7-3h", titulo: "Notas da Atualização 7.3h" }), true);
+  assert.equal(ehNotaDeAtualizacao({ url: base + "wild-rift-patch-8-0-treasure-mall-launch", titulo: "Atualização 8.0 do Wild Rift: Lançamento do Shopping dos Tesouros" }), false);
+});

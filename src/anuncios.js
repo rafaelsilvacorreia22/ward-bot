@@ -4,7 +4,7 @@
 
 import { CORES, texto, galeria, divisoria, mensagemEmBloco } from "./visual.js";
 import { mensagensDoPatch, opcoesDoPatch } from "./patchnotes.js";
-import { buscarLojaEA, noticiaDaLojaEA, buscarNoticiasWildRift, mensagensWildRift, buscarNotasWildRift, ehTorneioDaComunidade } from "./noticias.js";
+import { buscarLojaEA, noticiaDaLojaEA, buscarNoticiasWildRift, mensagensWildRift, buscarNotasWildRift, ehTorneioDaComunidade, ehNotaDeAtualizacao } from "./noticias.js";
 
 // Coloca uma legenda ("Exemplo: Resumido") em cima de uma mensagem pronta.
 const comLegenda = (legenda, mensagem) => ({ ...mensagem, components: [texto(legenda), ...mensagem.components] });
@@ -19,21 +19,24 @@ export const ANUNCIOS = {
           "## 📱 Notícias do Wild Rift",
           "Pra quem joga no celular: agora o Ward também avisa as **notícias oficiais do Wild Rift**, direto do site da Riot em português.",
           "",
-          "**O que chega:** notas de atualização, skins e trailers, campeões novos e comunicados. Cada post sai com a marca **📱 Wild Rift**, então não se mistura com as notícias do LoL, mesmo no mesmo canal.",
+          "São **dois avisos**, cada um com o seu canal:",
+          "• **📄 Notas de atualização:** cada versão nova (7.3h, 8.0…) com as mudanças de campeões, itens e modos detalhadas. Ao ligar, as notas da versão atual já chegam.",
+          "• **📰 Notícias:** skins e trailers, campeões novos, eventos e comunicados.",
+          "Cada post sai com a marca **📱 Wild Rift**, então não se mistura com o LoL, mesmo no mesmo canal.",
           "",
           "É opcional e vem **desligado**: nada muda em quem não ligar. Para ativar:",
-          "• **No Discord:** use `/avisos ligar aviso:Wild Rift` no canal onde quer receber. Dá para escolher outro canal e um cargo para marcar.",
-          "• **No site:** entre no painel do seu servidor em [wardbot.com.br](https://wardbot.com.br/dashboard), abra a aba **📱 Wild Rift**, ligue o aviso e escolha o canal.",
+          "• **No Discord:** no canal onde quer receber, use `/avisos ligar aviso:Wild Rift · Notas de atualização` ou `/avisos ligar aviso:Wild Rift · Notícias`. Dá para escolher outro canal e um cargo para marcar.",
+          "• **No site:** entre no painel do seu servidor em [wardbot.com.br](https://wardbot.com.br/dashboard), abra a aba **📱 Wild Rift**, ligue os avisos que quiser e escolha o canal de cada um.",
           "",
           "Os **Torneios de Comunidade** saem toda semana, então vêm de fora. Quem quiser recebe ligando a opção no painel.",
           "",
-          "Quer ver a mais recente agora? `/avisos postar aviso:Wild Rift`",
+          "Quer ver as notas mais recentes agora? `/avisos postar aviso:Wild Rift · Notas de atualização`",
         ].join("\n")
       ),
     ]);
     // Exemplo com a notícia mais recente de verdade (sem os torneios).
     const lista = await buscarNoticiasWildRift(null).catch(() => []);
-    const ultima = lista.filter((n) => !ehTorneioDaComunidade(n)).at(-1);
+    const ultima = lista.filter(ehNotaDeAtualizacao).at(-1) ?? lista.filter((n) => !ehTorneioDaComunidade(n)).at(-1);
     if (!ultima) return explicacao;
     const exemplo = mensagensWildRift(ultima, await buscarNotasWildRift(null, ultima));
     return [explicacao, comLegenda("-# 👇 Exemplo de como chega no canal", exemplo[0]), ...exemplo.slice(1)];

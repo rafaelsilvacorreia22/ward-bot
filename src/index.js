@@ -55,6 +55,7 @@ import {
   marcarNoticiaPostada,
   marcarNoticiasSemeadas,
   marcarWildRiftSemeado,
+  marcarWrPatchSemeado,
   pegarLinksPublicos,
   salvarLinkPublico,
   registrarErroEnvio,
@@ -125,7 +126,7 @@ import {
   mensagemVideo,
 } from "./avisos.js";
 import { traduzirParaPtBr } from "./traducao.js";
-import { buscarNoticiasWildRift, mensagensWildRift, buscarNotasWildRift, ehTorneioDaComunidade } from "./noticias.js";
+import { buscarNoticiasWildRift, mensagensWildRift, buscarNotasWildRift, ehTorneioDaComunidade, ehNotaDeAtualizacao } from "./noticias.js";
 import { buscarNoticias, mensagemDaNoticia, buscarLojaEA, lojaEAAberta, noticiaDaLojaEA, urlArteDaLoja } from "./noticias.js";
 import { buscarNotas, mensagensDoPatch, camadasDaArte, FUNDO_PERMITIDO, opcoesDoPatch, chaveDasOpcoes } from "./patchnotes.js";
 import { varrerPbe, mensagensDoPbe, novidadesAgora, corrigirPostsSemNome, traducoesQueChegaram, mensagemTraduzida } from "./pbe.js";
@@ -438,6 +439,7 @@ const COLUNA_CARGO = {
   youtube: "youtube_role_id",
   pbe: "pbe_role_id",
   wildrift: "wildrift_role_id",
+  wrpatch: "wrpatch_role_id",
 };
 
 // Erro que tentar de novo não resolve: o Discord recusou o conteúdo (400),
@@ -640,9 +642,17 @@ async function postarAvisoAgora(env, ctx, { tipo, guildId, canalId, cargoId }) {
   } else if (tipo === "wildrift") {
     // A notícia mais recente do Wild Rift, respeitando o ajuste dos torneios.
     const config = await pegarConfig(env, guildId);
-    const lista = (await buscarNoticiasWildRift(env)).filter((n) => Number(config.wildrift_torneios) || !ehTorneioDaComunidade(n));
+    const lista = (await buscarNoticiasWildRift(env)).filter(
+      (n) => !ehNotaDeAtualizacao(n) && (Number(config.wildrift_torneios) || !ehTorneioDaComunidade(n))
+    );
     const noticia = lista.at(-1);
     if (!noticia) throw new Error("nenhuma notícia do Wild Rift na lista");
+    await enviarTodas(mensagensWildRift(noticia, await buscarNotasWildRift(env, noticia)));
+    await marcarNoticiaPostada(env, guildId, noticia.url);
+  } else if (tipo === "wrpatch") {
+    // As notas de atualização mais recentes do Wild Rift.
+    const noticia = (await buscarNoticiasWildRift(env)).filter(ehNotaDeAtualizacao).at(-1);
+    if (!noticia) throw new Error("nenhuma nota de atualização do Wild Rift na lista");
     await enviarTodas(mensagensWildRift(noticia, await buscarNotasWildRift(env, noticia)));
     await marcarNoticiaPostada(env, guildId, noticia.url);
   } else if (tipo === "skins") {
@@ -666,7 +676,7 @@ async function registrarComandosSeMudou(env) {
 }
 
 // /avisos: o painel do site dentro do Discord.
-const TIPO_INTERNO = { patch: "patch", noticias: "noticias", promocoes: "promocoes", skins: "skins", videos: "youtube", spoilers: "pbe", wildrift: "wildrift" };
+const TIPO_INTERNO = { patch: "patch", noticias: "noticias", promocoes: "promocoes", skins: "skins", videos: "youtube", spoilers: "pbe", wildrift: "wildrift", wrpatch: "wrpatch" };
 const FALHAS_AVISOS = {
   sem_permissao: "O Ward não tem permissão para postar nesse canal. Libere **Ver canal**, **Enviar mensagens** e **Inserir links** para o Ward e tente de novo.",
   canal_sumiu: "Esse canal não existe mais. Escolha outro.",
@@ -861,41 +871,66 @@ async function checarNoticias(env, apenasGuild) {
   return resumo;
 }
 
-// Notícias do Wild Rift: mesma lógica das notícias do LoL, com estreia sem
-// atrasado e os torneios semanais só para quem ligou. A lista de já postadas
-// é a mesma das notícias (news_posted), já que as URLs não se repetem.
+// Wild Rift em dois avisos, cada um com canal próprio: as notícias (tudo menos
+// as notas de atualização, com os torneios semanais só para quem ligou) e as
+// notas de atualização. A lista de já postadas é a das notícias (news_posted),
+// já que as URLs não se repetem.
+const AVISOS_WILDRIFT = [
+  {
+    aviso: "wildrift",
+    canal: (c) => c.wildrift_channel_id,
+    semeado: "wildrift_seeded_at",
+    marcarSemeado: marcarWildRiftSemeado,
+    entra: (n, c) => !ehNotaDeAtualizacao(n) && (Number(c.wildrift_torneios) || !ehTorneioDaComunidade(n)),
+  },
+  {
+    aviso: "wrpatch",
+    canal: (c) => c.wrpatch_channel_id,
+    semeado: "wrpatch_seeded_at",
+    marcarSemeado: marcarWrPatchSemeado,
+    entra: (n) => ehNotaDeAtualizacao(n),
+    // Quem acabou de ligar já recebe as notas da versão atual.
+    estreiaComAUltima: true,
+  },
+];
+
 async function checarWildRift(env, apenasGuild) {
-  const todos = await listarComAvisoLigado(env, "wildrift");
-  const alvos = apenasGuild ? todos.filter((c) => c.guild_id === apenasGuild) : todos;
-  if (!alvos.length) return { servidores: 0 };
   const noticias = await buscarNoticiasWildRift(env);
-  const resumo = { servidores: alvos.length, postadas: 0, estreantes: 0 };
+  const resumo = { servidores: 0, postadas: 0, estreantes: 0 };
+  // As notas de atualização são buscadas uma vez por rodada, não por servidor.
   const prontas = new Map();
-  for (const config of alvos) {
-    if (!config.wildrift_seeded_at) {
-      for (const n of noticias) await marcarNoticiaPostada(env, config.guild_id, n.url);
-      await marcarWildRiftSemeado(env, config.guild_id);
-      resumo.estreantes++;
-      continue;
+  const mensagensDe = async (n) => {
+    if (!prontas.has(n.url)) prontas.set(n.url, mensagensWildRift(n, await buscarNotasWildRift(env, n)));
+    return prontas.get(n.url);
+  };
+  for (const tipo of AVISOS_WILDRIFT) {
+    const todos = await listarComAvisoLigado(env, tipo.aviso);
+    const alvos = apenasGuild ? todos.filter((c) => c.guild_id === apenasGuild) : todos;
+    resumo.servidores += alvos.length;
+    for (const config of alvos) {
+      const doTipo = noticias.filter((n) => tipo.entra(n, config));
+      if (!config[tipo.semeado]) {
+        const ultima = tipo.estreiaComAUltima ? doTipo.at(-1) : null;
+        if (ultima) await enfileirar(env, [config], tipo.canal, await mensagensDe(ultima), tipo.aviso);
+        for (const n of noticias) if (tipo.aviso === "wildrift" ? !ehNotaDeAtualizacao(n) : ehNotaDeAtualizacao(n)) await marcarNoticiaPostada(env, config.guild_id, n.url);
+        await tipo.marcarSemeado(env, config.guild_id);
+        resumo.estreantes++;
+        continue;
+      }
+      const jaPostadas = await urlsDeNoticiasPostadas(env, config.guild_id);
+      const novas = doTipo.filter((n) => !jaPostadas.has(n.url)).slice(0, MAXIMO_NOTICIAS_POR_RODADA);
+      // Torneio pulado também fica como visto: ligar os torneios depois não
+      // despeja os antigos no canal.
+      if (tipo.aviso === "wildrift") {
+        for (const n of noticias) if (!jaPostadas.has(n.url) && ehTorneioDaComunidade(n) && !novas.includes(n)) await marcarNoticiaPostada(env, config.guild_id, n.url);
+      }
+      if (!novas.length) continue;
+      const mensagens = [];
+      for (const n of novas) mensagens.push(...(await mensagensDe(n)));
+      await enfileirar(env, [config], tipo.canal, mensagens, tipo.aviso);
+      for (const n of novas) await marcarNoticiaPostada(env, config.guild_id, n.url);
+      resumo.postadas += novas.length;
     }
-    const jaPostadas = await urlsDeNoticiasPostadas(env, config.guild_id);
-    const naoVistas = noticias.filter((n) => !jaPostadas.has(n.url));
-    // Torneio pulado também fica como visto: ligar os torneios depois não
-    // despeja os antigos no canal.
-    const novas = naoVistas
-      .filter((n) => Number(config.wildrift_torneios) || !ehTorneioDaComunidade(n))
-      .slice(0, MAXIMO_NOTICIAS_POR_RODADA);
-    for (const n of naoVistas) if (!novas.includes(n) && ehTorneioDaComunidade(n)) await marcarNoticiaPostada(env, config.guild_id, n.url);
-    if (!novas.length) continue;
-    // As notas de atualização são buscadas uma vez por rodada, não por servidor.
-    const mensagens = [];
-    for (const n of novas) {
-      if (!prontas.has(n.url)) prontas.set(n.url, mensagensWildRift(n, await buscarNotasWildRift(env, n)));
-      mensagens.push(...prontas.get(n.url));
-    }
-    await enfileirar(env, [config], (c) => c.wildrift_channel_id, mensagens, "wildrift");
-    for (const n of novas) await marcarNoticiaPostada(env, config.guild_id, n.url);
-    resumo.postadas += novas.length;
   }
   return resumo;
 }
@@ -1467,6 +1502,33 @@ async function rotear(request, env, ctx) {
         return json({ ok: true, ...(await montarServidorDeSuporte(env, servidor, dono)) });
       } catch (err) {
         return json({ ok: false, erro: err.message }, 500);
+      }
+    }
+
+    // Apaga um post do próprio Ward que saiu no lugar errado: as mensagens do
+    // bot nas últimas 50 do canal que contêm o texto pedido. Só o dono do bot.
+    if (url.pathname === "/admin/apagar-post" && request.method === "GET") {
+      const sessao = await pegarSessao(env, request);
+      const dono = await idDoDono(env);
+      if (!sessao || !dono || sessao.usuario_id !== dono) {
+        return new Response("Essa página é só para quem cuida do bot.", { status: 401 });
+      }
+      const canal = url.searchParams.get("canal") ?? "";
+      const contem = url.searchParams.get("contem") ?? "";
+      if (!/^\d{17,20}$/.test(canal) || contem.length < 8) return json({ ok: false, erro: "canal ou texto inválido" }, 400);
+      try {
+        const eu = await api(env, "/users/@me");
+        const recentes = await api(env, `/channels/${canal}/messages?limit=50`);
+        let apagadas = 0;
+        for (const m of recentes) {
+          if (m.author?.id === eu.id && JSON.stringify(m).includes(contem)) {
+            await apagarMensagem(env, canal, m.id);
+            apagadas++;
+          }
+        }
+        return json({ ok: true, apagadas });
+      } catch (err) {
+        return json({ ok: false, erro: motivoDiscord(err) }, 500);
       }
     }
 
@@ -2160,7 +2222,7 @@ async function rotear(request, env, ctx) {
     // Botão "postar agora": usa o canal que está selecionado no formulário
     // na hora (mesmo que ainda não tenha sido salvo), posta uma vez e volta
     // pra página de config com um aviso — não mexe no estado do cron.
-    const postarMatch = url.pathname.match(/^\/dashboard\/(\d+)\/postar-(patch|promocoes|youtube|pbe|wildrift)$/);
+    const postarMatch = url.pathname.match(/^\/dashboard\/(\d+)\/postar-(patch|promocoes|youtube|pbe|wildrift|wrpatch)$/);
     if (postarMatch && request.method === "POST") {
       const [, guildId, tipo] = postarMatch;
       const sessao = await pegarSessao(env, request);
@@ -2172,8 +2234,8 @@ async function rotear(request, env, ctx) {
       }
 
       const dados = await request.formData();
-      const campoCanal = { patch: "patch_channel_id", promocoes: "sale_channel_id", youtube: "youtube_channel_id", pbe: "pbe_channel_id", wildrift: "wildrift_channel_id" };
-      const campoCargo = { patch: "patch_role_id", promocoes: "sale_role_id", youtube: "youtube_role_id", pbe: "pbe_role_id", wildrift: "wildrift_role_id" };
+      const campoCanal = { patch: "patch_channel_id", promocoes: "sale_channel_id", youtube: "youtube_channel_id", pbe: "pbe_channel_id", wildrift: "wildrift_channel_id", wrpatch: "wrpatch_channel_id" };
+      const campoCargo = { patch: "patch_role_id", promocoes: "sale_role_id", youtube: "youtube_role_id", pbe: "pbe_role_id", wildrift: "wildrift_role_id", wrpatch: "wrpatch_role_id" };
       const canalId = dados.get(campoCanal[tipo]);
 
       let status = tipo;
@@ -2284,6 +2346,7 @@ async function rotear(request, env, ctx) {
           youtube_role_id: cargo("youtube_role_id"),
           pbe_role_id: cargo("pbe_role_id"),
           wildrift_role_id: cargo("wildrift_role_id"),
+          wrpatch_role_id: cargo("wrpatch_role_id"),
           patch_enabled: dados.get("patch_enabled") === "on",
           patch_channel_id: dados.get("patch_channel_id") || null,
           news_enabled: dados.get("news_enabled") === "on",
@@ -2299,6 +2362,8 @@ async function rotear(request, env, ctx) {
           wildrift_enabled: dados.get("wildrift_enabled") === "on",
           wildrift_channel_id: dados.get("wildrift_channel_id") || null,
           wildrift_torneios: dados.get("wildrift_torneios") === "on" ? 1 : 0,
+          wrpatch_enabled: dados.get("wrpatch_enabled") === "on",
+          wrpatch_channel_id: dados.get("wrpatch_channel_id") || null,
           // Formato do post de patch e ajustes finos (caixinha desmarcada
           // não vem no formulário = desligada).
           patch_formato: dados.get("patch_formato") || "completo",

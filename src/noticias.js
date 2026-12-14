@@ -169,7 +169,7 @@ export const urlArteWildRift = (imagem) =>
     ? `https://wardbot.com.br/arte/wildrift.jpg?v=2&fundo=${encodeURIComponent(imagem)}`
     : imagem;
 
-const ehNotaDeAtualizacao = (noticia) => /\/patch-notes|notas d[ea] atualiza/i.test(`${noticia?.url} ${noticia?.titulo}`);
+export const ehNotaDeAtualizacao = (noticia) => /\/patch-notes|notas d[ea] atualiza/i.test(`${noticia?.url} ${noticia?.titulo}`);
 
 // Mesmo visual das notícias do LoL, com a marca do Wild Rift para ninguém
 // confundir quando os dois caem no mesmo canal.
