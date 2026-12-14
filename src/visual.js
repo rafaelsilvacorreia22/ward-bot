@@ -19,6 +19,7 @@ export const CORES = {
   skins: 0xe3418c,
   video: 0xff0033,
   pbe: 0x9b6bf2,
+  wildrift: 0x22c3e6,
 };
 
 export const texto = (content) => ({ type: 10, content: String(content).slice(0, 4000) });

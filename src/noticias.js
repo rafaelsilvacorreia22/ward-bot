@@ -21,8 +21,8 @@ const CATEGORIAS_IGNORADAS = /notas d[ea] atualiza/i;
 
 const DIAS_CONSIDERADOS = 30;
 
-async function buildIdAtual() {
-  const res = await fetch(`${SITE}/pt-br/news/`, { headers: CABECALHO_NAVEGADOR });
+async function buildIdAtual(site = SITE) {
+  const res = await fetch(`${site}/pt-br/news/`, { headers: CABECALHO_NAVEGADOR });
   if (!res.ok) throw new Error(`Página de notícias -> ${res.status}`);
   const html = await res.text();
   const achado = html.match(/\/_next\/static\/([^/]+)\/_buildManifest\.js/);
@@ -43,12 +43,12 @@ function limparHtml(texto) {
 // Busca a lista usando um buildId já conhecido. Devolve null quando esse id
 // venceu (o site responde erro nessa URL) — assim quem chamou sabe que é só
 // redescobrir, e não uma falha de verdade.
-async function listaComBuildId(buildId) {
-  const res = await fetch(`${SITE}/_next/data/${buildId}/pt-br/news.json`, {
+async function listaComBuildId(buildId, site = SITE, opcoes) {
+  const res = await fetch(`${site}/_next/data/${buildId}/pt-br/news.json`, {
     headers: CABECALHO_NAVEGADOR,
   });
   if (!res.ok) return null;
-  return extrairNoticias(await res.json());
+  return extrairNoticias(await res.json(), site, opcoes);
 }
 
 // Retorna as notícias recentes, da mais antiga para a mais nova (é nessa
@@ -74,7 +74,7 @@ export async function buscarNoticias(env) {
   return lista;
 }
 
-function extrairNoticias(dados) {
+function extrairNoticias(dados, site = SITE, { ignorarNotas = true } = {}) {
   const blocos = dados?.pageProps?.page?.blades ?? [];
   // Procura o bloco da listagem em vez de usar índice fixo: a ordem dos
   // blocos da página muda conforme a Riot mexe no layout.
@@ -90,14 +90,14 @@ function extrairNoticias(dados) {
       const url = item?.action?.payload?.url;
       if (!url || !item.publishedAt) return false;
       if (new Date(item.publishedAt).getTime() < limite) return false;
-      return !CATEGORIAS_IGNORADAS.test(item.category?.title ?? "");
+      return !ignorarNotas || !CATEGORIAS_IGNORADAS.test(item.category?.title ?? "");
     })
     .map((item) => ({
       // As notícias do próprio site vêm com caminho relativo
       // ("/pt-br/news/..."); só as do lolesports e do YouTube vêm completas.
       // O Discord recusa embed cuja `url` não seja absoluta (400), então
       // resolver aqui é obrigatório — e é o único lugar que monta esse campo.
-      url: new URL(item.action.payload.url, SITE).href,
+      url: new URL(item.action.payload.url, site).href,
       titulo: limparHtml(item.title),
       resumo: limparHtml(item.description?.body).slice(0, 300),
       categoria: item.category?.title ?? "Notícias",
@@ -132,6 +132,216 @@ export function embedDaNoticia(noticia) {
     footer: { text: noticia.categoria },
     timestamp: noticia.data,
   };
+}
+
+// ---------- Wild Rift ----------
+//
+// O site de notícias do Wild Rift é o mesmo sistema do site do LoL, então a
+// lista vem do mesmo JSON. O buildId fica guardado à parte (wildrift_build_id).
+export const SITE_WILDRIFT = "https://wildrift.leagueoflegends.com";
+
+export async function buscarNoticiasWildRift(env) {
+  const opcoes = { ignorarNotas: false };
+  const guardado = env ? await pegarEstado(env, "wildrift_build_id").catch(() => null) : null;
+  if (guardado) {
+    const lista = await listaComBuildId(guardado, SITE_WILDRIFT, opcoes);
+    if (lista) return lista;
+  }
+  const buildId = await buildIdAtual(SITE_WILDRIFT);
+  const lista = await listaComBuildId(buildId, SITE_WILDRIFT, opcoes);
+  if (!lista) throw new Error("Lista de notícias do Wild Rift -> não respondeu");
+  if (env && buildId !== guardado) {
+    await salvarEstado(env, "wildrift_build_id", buildId).catch(ignorar("noticias"));
+  }
+  return lista;
+}
+
+// Os "Torneios de Comunidade" saem toda semana; só vão para quem ligou.
+export function ehTorneioDaComunidade(noticia) {
+  return /torneios? de comunidade/i.test(noticia?.titulo ?? "");
+}
+
+// A imagem da notícia ganha a logo do Ward no canto, como a arte do patch
+// do LoL (rota /arte/wildrift.jpg em index.js). Só para imagens da Riot.
+const IMAGEM_DA_RIOT = /^https:\/\/cmsassets\.rgpub\.io\//;
+export const urlArteWildRift = (imagem) =>
+  IMAGEM_DA_RIOT.test(imagem ?? "")
+    ? `https://wardbot.com.br/arte/wildrift.jpg?v=2&fundo=${encodeURIComponent(imagem)}`
+    : imagem;
+
+const ehNotaDeAtualizacao = (noticia) => /\/patch-notes|notas d[ea] atualiza/i.test(`${noticia?.url} ${noticia?.titulo}`);
+
+// Mesmo visual das notícias do LoL, com a marca do Wild Rift para ninguém
+// confundir quando os dois caem no mesmo canal.
+export function mensagemWildRift(noticia) {
+  return mensagensWildRift(noticia)[0];
+}
+
+// Uma notícia pode virar mais de uma mensagem: as notas de atualização trazem
+// a lista de mudanças, e o Discord limita o texto de cada mensagem.
+export function mensagensWildRift(noticia, notas = null) {
+  const quando = noticia.data ? Math.floor(new Date(noticia.data).getTime() / 1000) : null;
+  const ehVideo = /youtube\.com|youtu\.be/.test(noticia.url);
+  const botao = linhaDeBotoes(botaoLink(ehVideo ? "Assistir no YouTube" : "Ler no site do Wild Rift", noticia.url));
+  const cabecalho =
+    `-# 📱 Wild Rift · ${noticia.categoria ?? "Notícias"}\n## ${noticia.titulo.slice(0, 250)}` +
+    (noticia.resumo ? `\n${resumir(noticia.resumo, 350)}` : "") +
+    (quando ? `\n-# <t:${quando}:D>` : "");
+  const imagem = noticia.imagem && galeria([{ url: urlArteWildRift(noticia.imagem), descricao: noticia.titulo }]);
+  const blocos = notas ? textoDasNotas(notas) : [];
+  if (!blocos.length) return [mensagemEmBloco(CORES.wildrift, [imagem, texto(cabecalho), botao])];
+
+  // Junta os blocos em mensagens de até ~3.500 caracteres.
+  const mensagens = [];
+  let atual = [];
+  let tamanho = cabecalho.length;
+  const fechar = (ultima) => {
+    const pecas = mensagens.length === 0 ? [imagem, texto(cabecalho), ...atual.map(texto)] : atual.map(texto);
+    mensagens.push(mensagemEmBloco(CORES.wildrift, ultima ? [...pecas, botao] : pecas));
+    atual = [];
+    tamanho = 0;
+  };
+  for (const bloco of blocos) {
+    if (tamanho + bloco.length > 3500 && (atual.length || mensagens.length === 0)) fechar(false);
+    atual.push(bloco.slice(0, 3800));
+    tamanho += bloco.length;
+  }
+  fechar(true);
+  return mensagens;
+}
+
+// ---------- notas de atualização do Wild Rift ----------
+//
+// A página das notas tem as mudanças de campeões em blocos próprios
+// (characterChanges: campeão, habilidade e "antes → depois") e o resto
+// (itens, feitiços, ARAM...) em texto com títulos e listas.
+const limpar = (html) => limparHtml(String(html ?? "").replace(/<meta>/g, "")).replace(/\s+/g, " ").trim();
+const nomeBonito = (nome) => String(nome).toLowerCase().replace(/(^|[^a-zà-ú])([a-zà-ú])/g, (_, a, b) => a + b.toUpperCase());
+const itensDaLista = (html) =>
+  String(html ?? "")
+    .replace(/&nbsp;/g, " ")
+    .replace(/<li[^>]*>/g, "\n§")
+    .replace(/<\/?(ul|ol|li)[^>]*>/g, "\n")
+    .split("\n")
+    .filter((l) => l.startsWith("§"))
+    .map((l) => limpar(l.slice(1)))
+    .filter(Boolean);
+
+function secoesDoTexto(html) {
+  const marcado = String(html ?? "")
+    .replace(/&nbsp;/g, " ")
+    .replace(/<meta>/g, "")
+    .replace(/<h3[^>]*>/g, "\n§S ")
+    .replace(/<h[1245][^>]*>/g, "\n§G ")
+    .replace(/<p[^>]*>/g, "\n§P ")
+    .replace(/<li[^>]*>/g, "\n§L ")
+    .replace(/<\/(h\d|p|li|ul|ol)>|<\/?(ul|ol)[^>]*>/g, "\n");
+  const secoes = [];
+  let secao = null;
+  let grupo = null;
+  let rotulo = null;
+  for (const linha of marcado.split("\n")) {
+    const m = linha.match(/^§([SGPL]) ?(.*)$/);
+    if (!m) continue;
+    const valor = limpar(m[2]);
+    if (!valor) continue;
+    if (m[1] === "S") {
+      secao = { titulo: valor, grupos: [] };
+      secoes.push(secao);
+      grupo = null;
+      rotulo = null;
+    } else if (m[1] === "G") {
+      secao ??= (secoes.push({ titulo: "Outras mudanças", grupos: [] }), secoes.at(-1));
+      grupo = { nome: valor, mudancas: [] };
+      secao.grupos.push(grupo);
+      rotulo = null;
+    } else if (m[1] === "P") {
+      // Parágrafo curto e sem ponto final é o nome do que muda ("Atributos base").
+      rotulo = valor.length <= 70 && !/[.!?)]$/.test(valor) ? valor : rotulo;
+    } else if (secao) {
+      if (!grupo) {
+        grupo = { nome: null, mudancas: [] };
+        secao.grupos.push(grupo);
+      }
+      grupo.mudancas.push(rotulo ? `${rotulo}: ${valor}` : valor);
+    }
+  }
+  return secoes
+    .map((s) => ({ ...s, grupos: s.grupos.filter((g) => g.mudancas.length) }))
+    .filter((s) => s.grupos.length);
+}
+
+export function lerNotasWildRift(blades) {
+  const partes = [];
+  for (const b of blades ?? []) {
+    if (b?.type === "characterChanges" && Array.isArray(b.characters)) {
+      const grupos = b.characters
+        .map((c) => ({
+          nome: nomeBonito(c.character?.name ?? ""),
+          mudancas: (c.changes ?? []).flatMap((ch) => {
+            const itens = itensDaLista(ch.description?.body);
+            const titulo = limpar(ch.title);
+            return itens.length ? itens.map((i) => (titulo ? `${titulo}: ${i}` : i)) : [];
+          }),
+        }))
+        .filter((g) => g.nome && g.mudancas.length);
+      if (grupos.length) partes.push({ titulo: b.title === "Campeão" ? "Campeões" : b.title || "Campeões", grupos });
+    } else if (b?.type === "articleRichText") {
+      partes.push(...secoesDoTexto(b.richText?.body));
+    }
+  }
+  return partes;
+}
+
+// Cada seção vira um bloco de texto; seção muito grande é quebrada.
+function textoDasNotas(partes) {
+  const blocos = [];
+  for (const parte of partes) {
+    const linhas = parte.grupos.map((g) => {
+      // "Atributos base: A · Atributos base: B" vira "Atributos base: A; B".
+      const juntas = [];
+      for (const m of g.mudancas.map((x) => x.replace(/\s*→\s*/g, " → "))) {
+        const [, prefixo, resto] = m.match(/^([^:]{2,60}): (.+)$/) ?? [];
+        const anterior = juntas.at(-1);
+        if (prefixo && anterior?.prefixo === prefixo) anterior.itens.push(resto);
+        else juntas.push(prefixo ? { prefixo, itens: [resto] } : { prefixo: null, itens: [m] });
+      }
+      const corpo = juntas.map((j) => (j.prefixo ? `${j.prefixo}: ${j.itens.join("; ")}` : j.itens[0])).join(" · ");
+      return resumir(g.nome ? `**${g.nome}:** ${corpo}` : `• ${corpo}`, 900);
+    });
+    let bloco = `### ${parte.titulo}${parte.titulo === "Campeões" ? ` (${parte.grupos.length})` : ""}`;
+    for (const linha of linhas) {
+      if (bloco.length + linha.length > 3300) {
+        blocos.push(bloco);
+        bloco = `### ${parte.titulo} (continuação)`;
+      }
+      bloco += `\n${linha}`;
+    }
+    blocos.push(bloco);
+  }
+  return blocos;
+}
+
+// Busca a página das notas (o JSON que o próprio site usa). Devolve null se
+// não der: aí a notícia sai no formato simples.
+export async function buscarNotasWildRift(env, noticia) {
+  if (!ehNotaDeAtualizacao(noticia) || !noticia.url.startsWith(SITE_WILDRIFT)) return null;
+  const caminho = new URL(noticia.url).pathname.replace(/\/$/, "");
+  const tentar = async (buildId) => {
+    if (!buildId) return null;
+    const res = await fetch(`${SITE_WILDRIFT}/_next/data/${buildId}${caminho}.json`, { headers: CABECALHO_NAVEGADOR });
+    if (!res.ok) return null;
+    return (await res.json())?.pageProps?.page?.blades ?? null;
+  };
+  try {
+    const guardado = env ? await pegarEstado(env, "wildrift_build_id").catch(() => null) : null;
+    const blades = (await tentar(guardado)) ?? (await tentar(await buildIdAtual(SITE_WILDRIFT)));
+    const notas = blades ? lerNotasWildRift(blades) : [];
+    return notas.length ? notas : null;
+  } catch (err) {
+    console.log("notas do Wild Rift:", err.message);
+    return null;
+  }
 }
 
 // ---------- Loja de Essências Azuis ----------

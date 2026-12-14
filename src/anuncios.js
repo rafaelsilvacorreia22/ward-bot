@@ -4,7 +4,7 @@
 
 import { CORES, texto, galeria, divisoria, mensagemEmBloco } from "./visual.js";
 import { mensagensDoPatch, opcoesDoPatch } from "./patchnotes.js";
-import { buscarLojaEA, noticiaDaLojaEA } from "./noticias.js";
+import { buscarLojaEA, noticiaDaLojaEA, buscarNoticiasWildRift, mensagensWildRift, buscarNotasWildRift, ehTorneioDaComunidade } from "./noticias.js";
 
 // Coloca uma legenda ("Exemplo: Resumido") em cima de uma mensagem pronta.
 const comLegenda = (legenda, mensagem) => ({ ...mensagem, components: [texto(legenda), ...mensagem.components] });
@@ -12,6 +12,33 @@ const comLegenda = (legenda, mensagem) => ({ ...mensagem, components: [texto(leg
 // Cada anúncio devolve uma mensagem ou uma lista delas (pode ser assíncrono).
 // `ajuda.patch()` entrega { versao, notas } do patch atual, para exemplos.
 export const ANUNCIOS = {
+  "wild-rift": async () => {
+    const explicacao = mensagemEmBloco(CORES.wildrift, [
+      texto(
+        [
+          "## 📱 Notícias do Wild Rift",
+          "Pra quem joga no celular: agora o Ward também avisa as **notícias oficiais do Wild Rift**, direto do site da Riot em português.",
+          "",
+          "**O que chega:** notas de atualização, skins e trailers, campeões novos e comunicados. Cada post sai com a marca **📱 Wild Rift**, então não se mistura com as notícias do LoL, mesmo no mesmo canal.",
+          "",
+          "É opcional e vem **desligado**: nada muda em quem não ligar. Para ativar:",
+          "• **No Discord:** use `/avisos ligar aviso:Wild Rift` no canal onde quer receber. Dá para escolher outro canal e um cargo para marcar.",
+          "• **No site:** entre no painel do seu servidor em [wardbot.com.br](https://wardbot.com.br/dashboard), ligue **📱 Wild Rift** e escolha o canal.",
+          "",
+          "Os **Torneios de Comunidade** saem toda semana, então vêm de fora. Quem quiser recebe ligando a opção no painel.",
+          "",
+          "Quer ver a mais recente agora? `/avisos postar aviso:Wild Rift`",
+        ].join("\n")
+      ),
+    ]);
+    // Exemplo com a notícia mais recente de verdade (sem os torneios).
+    const lista = await buscarNoticiasWildRift(null).catch(() => []);
+    const ultima = lista.filter((n) => !ehTorneioDaComunidade(n)).at(-1);
+    if (!ultima) return explicacao;
+    const exemplo = mensagensWildRift(ultima, await buscarNotasWildRift(null, ultima));
+    return [explicacao, comLegenda("-# 👇 Exemplo de como chega no canal", exemplo[0]), ...exemplo.slice(1)];
+  },
+
   "loja-ea": async () => {
     const explicacao = mensagemEmBloco(CORES.noticia, [
       texto(

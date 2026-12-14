@@ -33,6 +33,12 @@ export async function pegarConfig(env, guildId) {
       pbe_channel_id: null,
       pbe_last_error: null,
       pbe_last_error_at: null,
+      wildrift_enabled: 0,
+      wildrift_channel_id: null,
+      wildrift_role_id: null,
+      wildrift_torneios: 0,
+      wildrift_last_error: null,
+      wildrift_last_error_at: null,
       patch_formato: "completo",
       patch_arte: 1,
       patch_detalhes: 1,
@@ -52,8 +58,9 @@ export async function salvarConfig(env, guildId, config) {
        sale_enabled, sale_channel_id, skins_enabled, skins_channel_id, youtube_enabled, youtube_channel_id,
        patch_role_id, news_role_id, sale_role_id, skins_role_id, youtube_role_id,
        pbe_enabled, pbe_channel_id, pbe_role_id,
+       wildrift_enabled, wildrift_channel_id, wildrift_role_id, wildrift_torneios,
        patch_formato, patch_arte, patch_detalhes, patch_skins, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))
      ON CONFLICT(guild_id) DO UPDATE SET
        patch_role_id = excluded.patch_role_id,
        news_role_id = excluded.news_role_id,
@@ -73,6 +80,10 @@ export async function salvarConfig(env, guildId, config) {
        pbe_enabled = excluded.pbe_enabled,
        pbe_channel_id = excluded.pbe_channel_id,
        pbe_role_id = excluded.pbe_role_id,
+       wildrift_enabled = excluded.wildrift_enabled,
+       wildrift_channel_id = excluded.wildrift_channel_id,
+       wildrift_role_id = excluded.wildrift_role_id,
+       wildrift_torneios = excluded.wildrift_torneios,
        patch_formato = excluded.patch_formato,
        patch_arte = excluded.patch_arte,
        patch_detalhes = excluded.patch_detalhes,
@@ -99,6 +110,10 @@ export async function salvarConfig(env, guildId, config) {
       config.pbe_enabled ? 1 : 0,
       config.pbe_channel_id ?? null,
       config.pbe_role_id ?? null,
+      config.wildrift_enabled ? 1 : 0,
+      config.wildrift_channel_id ?? null,
+      config.wildrift_role_id ?? null,
+      Number(config.wildrift_torneios ?? 0) ? 1 : 0,
       ["completo", "resumido", "compacto"].includes(config.patch_formato) ? config.patch_formato : "completo",
       liga(config.patch_arte),
       liga(config.patch_detalhes),
@@ -116,6 +131,7 @@ export const AVISOS_DO_PAINEL = [
   ["Skins novas", "skins_enabled", "skins_channel_id"],
   ["Vídeos do YouTube", "youtube_enabled", "youtube_channel_id"],
   ["Spoilers do PBE", "pbe_enabled", "pbe_channel_id"],
+  ["Notícias do Wild Rift", "wildrift_enabled", "wildrift_channel_id"],
 ];
 
 // Nomes dos avisos que ainda não estão ligados com canal escolhido.
@@ -136,6 +152,7 @@ const COLUNAS_AVISO = {
   skins: ["skins_enabled", "skins_channel_id"],
   youtube: ["youtube_enabled", "youtube_channel_id"],
   pbe: ["pbe_enabled", "pbe_channel_id"],
+  wildrift: ["wildrift_enabled", "wildrift_channel_id"],
 };
 
 export async function listarComAvisoLigado(env, aviso) {
@@ -186,6 +203,7 @@ const COLUNAS_ERRO = {
   skins: { texto: "skins_last_error", quando: "skins_last_error_at" },
   youtube: { texto: "youtube_last_error", quando: "youtube_last_error_at" },
   pbe: { texto: "pbe_last_error", quando: "pbe_last_error_at" },
+  wildrift: { texto: "wildrift_last_error", quando: "wildrift_last_error_at" },
 };
 
 function colunasDe(funcao) {
@@ -699,7 +717,7 @@ export async function contagensDoPeriodo(env, periodo) {
 }
 
 // ---------- quem mexe nos avisos ----------
-const AVISOS_REGISTRADOS = ["patch", "news", "sale", "skins", "youtube", "pbe"];
+const AVISOS_REGISTRADOS = ["patch", "news", "sale", "skins", "youtube", "pbe", "wildrift"];
 
 // Compara a configuração de antes e de depois e diz o que mudou em cada aviso.
 export function mudancasDosAvisos(antes = {}, depois = {}) {
@@ -736,4 +754,12 @@ export async function mudancasAvisosNoPeriodo(env, periodo) {
     .bind(periodo.de, periodo.ate)
     .all();
   return results ?? [];
+}
+
+// Wild Rift: mesma ideia do news_seeded_at — na estreia marca o que já existe
+// como visto, sem postar o atrasado.
+export async function marcarWildRiftSemeado(env, guildId) {
+  await env.DB.prepare("UPDATE guild_config SET wildrift_seeded_at = datetime('now') WHERE guild_id = ?")
+    .bind(guildId)
+    .run();
 }

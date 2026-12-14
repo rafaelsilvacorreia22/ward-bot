@@ -54,6 +54,7 @@ import {
   urlsDeNoticiasPostadas,
   marcarNoticiaPostada,
   marcarNoticiasSemeadas,
+  marcarWildRiftSemeado,
   registrarErroEnvio,
   limparErroEnvio,
   listarTodasConfigs,
@@ -122,6 +123,7 @@ import {
   mensagemVideo,
 } from "./avisos.js";
 import { traduzirParaPtBr } from "./traducao.js";
+import { buscarNoticiasWildRift, mensagensWildRift, buscarNotasWildRift, ehTorneioDaComunidade } from "./noticias.js";
 import { buscarNoticias, mensagemDaNoticia, buscarLojaEA, lojaEAAberta, noticiaDaLojaEA, urlArteDaLoja } from "./noticias.js";
 import { buscarNotas, mensagensDoPatch, camadasDaArte, FUNDO_PERMITIDO, opcoesDoPatch, chaveDasOpcoes } from "./patchnotes.js";
 import { varrerPbe, mensagensDoPbe, novidadesAgora, corrigirPostsSemNome, traducoesQueChegaram, mensagemTraduzida } from "./pbe.js";
@@ -433,6 +435,7 @@ const COLUNA_CARGO = {
   skins: "skins_role_id",
   youtube: "youtube_role_id",
   pbe: "pbe_role_id",
+  wildrift: "wildrift_role_id",
 };
 
 // Erro que tentar de novo não resolve: o Discord recusou o conteúdo (400),
@@ -632,6 +635,14 @@ async function postarAvisoAgora(env, ctx, { tipo, guildId, canalId, cargoId }) {
     if (!noticia) throw new Error("nenhuma notícia na lista");
     await enviarTodas([mensagemDaNoticia(noticia)]);
     await marcarNoticiaPostada(env, guildId, noticia.url);
+  } else if (tipo === "wildrift") {
+    // A notícia mais recente do Wild Rift, respeitando o ajuste dos torneios.
+    const config = await pegarConfig(env, guildId);
+    const lista = (await buscarNoticiasWildRift(env)).filter((n) => Number(config.wildrift_torneios) || !ehTorneioDaComunidade(n));
+    const noticia = lista.at(-1);
+    if (!noticia) throw new Error("nenhuma notícia do Wild Rift na lista");
+    await enviarTodas(mensagensWildRift(noticia, await buscarNotasWildRift(env, noticia)));
+    await marcarNoticiaPostada(env, guildId, noticia.url);
   } else if (tipo === "skins") {
     // As últimas que chegaram ao jogo (as mesmas da vitrine do site).
     const ultimas = JSON.parse((await pegarEstado(env, "vitrine_skins")) || "[]");
@@ -653,7 +664,7 @@ async function registrarComandosSeMudou(env) {
 }
 
 // /avisos: o painel do site dentro do Discord.
-const TIPO_INTERNO = { patch: "patch", noticias: "noticias", promocoes: "promocoes", skins: "skins", videos: "youtube", spoilers: "pbe" };
+const TIPO_INTERNO = { patch: "patch", noticias: "noticias", promocoes: "promocoes", skins: "skins", videos: "youtube", spoilers: "pbe", wildrift: "wildrift" };
 const FALHAS_AVISOS = {
   sem_permissao: "O Ward não tem permissão para postar nesse canal. Libere **Ver canal**, **Enviar mensagens** e **Inserir links** para o Ward e tente de novo.",
   canal_sumiu: "Esse canal não existe mais. Escolha outro.",
@@ -845,6 +856,45 @@ async function checarNoticias(env, apenasGuild) {
     resumo.postadas += novas.length;
   }
 
+  return resumo;
+}
+
+// Notícias do Wild Rift: mesma lógica das notícias do LoL, com estreia sem
+// atrasado e os torneios semanais só para quem ligou. A lista de já postadas
+// é a mesma das notícias (news_posted), já que as URLs não se repetem.
+async function checarWildRift(env, apenasGuild) {
+  const todos = await listarComAvisoLigado(env, "wildrift");
+  const alvos = apenasGuild ? todos.filter((c) => c.guild_id === apenasGuild) : todos;
+  if (!alvos.length) return { servidores: 0 };
+  const noticias = await buscarNoticiasWildRift(env);
+  const resumo = { servidores: alvos.length, postadas: 0, estreantes: 0 };
+  const prontas = new Map();
+  for (const config of alvos) {
+    if (!config.wildrift_seeded_at) {
+      for (const n of noticias) await marcarNoticiaPostada(env, config.guild_id, n.url);
+      await marcarWildRiftSemeado(env, config.guild_id);
+      resumo.estreantes++;
+      continue;
+    }
+    const jaPostadas = await urlsDeNoticiasPostadas(env, config.guild_id);
+    const naoVistas = noticias.filter((n) => !jaPostadas.has(n.url));
+    // Torneio pulado também fica como visto: ligar os torneios depois não
+    // despeja os antigos no canal.
+    const novas = naoVistas
+      .filter((n) => Number(config.wildrift_torneios) || !ehTorneioDaComunidade(n))
+      .slice(0, MAXIMO_NOTICIAS_POR_RODADA);
+    for (const n of naoVistas) if (!novas.includes(n) && ehTorneioDaComunidade(n)) await marcarNoticiaPostada(env, config.guild_id, n.url);
+    if (!novas.length) continue;
+    // As notas de atualização são buscadas uma vez por rodada, não por servidor.
+    const mensagens = [];
+    for (const n of novas) {
+      if (!prontas.has(n.url)) prontas.set(n.url, mensagensWildRift(n, await buscarNotasWildRift(env, n)));
+      mensagens.push(...prontas.get(n.url));
+    }
+    await enfileirar(env, [config], (c) => c.wildrift_channel_id, mensagens, "wildrift");
+    for (const n of novas) await marcarNoticiaPostada(env, config.guild_id, n.url);
+    resumo.postadas += novas.length;
+  }
   return resumo;
 }
 
@@ -1966,6 +2016,28 @@ async function rotear(request, env, ctx) {
       return resposta;
     }
 
+    // Imagem das notícias do Wild Rift com a logo do Ward no canto (mesma
+    // camada do canto da arte do patch). Só aceita imagem da Riot.
+    if (url.pathname === "/arte/wildrift.jpg" && request.method === "GET") {
+      const fundo = url.searchParams.get("fundo") ?? "";
+      if (!FUNDO_PERMITIDO.test(fundo)) return new Response("Fundo não permitido.", { status: 400 });
+      const imagem = await fetch(fundo, {
+        cf: {
+          image: {
+            width: 1200,
+            height: 630,
+            fit: "cover",
+            format: "jpeg",
+            quality: 88,
+            draw: [{ url: `${SITE}/arte/marca-ward.png`, top: 0, left: 0 }],
+          },
+        },
+      });
+      const resposta = new Response(imagem.body, imagem);
+      resposta.headers.set("Cache-Control", "public, max-age=2592000, immutable");
+      return resposta;
+    }
+
     // Aviso de página vista, mandado pela própria página (ver receberVista).
     // Responde na hora; a conta é feita depois.
     if (url.pathname === "/v" && request.method === "POST") {
@@ -2035,7 +2107,7 @@ async function rotear(request, env, ctx) {
     // Botão "postar agora": usa o canal que está selecionado no formulário
     // na hora (mesmo que ainda não tenha sido salvo), posta uma vez e volta
     // pra página de config com um aviso — não mexe no estado do cron.
-    const postarMatch = url.pathname.match(/^\/dashboard\/(\d+)\/postar-(patch|promocoes|youtube|pbe)$/);
+    const postarMatch = url.pathname.match(/^\/dashboard\/(\d+)\/postar-(patch|promocoes|youtube|pbe|wildrift)$/);
     if (postarMatch && request.method === "POST") {
       const [, guildId, tipo] = postarMatch;
       const sessao = await pegarSessao(env, request);
@@ -2047,8 +2119,8 @@ async function rotear(request, env, ctx) {
       }
 
       const dados = await request.formData();
-      const campoCanal = { patch: "patch_channel_id", promocoes: "sale_channel_id", youtube: "youtube_channel_id", pbe: "pbe_channel_id" };
-      const campoCargo = { patch: "patch_role_id", promocoes: "sale_role_id", youtube: "youtube_role_id", pbe: "pbe_role_id" };
+      const campoCanal = { patch: "patch_channel_id", promocoes: "sale_channel_id", youtube: "youtube_channel_id", pbe: "pbe_channel_id", wildrift: "wildrift_channel_id" };
+      const campoCargo = { patch: "patch_role_id", promocoes: "sale_role_id", youtube: "youtube_role_id", pbe: "pbe_role_id", wildrift: "wildrift_role_id" };
       const canalId = dados.get(campoCanal[tipo]);
 
       let status = tipo;
@@ -2158,6 +2230,7 @@ async function rotear(request, env, ctx) {
           skins_role_id: cargo("skins_role_id"),
           youtube_role_id: cargo("youtube_role_id"),
           pbe_role_id: cargo("pbe_role_id"),
+          wildrift_role_id: cargo("wildrift_role_id"),
           patch_enabled: dados.get("patch_enabled") === "on",
           patch_channel_id: dados.get("patch_channel_id") || null,
           news_enabled: dados.get("news_enabled") === "on",
@@ -2170,6 +2243,9 @@ async function rotear(request, env, ctx) {
           youtube_channel_id: dados.get("youtube_channel_id") || null,
           pbe_enabled: dados.get("pbe_enabled") === "on",
           pbe_channel_id: dados.get("pbe_channel_id") || null,
+          wildrift_enabled: dados.get("wildrift_enabled") === "on",
+          wildrift_channel_id: dados.get("wildrift_channel_id") || null,
+          wildrift_torneios: dados.get("wildrift_torneios") === "on" ? 1 : 0,
           // Formato do post de patch e ajustes finos (caixinha desmarcada
           // não vem no formulário = desligada).
           patch_formato: dados.get("patch_formato") || "completo",
@@ -2312,6 +2388,10 @@ export default {
         const noticias = vezDasNoticias
           ? await checarNoticias(env).catch((err) => ({ erro: err.message }))
           : { pulado: true };
+        if (vezDasNoticias) {
+          const wr = await checarWildRift(env).catch((err) => ({ erro: err.message }));
+          if (wr.erro || wr.postadas) console.log("wild rift:", JSON.stringify(wr));
+        }
         // A promoção da loja gira uma vez por semana: checar de hora em hora
         // basta. Os vídeos saem a qualquer hora, então vão a cada rodada.
         const promocoes =

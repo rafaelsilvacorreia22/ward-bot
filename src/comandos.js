@@ -36,6 +36,7 @@ export const TIPOS_AVISO = {
   skins: { nome: "Skins novas", coluna: "skins" },
   videos: { nome: "Vídeos", coluna: "youtube" },
   spoilers: { nome: "Spoilers", coluna: "pbe" },
+  wildrift: { nome: "Wild Rift", coluna: "wildrift" },
 };
 const TIPO_AVISO = {
   type: 3,

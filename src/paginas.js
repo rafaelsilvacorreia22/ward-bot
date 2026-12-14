@@ -2029,6 +2029,7 @@ const MENSAGENS_STATUS = {
   promocoes: "✓ Promoções postadas no canal!",
   youtube: "✓ Último vídeo postado no canal!",
   pbe: "✓ Últimos spoilers postados no canal!",
+  wildrift: "✓ Última notícia do Wild Rift postada no canal!",
   sem_canal: "Escolhe um canal antes de postar.",
   erro: "Não consegui postar agora — tenta de novo em instantes.",
   noticia: "✓ Notícia postada no canal!",
@@ -2086,6 +2087,7 @@ function falhasDe(config) {
     ["Skins novas", config?.skins_last_error, config?.skins_last_error_at],
     ["YouTube", config?.youtube_last_error, config?.youtube_last_error_at],
     ["Spoilers", config?.pbe_last_error, config?.pbe_last_error_at],
+    ["Wild Rift", config?.wildrift_last_error, config?.wildrift_last_error_at],
   ].filter(([, erro]) => erro);
 }
 
@@ -2449,7 +2451,7 @@ function quandoBrasil(iso) {
 }
 
 // Quem ligou, desligou ou trocou o canal de algum aviso (pelo site ou pelo /avisos).
-const NOMES_AVISO = { patch: "Patch", news: "Notícias", sale: "Promoções", skins: "Skins novas", youtube: "Vídeos", pbe: "Spoilers" };
+const NOMES_AVISO = { patch: "Patch", news: "Notícias", sale: "Promoções", skins: "Skins novas", youtube: "Vídeos", pbe: "Spoilers", wildrift: "Wild Rift" };
 export function cartaoMudancasAvisos(lista = [], servidores, periodo, nomesVistos = new Map()) {
   const nomes = new Map(servidores.map((g) => [g.id, g.name]));
   const ligaram = lista.filter((m) => m.acao === "ligou").length;
@@ -2573,6 +2575,7 @@ const NOMES_AVISOS = [
   ["Skins", "skins_enabled", "skins_channel_id"],
   ["Vídeos", "youtube_enabled", "youtube_channel_id"],
   ["Spoilers", "pbe_enabled", "pbe_channel_id"],
+  ["Wild Rift", "wildrift_enabled", "wildrift_channel_id"],
 ];
 
 // Painel privado de acompanhamento (rota /admin/uso). Mostra só dados de
@@ -3324,7 +3327,7 @@ export function formularioConfig(servidor, config, canais, salvo, status, notici
         <button class="botao vazado discreto" type="submit" formaction="/dashboard/${servidor.id}/postar-youtube">Postar último vídeo agora</button>
       </div>
       <div class="cartao">
-        <h2>Spoilers <span class="selo-novo">Novo</span></h2>
+        <h2>Spoilers</h2>
         ${avisoDeFalha(config.pbe_last_error, config.pbe_last_error_at)}
         <label class="interruptor">
           <input type="checkbox" name="pbe_enabled" ${config.pbe_enabled ? "checked" : ""}>
@@ -3334,6 +3337,25 @@ export function formularioConfig(servidor, config, canais, salvo, status, notici
         <p class="fraco">Opcional. O PBE é o servidor de testes da Riot: o que aparece lá chega ao LoL
         uma ou duas atualizações depois. O aviso traz a arte de cada skin nova em destaque e os ícones novos.</p>
         <button class="botao vazado discreto" type="submit" formaction="/dashboard/${servidor.id}/postar-pbe">Postar últimos spoilers</button>
+      </div>
+      <div class="cartao">
+        <h2>📱 Wild Rift <span class="selo-novo">Novo</span></h2>
+        ${avisoDeFalha(config.wildrift_last_error, config.wildrift_last_error_at)}
+        <label class="interruptor">
+          <input type="checkbox" name="wildrift_enabled" ${config.wildrift_enabled ? "checked" : ""}>
+          Avisar as notícias oficiais do Wild Rift
+        </label>
+        <label class="campo"><span>Canal</span><select name="wildrift_channel_id">${opcoesCanais(config.wildrift_channel_id)}</select></label>${campoCargo("wildrift_role_id")}
+        <div class="fp-ajustes">
+          <label class="fp-ajuste">
+            <input type="checkbox" name="wildrift_torneios" ${Number(config.wildrift_torneios) ? "checked" : ""}>
+            Incluir os Torneios de Comunidade (saem toda semana)
+          </label>
+        </div>
+        <p class="fraco">Opcional, para quem joga no celular. Notas de atualização, skins, campeões novos e
+        comunicados do <a href="https://wildrift.leagueoflegends.com/pt-br/news/" target="_blank" rel="noopener">site oficial do Wild Rift</a>,
+        com a marca 📱 Wild Rift para não confundir com as notícias do LoL.</p>
+        <button class="botao vazado discreto" type="submit" formaction="/dashboard/${servidor.id}/postar-wildrift">Postar última notícia</button>
       </div>
       <div class="cartao">
         <h2>Build do meta</h2>
