@@ -774,6 +774,7 @@ const ESTILO = `
   .periodos a { padding: 7px 14px; border: 1px solid var(--linha); border-radius: 999px; color: inherit; text-decoration: none; font-size: .9rem; }
   .periodos a:hover { border-color: var(--latao); }
   .periodos a.ativo { background: var(--latao); border-color: var(--latao); color: var(--fundo); font-weight: 600; }
+  .abas-avisos { margin: 0 0 18px; }
   .kpis { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); margin: 20px 0; }
   .graficos { grid-template-columns: repeat(auto-fit, minmax(min(100%, 480px), 1fr)); }
   .kpi { position: relative; display: flex; flex-direction: column; gap: 4px; padding: 16px 16px 40px; background: var(--superficie); border: 1px solid var(--linha); clip-path: var(--degrau-p); min-height: 140px; }
@@ -3266,6 +3267,11 @@ export function formularioConfig(servidor, config, canais, salvo, status, notici
     <p class="fraco dica-cargo">Cada aviso pode <strong>marcar um cargo</strong> quando for postado (por exemplo
     <code>@Patch</code> ou <code>@Skins</code>) — é opcional. Para a marcação notificar as pessoas, o cargo precisa
     estar com <em>"Permitir que qualquer pessoa @mencione este cargo"</em> ligado nas configurações do cargo.</p>
+    <nav class="periodos abas-avisos" id="abas-avisos" aria-label="Jogo dos avisos" hidden>
+      <a href="#lol" data-aba="lol">⚔️ League of Legends</a>
+      <a href="#wildrift" data-aba="wildrift">📱 Wild Rift</a>
+      <a href="#pbe" data-aba="pbe">🧪 PBE (Spoilers)</a>
+    </nav>
     <form method="POST" id="form-config">
       <div class="cartao">
         <h2>Aviso de patch novo</h2>
@@ -3326,7 +3332,7 @@ export function formularioConfig(servidor, config, canais, salvo, status, notici
         com a capa do vídeo e um botão para assistir.</p>
         <button class="botao vazado discreto" type="submit" formaction="/dashboard/${servidor.id}/postar-youtube">Postar último vídeo agora</button>
       </div>
-      <div class="cartao">
+      <div class="cartao" data-aba="pbe">
         <h2>Spoilers</h2>
         ${avisoDeFalha(config.pbe_last_error, config.pbe_last_error_at)}
         <label class="interruptor">
@@ -3338,7 +3344,7 @@ export function formularioConfig(servidor, config, canais, salvo, status, notici
         uma ou duas atualizações depois. O aviso traz a arte de cada skin nova em destaque e os ícones novos.</p>
         <button class="botao vazado discreto" type="submit" formaction="/dashboard/${servidor.id}/postar-pbe">Postar últimos spoilers</button>
       </div>
-      <div class="cartao">
+      <div class="cartao" data-aba="wildrift">
         <h2>📱 Wild Rift <span class="selo-novo">Novo</span></h2>
         ${avisoDeFalha(config.wildrift_last_error, config.wildrift_last_error_at)}
         <label class="interruptor">
@@ -3366,6 +3372,33 @@ export function formularioConfig(servidor, config, canais, salvo, status, notici
       <button class="botao" type="submit">Salvar</button>
       <p class="fraco" id="aviso-autosave">As mudanças salvam sozinhas assim que você marca ou escolhe algo.</p>
       <div class="toast-salvo" id="toast-salvo" role="status" aria-live="polite" hidden></div>
+      <script>
+        (function () {
+          var nav = document.getElementById("abas-avisos");
+          var cartoes = document.querySelectorAll("#form-config > .cartao");
+          if (!nav) return;
+          nav.hidden = false;
+          var status = new URLSearchParams(location.search).get("status");
+          var inicial = (location.hash || "").slice(1) || (status === "wildrift" ? "wildrift" : status === "pbe" ? "pbe" : "lol");
+          function mostrar(aba) {
+            if (!/^(lol|wildrift|pbe)$/.test(aba)) aba = "lol";
+            cartoes.forEach(function (c) { c.hidden = (c.getAttribute("data-aba") || "lol") !== aba; });
+            nav.querySelectorAll("a").forEach(function (a) {
+              var ativo = a.getAttribute("data-aba") === aba;
+              a.classList.toggle("ativo", ativo);
+              if (ativo) a.setAttribute("aria-current", "true"); else a.removeAttribute("aria-current");
+            });
+          }
+          nav.addEventListener("click", function (e) {
+            var a = e.target.closest("a[data-aba]");
+            if (!a) return;
+            e.preventDefault();
+            history.replaceState(null, "", "#" + a.getAttribute("data-aba"));
+            mostrar(a.getAttribute("data-aba"));
+          });
+          mostrar(inicial);
+        })();
+      </script>
       <script>
         (function () {
           var form = document.getElementById("form-config");
