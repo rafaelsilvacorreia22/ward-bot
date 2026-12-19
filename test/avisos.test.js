@@ -59,3 +59,14 @@ test("resumir corta no fim da frase", () => {
   assert.equal(resumir("Primeira frase aqui. Segunda frase bem maior que o limite.", 30), "Primeira frase aqui.");
   assert.equal(resumir("curto", 30), "curto");
 });
+
+test("vídeo no formato player: só a origem e o ▶ Assistir, sem repetir o título", async () => {
+  const { mensagemDoVideo } = await import("../src/avisos.js");
+  const v = { id: "Th8JAVjBRXY", titulo: "Nami Inverno Mágico - Skin Spotlight COMPLETO" };
+  const m = mensagemDoVideo(v, "player", "spotlight");
+  assert.equal(m.content, "-# 🎬 Spotlight Brasil\n[▶ Assistir](https://www.youtube.com/watch?v=Th8JAVjBRXY)");
+  assert.ok(!m.content.includes("Nami"));
+  const cartao = mensagemDoVideo(v, "cartao", "spotlight");
+  assert.ok(JSON.stringify(cartao).includes("Spotlight Brasil"));
+  assert.ok(JSON.stringify(cartao).includes("Nami Inverno"));
+});

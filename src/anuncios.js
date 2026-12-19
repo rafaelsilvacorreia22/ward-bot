@@ -4,6 +4,7 @@
 
 import { CORES, texto, galeria, divisoria, mensagemEmBloco } from "./visual.js";
 import { mensagensDoPatch, opcoesDoPatch } from "./patchnotes.js";
+import { mensagemDoVideo } from "./avisos.js";
 import { buscarLojaEA, noticiaDaLojaEA, buscarNoticiasWildRift, mensagensWildRift, buscarNotasWildRift, ehTorneioDaComunidade, ehNotaDeAtualizacao } from "./noticias.js";
 
 // Coloca uma legenda ("Exemplo: Resumido") em cima de uma mensagem pronta.
@@ -12,6 +13,42 @@ const comLegenda = (legenda, mensagem) => ({ ...mensagem, components: [texto(leg
 // Cada anúncio devolve uma mensagem ou uma lista delas (pode ser assíncrono).
 // `ajuda.patch()` entrega { versao, notas } do patch atual, para exemplos.
 export const ANUNCIOS = {
+  "videos-spotlight": () => {
+    const exemplo = { id: "U-W8YENlsN4", titulo: "Yorick Noel - Skin Spotlight COMPLETO" };
+    const explicacao = mensagemEmBloco(CORES.video, [
+      texto(
+        [
+          "## 🎬 Spotlight Brasil e o formato dos vídeos",
+          "Duas novidades no aviso de **Vídeos**:",
+          "",
+          "**1. Spotlight Brasil, já ligado**",
+          "Os vídeos do canal **Spotlight Brasil** agora chegam junto com os vídeos do canal oficial do LoL: cada **skin nova mostrada por completo** e as **falas em português**. Saem no mesmo canal dos Vídeos.",
+          "Já está **ligado** em todo servidor que tem os Vídeos ligados. Não quer? É só desmarcar a opção no painel, quando quiser.",
+          "",
+          "**2. Você escolhe o formato do post**",
+          "• **Cartão** (o de sempre): capa grande, título e o botão para abrir no YouTube. É o post mais bonito, no visual do Ward.",
+          "• **Player**: um post simples com **▶ Assistir** e o player do YouTube embaixo. Dá o play e **o vídeo toca ali mesmo, sem sair do Discord**.",
+          "Nada muda sozinho: todo mundo continua no **Cartão** até escolher outro.",
+        ].join("\n")
+      ),
+      divisoria(),
+      texto(
+        [
+          "### Como mudar",
+          "Entre em [wardbot.com.br](https://wardbot.com.br/dashboard), abra o seu servidor e vá no cartão **Vídeos do YouTube**:",
+          "• **Formato do post:** escolha **Cartão** ou **Player**.",
+          "• **Incluir os vídeos do Spotlight Brasil:** deixe marcado para receber ou desmarque para tirar.",
+          "Salva sozinho assim que você muda.",
+        ].join("\n")
+      ),
+      galeria([{ url: "https://wardbot.com.br/anuncios/videos-painel.png" }]),
+    ]);
+    // Os dois formatos de verdade, com o mesmo vídeo, para comparar.
+    const cartao = comLegenda("-# 👇 Exemplo do formato **Cartão**", mensagemDoVideo(exemplo, "cartao", "spotlight"));
+    const player = mensagemDoVideo(exemplo, "player", "spotlight");
+    return [explicacao, cartao, { ...player, content: "-# 👇 Exemplo do formato **Player** (dá o play aqui mesmo)\n" + player.content }];
+  },
+
   "wild-rift": async () => {
     const explicacao = mensagemEmBloco(CORES.wildrift, [
       texto(

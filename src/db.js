@@ -40,6 +40,8 @@ export async function pegarConfig(env, guildId) {
       wildrift_last_error: null,
       wildrift_last_error_at: null,
       wrpatch_enabled: 0,
+      youtube_spotlight: 1,
+      youtube_formato: "cartao",
       wrpatch_channel_id: null,
       wrpatch_role_id: null,
       wrpatch_last_error: null,
@@ -64,9 +66,9 @@ export async function salvarConfig(env, guildId, config) {
        patch_role_id, news_role_id, sale_role_id, skins_role_id, youtube_role_id,
        pbe_enabled, pbe_channel_id, pbe_role_id,
        wildrift_enabled, wildrift_channel_id, wildrift_role_id, wildrift_torneios,
-       wrpatch_enabled, wrpatch_channel_id, wrpatch_role_id,
+       wrpatch_enabled, wrpatch_channel_id, wrpatch_role_id, youtube_spotlight, youtube_formato,
        patch_formato, patch_arte, patch_detalhes, patch_skins, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))
      ON CONFLICT(guild_id) DO UPDATE SET
        patch_role_id = excluded.patch_role_id,
        news_role_id = excluded.news_role_id,
@@ -93,6 +95,8 @@ export async function salvarConfig(env, guildId, config) {
        wrpatch_enabled = excluded.wrpatch_enabled,
        wrpatch_channel_id = excluded.wrpatch_channel_id,
        wrpatch_role_id = excluded.wrpatch_role_id,
+       youtube_spotlight = excluded.youtube_spotlight,
+       youtube_formato = excluded.youtube_formato,
        patch_formato = excluded.patch_formato,
        patch_arte = excluded.patch_arte,
        patch_detalhes = excluded.patch_detalhes,
@@ -126,6 +130,8 @@ export async function salvarConfig(env, guildId, config) {
       config.wrpatch_enabled ? 1 : 0,
       config.wrpatch_channel_id ?? null,
       config.wrpatch_role_id ?? null,
+      liga(config.youtube_spotlight),
+      config.youtube_formato === "player" ? "player" : "cartao",
       ["completo", "resumido", "compacto"].includes(config.patch_formato) ? config.patch_formato : "completo",
       liga(config.patch_arte),
       liga(config.patch_detalhes),

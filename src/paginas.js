@@ -851,6 +851,14 @@ const ESTILO = `
   .fp-img.fp-baixa { height: 40px; }
   .fp-skins { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
   .fp-skins span { height: 34px; border-radius: 4px; background: linear-gradient(135deg, #4a2a3a, #2a3a4f); }
+  .fp-previa [hidden] { display: none !important; }
+  .fp-msg-video { border-left-color: #e0303b; }
+  .fp-simples { color: #dbdee1; font-size: 13px; display: flex; flex-direction: column; gap: 6px; }
+  .fp-simples small, .fp-youtube small { color: #949ba4; font-size: 11px; }
+  .fp-link { color: #00a8fc; }
+  .fp-youtube { border-left: 4px solid #ff0000; background: #2b2d31; border-radius: 4px; padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; max-width: 340px; }
+  .fp-youtube b { color: #f2f3f5; font-size: 12px; }
+  .fp-play { height: 110px; font-size: 26px; color: #f2f3f5; }
   .fp-botao { align-self: flex-start; background: #4e5058; color: #f2f3f5; border-radius: 4px; padding: 4px 10px; font-size: 12px; }
 
   .servidor-topo { display: flex; gap: 12px; align-items: center; }
@@ -3174,6 +3182,58 @@ function sugestaoDeCanais(config, canais) {
     </details>`;
 }
 
+// Escolha do formato do post de vídeo (cartão ou player), com prévia como a
+// do patch: escondida até clicar em "Ver prévia".
+function blocoFormatoVideo(config) {
+  const formato = config.youtube_formato === "player" ? "player" : "cartao";
+  const opcao = (valor, nome, desc) => `
+      <label class="fp-opcao">
+        <input type="radio" name="youtube_formato" value="${valor}"${formato === valor ? " checked" : ""}>
+        <span><strong>${nome}</strong><em>${desc}</em></span>
+      </label>`;
+  return `
+    <div class="formato-video">
+      <h3>Formato do post</h3>
+      <div class="fp-opcoes">
+        ${opcao("cartao", "Cartão", "Capa grande, título e botão para o YouTube")}
+        ${opcao("player", "Player", "O vídeo toca dentro do Discord")}
+      </div>
+      <details class="fp-ver">
+        <summary>Ver prévia</summary>
+        <div class="fp-previa" aria-hidden="true">
+          <div class="fp-msg fp-msg-video" data-parte="cartao">
+            <small>🎬 Vídeo novo no canal oficial do LoL</small>
+            <div class="fp-img">capa do vídeo</div>
+            <b class="fp-titulo">Título do vídeo</b>
+            <span class="fp-botao">▶ Assistir no YouTube</span>
+          </div>
+          <div class="fp-simples" data-parte="player">
+            <small>🎬 Vídeo novo no canal oficial do LoL</small>
+            <span class="fp-link">▶ Assistir</span>
+            <div class="fp-youtube">
+              <small>YouTube</small>
+              <b>League of Legends</b>
+              <span class="fp-link">Título do vídeo</span>
+              <div class="fp-img fp-play">▶</div>
+            </div>
+          </div>
+        </div>
+      </details>
+      <script>
+        (function () {
+          var raiz = document.currentScript.closest(".formato-video");
+          function atualizar() {
+            var f = (raiz.querySelector('input[name="youtube_formato"]:checked') || {}).value || "cartao";
+            raiz.querySelector('[data-parte="cartao"]').hidden = f !== "cartao";
+            raiz.querySelector('[data-parte="player"]').hidden = f !== "player";
+          }
+          raiz.addEventListener("change", atualizar);
+          atualizar();
+        })();
+      </script>
+    </div>`;
+}
+
 // Escolha do formato do post de patch (completo, resumido, compacto) com os
 // ajustes finos e uma prévia que muda na hora. Tudo salva sozinho (o
 // formulário inteiro tem salvamento automático).
@@ -3359,7 +3419,14 @@ export function formularioConfig(servidor, config, canais, salvo, status, notici
         <label class="campo"><span>Canal</span><select name="youtube_channel_id">${opcoesCanais(config.youtube_channel_id)}</select></label>${campoCargo("youtube_role_id")}
         <p class="fraco">Trailers, cinemáticas, clipes e lançamentos do
         <a href="https://www.youtube.com/@leagueoflegends/videos" target="_blank" rel="noopener">canal oficial</a>,
-        com a capa do vídeo e um botão para assistir.</p>
+        no formato que você escolher abaixo.</p>
+        ${blocoFormatoVideo(config)}
+        <div class="fp-ajustes">
+          <label class="fp-ajuste">
+            <input type="checkbox" name="youtube_spotlight" ${Number(config.youtube_spotlight ?? 1) ? "checked" : ""}>
+            Incluir os vídeos do <a href="https://www.youtube.com/@SpotlightBrasil/videos" target="_blank" rel="noopener">Spotlight Brasil</a> (skins novas e falas em PT-BR)
+          </label>
+        </div>
         <button class="botao vazado discreto" type="submit" formaction="/dashboard/${servidor.id}/postar-youtube">Postar último vídeo agora</button>
       </div>
       <div class="cartao" data-aba="pbe">

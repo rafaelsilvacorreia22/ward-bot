@@ -124,6 +124,8 @@ import {
   mensagensSkinsNovas,
   buscarVideos,
   mensagemVideo,
+  mensagemDoVideo,
+  CANAL_SPOTLIGHT,
 } from "./avisos.js";
 import { traduzirParaPtBr } from "./traducao.js";
 import { buscarNoticiasWildRift, mensagensWildRift, buscarNotasWildRift, ehTorneioDaComunidade, ehNotaDeAtualizacao } from "./noticias.js";
@@ -663,7 +665,8 @@ async function postarAvisoAgora(env, ctx, { tipo, guildId, canalId, cargoId }) {
     await enviarTodas(mensagens);
   } else {
     const [ultimo] = await buscarVideos(env);
-    await enviarTodas([mensagemVideo(ultimo)]);
+    const formato = (await pegarConfig(env, guildId)).youtube_formato;
+    await enviarTodas([mensagemDoVideo(ultimo, formato, "lol")]);
   }
 }
 
@@ -1200,11 +1203,38 @@ async function checarYoutube(env, apenasGuild) {
 
   const todos = await listarComAvisoLigado(env, "youtube");
   const alvos = apenasGuild ? todos.filter((c) => c.guild_id === apenasGuild) : todos;
-  await enfileirar(env, alvos, (c) => c.canal_do_aviso, novos.map(mensagemVideo), "youtube");
+  for (const formato of ["cartao", "player"]) {
+    const grupo = alvos.filter((c) => (c.youtube_formato === "player" ? "player" : "cartao") === formato);
+    if (grupo.length) await enfileirar(env, grupo, (c) => c.canal_do_aviso, novos.map((v) => mensagemDoVideo(v, formato, "lol")), "youtube");
+  }
   if (!apenasGuild) {
     const atualizados = [...new Set([...videos.map((v) => v.id), ...vistos])].slice(0, 50);
     await salvarEstado(env, "youtube_vistos", JSON.stringify(atualizados));
   }
+  return { novos: novos.length, servidores: alvos.length };
+}
+
+// Spotlight Brasil: vai para quem tem Vídeos ligado e não desligou a opção,
+// no mesmo canal. Na primeira vez só guarda o que já existe.
+async function checarSpotlight(env) {
+  const videos = await buscarVideos(env, CANAL_SPOTLIGHT);
+  let vistos = null;
+  try {
+    vistos = JSON.parse((await pegarEstado(env, "spotlight_vistos")) ?? "null");
+  } catch {}
+  if (!Array.isArray(vistos)) {
+    await salvarEstado(env, "spotlight_vistos", JSON.stringify(videos.map((v) => v.id)));
+    return { primeiraVez: true };
+  }
+  const novos = videos.filter((v) => !vistos.includes(v.id)).slice(0, MAXIMO_VIDEOS_POR_RODADA).reverse();
+  if (!novos.length) return { novos: 0 };
+  const alvos = (await listarComAvisoLigado(env, "youtube")).filter((c) => Number(c.youtube_spotlight ?? 1));
+  for (const formato of ["cartao", "player"]) {
+    const grupo = alvos.filter((c) => (c.youtube_formato === "player" ? "player" : "cartao") === formato);
+    if (grupo.length) await enfileirar(env, grupo, (c) => c.canal_do_aviso, novos.map((v) => mensagemDoVideo(v, formato, "spotlight")), "youtube");
+  }
+  const atualizados = [...new Set([...videos.map((v) => v.id), ...vistos])].slice(0, 50);
+  await salvarEstado(env, "spotlight_vistos", JSON.stringify(atualizados));
   return { novos: novos.length, servidores: alvos.length };
 }
 
@@ -2364,6 +2394,8 @@ async function rotear(request, env, ctx) {
           wildrift_torneios: dados.get("wildrift_torneios") === "on" ? 1 : 0,
           wrpatch_enabled: dados.get("wrpatch_enabled") === "on",
           wrpatch_channel_id: dados.get("wrpatch_channel_id") || null,
+          youtube_spotlight: dados.get("youtube_spotlight") === "on" ? 1 : 0,
+          youtube_formato: dados.get("youtube_formato") === "player" ? "player" : "cartao",
           // Formato do post de patch e ajustes finos (caixinha desmarcada
           // não vem no formulário = desligada).
           patch_formato: dados.get("patch_formato") || "completo",
@@ -2518,6 +2550,8 @@ export default {
             : { pulado: true };
         const skins = await postarSkinsNovas(env).catch((err) => ({ erro: err.message }));
         const youtube = await checarYoutube(env).catch((err) => ({ erro: err.message }));
+        const spotlight = await checarSpotlight(env).catch((err) => ({ erro: err.message }));
+        if (spotlight.erro || spotlight.novos) console.log("spotlight:", JSON.stringify(spotlight));
         // Retrato do bot para o gráfico de crescimento do painel: uma vez por
         // hora basta (vale o último do dia). A faxina dos visitantes únicos,
         // uma vez por dia.

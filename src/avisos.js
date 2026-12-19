@@ -219,11 +219,31 @@ const PAGINA_VIDEOS = "https://www.youtube.com/@leagueoflegends/videos";
 // Data API (gratuita) o bot usa a API oficial; sem ela, lê a própria página
 // de vídeos do canal, que é mais frágil — o YouTube muda esse HTML de tempos
 // em tempos.
-export async function buscarVideos(env) {
+// Spotlight Brasil: skins novas por completo e falas em PT-BR.
+export const CANAL_SPOTLIGHT = { id: "UCfmC6SVii-_Fvz35LrU4Ttw", pagina: "https://www.youtube.com/@SpotlightBrasil/videos" };
+
+// Feed RSS do canal: leve, mas o YouTube já o deixou fora do ar antes.
+async function videosDoFeed(canalId) {
+  const res = await fetch(`https://www.youtube.com/feeds/videos.xml?channel_id=${canalId}`);
+  if (!res.ok) return null;
+  const xml = await res.text();
+  const decodificar = (s) => s.replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">");
+  const videos = [...xml.matchAll(/<entry>[\s\S]*?<yt:videoId>([\w-]{11})<\/yt:videoId>[\s\S]*?<title>([^<]*)<\/title>/g)].map((m) => ({
+    id: m[1],
+    titulo: decodificar(m[2]),
+  }));
+  return videos.length ? videos.slice(0, 8) : null;
+}
+
+export async function buscarVideos(env, canal = { id: CANAL_YOUTUBE, pagina: PAGINA_VIDEOS }) {
+  if (canal.id !== CANAL_YOUTUBE) {
+    const doFeed = await videosDoFeed(canal.id).catch(() => null);
+    if (doFeed) return doFeed;
+  }
   const chave = (env.YOUTUBE_API_KEY ?? "").trim();
   if (chave) {
     // Playlist de uploads do canal: mesmo id, com "UU" no lugar de "UC".
-    const playlist = `UU${CANAL_YOUTUBE.slice(2)}`;
+    const playlist = `UU${canal.id.slice(2)}`;
     const res = await fetch(
       `https://www.googleapis.com/youtube/v3/playlistItems?part=snippet&maxResults=8&playlistId=${playlist}&key=${encodeURIComponent(chave)}`
     );
@@ -236,7 +256,7 @@ export async function buscarVideos(env) {
     }));
   }
 
-  const res = await fetch(PAGINA_VIDEOS, {
+  const res = await fetch(canal.pagina, {
     headers: {
       "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0 Safari/537.36",
       "Accept-Language": "pt-BR,pt;q=0.9",
@@ -265,11 +285,25 @@ export async function buscarVideos(env) {
 // botão para assistir. Troca feita a pedido: neste formato o Discord não
 // mostra o player embutido (a prévia de link não existe aqui), então o vídeo
 // abre no YouTube pelo botão.
-export function mensagemVideo(video) {
+// Formato "player": mensagem simples com o link atrás de "▶ Assistir", para o
+// Discord mostrar o player e o vídeo tocar ali mesmo (o cartão não tem
+// player). O título já aparece no player, então não se repete no texto.
+const ORIGEM_VIDEO = { lol: "Vídeo novo no canal oficial do LoL", spotlight: "Spotlight Brasil" };
+
+export function mensagemVideoPlayer(video, origem = "lol") {
+  return { content: `-# 🎬 ${ORIGEM_VIDEO[origem] ?? ORIGEM_VIDEO.lol}\n[▶ Assistir](https://www.youtube.com/watch?v=${video.id})` };
+}
+
+// O post de vídeo no formato que o servidor escolheu ("cartao" é o padrão).
+export function mensagemDoVideo(video, formato = "cartao", origem = "lol") {
+  return formato === "player" ? mensagemVideoPlayer(video, origem) : mensagemVideo(video, origem);
+}
+
+export function mensagemVideo(video, origem = "lol") {
   const url = `https://www.youtube.com/watch?v=${video.id}`;
   return mensagemEmBloco(CORES.video, [
     galeria([{ url: video.capa ?? `https://i.ytimg.com/vi/${video.id}/maxresdefault.jpg` }]),
-    texto(`-# 🎬 Vídeo novo no canal oficial do LoL\n## ${video.titulo.slice(0, 250)}`),
+    texto(`-# 🎬 ${ORIGEM_VIDEO[origem] ?? ORIGEM_VIDEO.lol}\n## ${video.titulo.slice(0, 250)}`),
     linhaDeBotoes(botaoLink("▶ Assistir no YouTube", url)),
   ]);
 }
