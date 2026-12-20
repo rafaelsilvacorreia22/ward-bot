@@ -125,6 +125,7 @@ import {
   buscarVideos,
   mensagemVideo,
   mensagemDoVideo,
+  comCapa,
   CANAL_SPOTLIGHT,
 } from "./avisos.js";
 import { traduzirParaPtBr } from "./traducao.js";
@@ -664,7 +665,7 @@ async function postarAvisoAgora(env, ctx, { tipo, guildId, canalId, cargoId }) {
     if (!mensagens.length) throw new Error("nenhuma skin nova guardada");
     await enviarTodas(mensagens);
   } else {
-    const [ultimo] = await buscarVideos(env);
+    const ultimo = await comCapa((await buscarVideos(env))[0]);
     const formato = (await pegarConfig(env, guildId)).youtube_formato;
     await enviarTodas([mensagemDoVideo(ultimo, formato, "lol")]);
   }
@@ -1196,9 +1197,9 @@ async function checarYoutube(env, apenasGuild) {
   }
 
   // Do mais antigo para o mais novo, para o canal ficar cronológico.
-  const novos = apenasGuild
+  const novos = await Promise.all((apenasGuild
     ? videos.slice(0, 1)
-    : videos.filter((v) => !vistos.includes(v.id)).slice(0, MAXIMO_VIDEOS_POR_RODADA).reverse();
+    : videos.filter((v) => !vistos.includes(v.id)).slice(0, MAXIMO_VIDEOS_POR_RODADA).reverse()).map(comCapa));
   if (!novos.length) return { novos: 0 };
 
   const todos = await listarComAvisoLigado(env, "youtube");
@@ -1226,7 +1227,7 @@ async function checarSpotlight(env) {
     await salvarEstado(env, "spotlight_vistos", JSON.stringify(videos.map((v) => v.id)));
     return { primeiraVez: true };
   }
-  const novos = videos.filter((v) => !vistos.includes(v.id)).slice(0, MAXIMO_VIDEOS_POR_RODADA).reverse();
+  const novos = await Promise.all(videos.filter((v) => !vistos.includes(v.id)).slice(0, MAXIMO_VIDEOS_POR_RODADA).reverse().map(comCapa));
   if (!novos.length) return { novos: 0 };
   const alvos = (await listarComAvisoLigado(env, "youtube")).filter((c) => Number(c.youtube_spotlight ?? 1));
   for (const formato of ["cartao", "player"]) {

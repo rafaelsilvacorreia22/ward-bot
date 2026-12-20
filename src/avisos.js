@@ -281,6 +281,19 @@ export async function buscarVideos(env, canal = { id: CANAL_YOUTUBE, pagina: PAG
   return videos;
 }
 
+// Nem todo vídeo tem a capa em alta (maxresdefault): os enviados em
+// resolução baixa só têm as menores, e a grande dá 404 ("Falha ao carregar a
+// imagem" no Discord). Confere antes e cai para a maior que existir.
+export async function comCapa(video) {
+  if (video.capa) return video;
+  for (const tamanho of ["maxresdefault", "sddefault"]) {
+    const url = `https://i.ytimg.com/vi/${video.id}/${tamanho}.jpg`;
+    const ok = await fetch(url, { method: "HEAD" }).then((r) => r.ok).catch(() => false);
+    if (ok) return { ...video, capa: url };
+  }
+  return { ...video, capa: `https://i.ytimg.com/vi/${video.id}/hqdefault.jpg` };
+}
+
 // Mesmo visual dos outros avisos: a capa grande do vídeo, o título e um
 // botão para assistir. Troca feita a pedido: neste formato o Discord não
 // mostra o player embutido (a prévia de link não existe aqui), então o vídeo
