@@ -109,3 +109,14 @@ test("quem mexeu nos avisos: diferença e cartão", async () => {
   assert.match(html, /10\/12 · 00:15/);
   assert.match(html, /pelo \/avisos/);
 });
+
+test("Spotlight fica no cartão de Skins novas, com formato próprio", async () => {
+  const { formularioConfig } = await import("../src/paginas.js");
+  const html = formularioConfig({ id: "100000000000000009", name: "X" }, { guild_id: "1", spotlight_formato: "player", youtube_formato: "cartao" }, [], false, null, [], []);
+  const skins = html.slice(html.indexOf("<h2>Skins novas</h2>"), html.indexOf("<h2>Vídeos do YouTube</h2>"));
+  assert.match(skins, /name="youtube_spotlight"/);
+  assert.match(skins, /name="spotlight_formato" value="player" checked/);
+  const videos = html.slice(html.indexOf("<h2>Vídeos do YouTube</h2>"));
+  assert.doesNotMatch(videos, /name="youtube_spotlight"/);
+  assert.match(videos, /name="youtube_formato" value="cartao" checked/);
+});

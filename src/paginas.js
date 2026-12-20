@@ -3184,16 +3184,16 @@ function sugestaoDeCanais(config, canais) {
 
 // Escolha do formato do post de vídeo (cartão ou player), com prévia como a
 // do patch: escondida até clicar em "Ver prévia".
-function blocoFormatoVideo(config) {
-  const formato = config.youtube_formato === "player" ? "player" : "cartao";
+function blocoFormatoVideo(config, campo = "youtube_formato", titulo = "Formato do post", origem = "Vídeo novo no canal oficial do LoL", canalYt = "League of Legends") {
+  const formato = config[campo] === "player" ? "player" : "cartao";
   const opcao = (valor, nome, desc) => `
       <label class="fp-opcao">
-        <input type="radio" name="youtube_formato" value="${valor}"${formato === valor ? " checked" : ""}>
+        <input type="radio" name="${campo}" value="${valor}"${formato === valor ? " checked" : ""}>
         <span><strong>${nome}</strong><em>${desc}</em></span>
       </label>`;
   return `
     <div class="formato-video">
-      <h3>Formato do post</h3>
+      <h3>${titulo}</h3>
       <div class="fp-opcoes">
         ${opcao("cartao", "Cartão", "Capa grande, título e botão para o YouTube")}
         ${opcao("player", "Player", "O vídeo toca dentro do Discord")}
@@ -3202,17 +3202,17 @@ function blocoFormatoVideo(config) {
         <summary>Ver prévia</summary>
         <div class="fp-previa" aria-hidden="true">
           <div class="fp-msg fp-msg-video" data-parte="cartao">
-            <small>🎬 Vídeo novo no canal oficial do LoL</small>
+            <small>🎬 ${origem}</small>
             <div class="fp-img">capa do vídeo</div>
             <b class="fp-titulo">Título do vídeo</b>
             <span class="fp-botao">▶ Assistir no YouTube</span>
           </div>
           <div class="fp-simples" data-parte="player">
-            <small>🎬 Vídeo novo no canal oficial do LoL</small>
+            <small>🎬 ${origem}</small>
             <span class="fp-link">▶ Assistir</span>
             <div class="fp-youtube">
               <small>YouTube</small>
-              <b>League of Legends</b>
+              <b>${canalYt}</b>
               <span class="fp-link">Título do vídeo</span>
               <div class="fp-img fp-play">▶</div>
             </div>
@@ -3223,7 +3223,7 @@ function blocoFormatoVideo(config) {
         (function () {
           var raiz = document.currentScript.closest(".formato-video");
           function atualizar() {
-            var f = (raiz.querySelector('input[name="youtube_formato"]:checked') || {}).value || "cartao";
+            var f = (raiz.querySelector('input[name="${campo}"]:checked') || {}).value || "cartao";
             raiz.querySelector('[data-parte="cartao"]').hidden = f !== "cartao";
             raiz.querySelector('[data-parte="player"]').hidden = f !== "player";
           }
@@ -3408,6 +3408,13 @@ export function formularioConfig(servidor, config, canais, salvo, status, notici
         </label>
         <label class="campo"><span>Canal</span><select name="skins_channel_id">${opcoesCanais(config.skins_channel_id)}</select></label>${campoCargo("skins_role_id")}
         <p class="fraco">Sai junto com o patch em que as skins entram no jogo, com a arte de cada uma.</p>
+        <div class="fp-ajustes">
+          <label class="fp-ajuste">
+            <input type="checkbox" name="youtube_spotlight" ${Number(config.youtube_spotlight ?? 1) ? "checked" : ""}>
+            Incluir os vídeos do <a href="https://www.youtube.com/@SpotlightBrasil/videos" target="_blank" rel="noopener">Spotlight Brasil</a>: cada skin nova mostrada por completo e as falas em PT-BR, neste mesmo canal
+          </label>
+        </div>
+        ${blocoFormatoVideo(config, "spotlight_formato", "Formato dos vídeos do Spotlight", "Spotlight Brasil", "Spotlight Brasil")}
       </div>
       <div class="cartao">
         <h2>Vídeos do YouTube</h2>
@@ -3421,12 +3428,6 @@ export function formularioConfig(servidor, config, canais, salvo, status, notici
         <a href="https://www.youtube.com/@leagueoflegends/videos" target="_blank" rel="noopener">canal oficial</a>,
         no formato que você escolher abaixo.</p>
         ${blocoFormatoVideo(config)}
-        <div class="fp-ajustes">
-          <label class="fp-ajuste">
-            <input type="checkbox" name="youtube_spotlight" ${Number(config.youtube_spotlight ?? 1) ? "checked" : ""}>
-            Incluir os vídeos do <a href="https://www.youtube.com/@SpotlightBrasil/videos" target="_blank" rel="noopener">Spotlight Brasil</a> (skins novas e falas em PT-BR)
-          </label>
-        </div>
         <button class="botao vazado discreto" type="submit" formaction="/dashboard/${servidor.id}/postar-youtube">Postar último vídeo agora</button>
       </div>
       <div class="cartao" data-aba="pbe">

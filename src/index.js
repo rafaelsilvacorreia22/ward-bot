@@ -1255,8 +1255,10 @@ async function apagarPostPendente(env, POR_RODADA = 4) {
   await salvarEstado(env, "apagar_post_resultado", JSON.stringify(feitos.slice(-40)));
 }
 
-// Spotlight Brasil: vai para quem tem Vídeos ligado e não desligou a opção,
-// no mesmo canal. Na primeira vez só guarda o que já existe.
+// Spotlight Brasil: quase todo vídeo do canal é skin nova ou falas de skin,
+// então vai para o canal de Skins novas (de quem tem Skins ligado e não
+// desligou a opção), no formato escolhido no cartão de Skins, com o cargo de Skins. Na
+// primeira vez só guarda o que já existe.
 async function checarSpotlight(env) {
   const videos = await buscarVideos(env, CANAL_SPOTLIGHT);
   let vistos = null;
@@ -1269,10 +1271,10 @@ async function checarSpotlight(env) {
   }
   const novos = await Promise.all(videos.filter((v) => !vistos.includes(v.id)).slice(0, MAXIMO_VIDEOS_POR_RODADA).reverse().map(comCapa));
   if (!novos.length) return { novos: 0 };
-  const alvos = (await listarComAvisoLigado(env, "youtube")).filter((c) => Number(c.youtube_spotlight ?? 1));
+  const alvos = (await listarComAvisoLigado(env, "skins")).filter((c) => Number(c.youtube_spotlight ?? 1));
   for (const formato of ["cartao", "player"]) {
-    const grupo = alvos.filter((c) => (c.youtube_formato === "player" ? "player" : "cartao") === formato);
-    if (grupo.length) await enfileirar(env, grupo, (c) => c.canal_do_aviso, novos.map((v) => mensagemDoVideo(v, formato, "spotlight")), "youtube");
+    const grupo = alvos.filter((c) => (c.spotlight_formato === "player" ? "player" : "cartao") === formato);
+    if (grupo.length) await enfileirar(env, grupo, (c) => c.canal_do_aviso, novos.map((v) => mensagemDoVideo(v, formato, "spotlight")), "skins");
   }
   const atualizados = [...new Set([...videos.map((v) => v.id), ...vistos])].slice(0, 50);
   await salvarEstado(env, "spotlight_vistos", JSON.stringify(atualizados));
@@ -2437,6 +2439,7 @@ async function rotear(request, env, ctx) {
           wrpatch_channel_id: dados.get("wrpatch_channel_id") || null,
           youtube_spotlight: dados.get("youtube_spotlight") === "on" ? 1 : 0,
           youtube_formato: dados.get("youtube_formato") === "player" ? "player" : "cartao",
+          spotlight_formato: dados.get("spotlight_formato") === "player" ? "player" : "cartao",
           // Formato do post de patch e ajustes finos (caixinha desmarcada
           // não vem no formulário = desligada).
           patch_formato: dados.get("patch_formato") || "completo",
