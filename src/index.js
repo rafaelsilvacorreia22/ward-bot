@@ -1215,6 +1215,46 @@ async function checarYoutube(env, apenasGuild) {
   return { novos: novos.length, servidores: alvos.length };
 }
 
+// Limpeza de posts do Ward feita pelo cron, sem precisar de login: grave em
+// bot_state "apagar_post" uma lista [{"canal": "...", "contem": "..."}] pelo
+// wrangler. Apaga as mensagens do bot nas últimas 50 de cada canal que
+// contêm o texto, POR_RODADA canais por vez (limite de sub-requests do plano
+// free). O que fez fica em "apagar_post_resultado".
+async function apagarPostPendente(env, POR_RODADA = 4) {
+  let pedidos;
+  try {
+    pedidos = JSON.parse((await pegarEstado(env, "apagar_post")) || "[]");
+  } catch {
+    pedidos = [];
+  }
+  if (!Array.isArray(pedidos)) pedidos = [pedidos];
+  if (!pedidos.length) return;
+  const agora = pedidos.slice(0, POR_RODADA);
+  await salvarEstado(env, "apagar_post", JSON.stringify(pedidos.slice(POR_RODADA)));
+  let feitos = [];
+  try {
+    feitos = JSON.parse((await pegarEstado(env, "apagar_post_resultado")) || "[]");
+    if (!Array.isArray(feitos)) feitos = [];
+  } catch {}
+  const eu = await api(env, "/users/@me");
+  for (const { canal, contem } of agora) {
+    try {
+      const recentes = await api(env, `/channels/${canal}/messages?limit=50`);
+      let apagadas = 0;
+      for (const m of recentes) {
+        if (m.author?.id === eu.id && JSON.stringify(m).includes(contem)) {
+          await apagarMensagem(env, canal, m.id);
+          apagadas++;
+        }
+      }
+      feitos.push({ canal, apagadas });
+    } catch (err) {
+      feitos.push({ canal, erro: motivoDiscord(err) });
+    }
+  }
+  await salvarEstado(env, "apagar_post_resultado", JSON.stringify(feitos.slice(-40)));
+}
+
 // Spotlight Brasil: vai para quem tem Vídeos ligado e não desligou a opção,
 // no mesmo canal. Na primeira vez só guarda o que já existe.
 async function checarSpotlight(env) {
@@ -2502,6 +2542,7 @@ export default {
           // Fila de avisos primeiro: é o que tem gente esperando.
           const fila = await drenarFila(env, 30).catch((err) => ({ erro: err.message }));
           if (fila.enviados || fila.erro) console.log("fila:", JSON.stringify(fila));
+          await apagarPostPendente(env).catch(ignorar("apagar-post"));
           const emojis = await sincronizarEmojis(env).catch((err) => ({ erro: err.message }));
           if (!emojis.completo) console.log("emojis:", JSON.stringify(emojis));
           // Só trabalha quando sai patch novo (ver varrerSkinsNovas).
