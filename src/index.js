@@ -119,6 +119,9 @@ import {
 import {
   buscarPromocoes,
   assinaturaPromocoes,
+  promocaoNova,
+  juntarAssinaturas,
+  semanaDaPromocao,
   mensagemPromocoes,
   varrerSkinsNovas,
   mensagensSkinsNovas,
@@ -1055,11 +1058,9 @@ const dadosDaPaginaDePromocoes = (lista) => ({
 
 async function checarPromocoes(env, apenasGuild) {
   const lista = await buscarPromocoes(env);
+  // buscarPromocoes já descarta promoção vencida (em 22/12 o OP.GG devolveu a
+  // de 29/11) e escolhe entre as duas fontes a que tem a semana atual.
   if (!lista.length) return { vazia: true };
-  // A fonte às vezes devolve uma promoção que já acabou (aconteceu em 22/12,
-  // voltou a de 29/11): não posta nem guarda nada, espera a lista atual.
-  const fim = Date.parse(lista[0]?.termina ?? "");
-  if (Number.isFinite(fim) && fim < Date.now()) return { vencida: lista[0].termina };
   const assinatura = assinaturaPromocoes(lista);
   // Vitrine da inicial: as quatro com maior desconto.
   await salvarEstado(
@@ -1072,7 +1073,7 @@ async function checarPromocoes(env, apenasGuild) {
   await salvarEstado(env, "promocoes_atuais", JSON.stringify(dadosDaPaginaDePromocoes(lista))).catch(ignorar("index"));
 
   const anterior = await pegarEstado(env, "promocoes_assinatura");
-  if (!apenasGuild && (!anterior || anterior === assinatura)) {
+  if (!apenasGuild && (!anterior || !promocaoNova(anterior, assinatura))) {
     if (!anterior) await salvarEstado(env, "promocoes_assinatura", assinatura);
     return { mudou: false, primeiraVez: !anterior };
   }
@@ -1083,9 +1084,9 @@ async function checarPromocoes(env, apenasGuild) {
   // Assunto = a semana da promoção (data de fim): a lista do OP.GG cresce ao
   // longo da semana, e cada versão nova substitui a anterior no canal.
   await enfileirar(env, alvos, (c) => c.canal_do_aviso, [corpo], "promocoes", {
-    substituir: `promo:${lista[0]?.termina ?? ""}`,
+    substituir: `promo:${semanaDaPromocao(lista[0].termina)}`,
   });
-  if (!apenasGuild) await salvarEstado(env, "promocoes_assinatura", assinatura);
+  if (!apenasGuild) await salvarEstado(env, "promocoes_assinatura", juntarAssinaturas(anterior, assinatura));
   return { mudou: true, skins: lista.length, servidores: alvos.length };
 }
 

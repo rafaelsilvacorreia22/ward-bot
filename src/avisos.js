@@ -25,9 +25,95 @@ const dataCurta = (iso) =>
 
 // ---------- promoções da loja ----------
 
-// A Riot não publica a loja em API nenhuma; o OP.GG publica (mesma API aberta
-// do /build). A promoção gira uma vez por semana.
-export async function buscarPromocoes(env) {
+// A Riot não publica a loja em API nenhuma. Duas fontes, a que tiver a semana
+// atual primeiro ganha: o OP.GG (mesma API aberta do /build) e a página de
+// promoções do lolskins.io. Em dezembro de 2026 o OP.GG travou em novembro
+// por semanas, por isso a segunda. A promoção gira uma vez por semana.
+const SEMANA_MS = 7 * 86400000;
+// Número da semana da promoção, igual nas duas fontes mesmo que o horário de
+// fim venha diferente (a promoção acaba na virada de domingo para segunda).
+export const semanaDaPromocao = (termina) => Math.floor(Date.parse(termina) / SEMANA_MS);
+
+// Fica só com a promoção da semana atual: as que já acabaram saem, e de
+// várias semanas ainda abertas fica a mais nova.
+export function semanaAtual(lista, agora = Date.now()) {
+  const abertas = lista.filter((s) => Date.parse(s.termina) > agora);
+  if (!abertas.length) return [];
+  const ultima = Math.max(...abertas.map((s) => semanaDaPromocao(s.termina)));
+  return abertas.filter((s) => semanaDaPromocao(s.termina) === ultima);
+}
+
+export async function buscarPromocoes(env, agora = Date.now()) {
+  const [opgg, lolskins] = await Promise.all([
+    buscarPromocoesOpgg(env).then((l) => semanaAtual(l, agora)).catch(() => []),
+    buscarPromocoesLolskins(env).then((l) => semanaAtual(l, agora)).catch(() => []),
+  ]);
+  return escolherPromocoes(opgg, lolskins);
+}
+
+// A semana mais nova ganha; na mesma semana, a lista mais completa.
+export function escolherPromocoes(...listas) {
+  const validas = listas.filter((l) => l.length);
+  if (!validas.length) return [];
+  validas.sort((a, b) => semanaDaPromocao(b[0].termina) - semanaDaPromocao(a[0].termina) || b.length - a.length);
+  return validas[0].sort((a, b) => b.desconto - a.desconto);
+}
+
+const MESES_EN = { January: 0, February: 1, March: 2, April: 3, May: 4, June: 5, July: 6, August: 7, September: 8, October: 9, November: 10, December: 11 };
+
+// Lê os cartões da página (campeão e número da skin no link, preço com e sem
+// desconto) e a data de fim do título "December 21, 2026 to December 28, 2026".
+export function lerPaginaLolskins(html) {
+  const fim = html.match(/[A-Z][a-z]+ \d{1,2}, \d{4} to ([A-Z][a-z]+) (\d{1,2}), (\d{4})/);
+  if (!fim || !(fim[1] in MESES_EN)) return { termina: null, cartoes: [] };
+  const termina = new Date(Date.UTC(Number(fim[3]), MESES_EN[fim[1]], Number(fim[2]))).toISOString();
+  const cartoes = [];
+  const vistos = new Set();
+  const re = /href="\/champion\/([A-Za-z]+)\/skin\/(\d+)\/"[\s\S]*?<b[^>]*>([\d,]+) RP<\/b>\s*<s[^>]*>([\d,]+) RP<\/s>/g;
+  for (const m of html.matchAll(re)) {
+    // O trecho entre o link e o preço não pode atravessar outro cartão.
+    if (m[0].indexOf('href="/champion/', 1) !== -1) continue;
+    const chave = `${m[1]}/${m[2]}`;
+    if (vistos.has(chave)) continue;
+    vistos.add(chave);
+    cartoes.push({ campeao: m[1], num: Number(m[2]), preco: Number(m[3].replace(/,/g, "")), precoCheio: Number(m[4].replace(/,/g, "")) });
+  }
+  return { termina, cartoes };
+}
+
+export async function buscarPromocoesLolskins(env) {
+  const res = await fetch("https://lolskins.io/skin-sale/", { headers: { "user-agent": "Mozilla/5.0 (compatible; WardBot)" } });
+  if (!res.ok) throw new Error(`lolskins -> ${res.status}`);
+  const { termina, cartoes } = lerPaginaLolskins(await res.text());
+  if (!termina || !cartoes.length) return [];
+  const porArquivo = new Map((await todosOsCampeoes(env, await versaoAtual())).map((c) => [c.arquivoImagem, c]));
+  const lista = cartoes
+    .filter((c) => porArquivo.has(c.campeao))
+    .map((c) => ({ ...c, skinId: porArquivo.get(c.campeao).id * 1000 + c.num }));
+  // Nome em português: a tabela de skins que o Ward já conhece.
+  const nomes = new Map();
+  if (env?.DB && lista.length) {
+    const { results } = await env.DB.prepare(
+      `SELECT skin_id, nome FROM skins_conhecidas WHERE skin_id IN (${lista.map(() => "?").join(",")})`
+    )
+      .bind(...lista.map((s) => s.skinId))
+      .all();
+    for (const r of results) nomes.set(r.skin_id, r.nome);
+  }
+  return lista
+    .filter((s) => nomes.has(s.skinId))
+    .map((s) => ({
+      skinId: s.skinId,
+      nome: nomes.get(s.skinId),
+      arquivoCampeao: s.campeao,
+      preco: s.preco,
+      precoCheio: s.precoCheio,
+      desconto: Math.round((1 - s.preco / s.precoCheio) * 100),
+      termina,
+    }));
+}
+
+async function buscarPromocoesOpgg(env) {
   const dados = await chamarOpgg(
     {
       lang: "pt_BR",
@@ -61,7 +147,28 @@ export const assinaturaPromocoes = (lista) =>
   lista
     .map((s) => s.skinId)
     .sort((a, b) => a - b)
-    .join(",") + `@${lista[0]?.termina ?? ""}`;
+    .join(",") + `@${lista[0]?.termina ? semanaDaPromocao(lista[0].termina) : ""}`;
+
+// Vale postar? Só quando é outra semana, ou quando a mesma semana ganhou skin
+// que ainda não saiu (o OP.GG completa a lista aos poucos). A mesma promoção
+// vinda da outra fonte, ou com menos skins, não sai de novo.
+export function promocaoNova(anterior, atual) {
+  if (!anterior) return true;
+  const [idsAntes, semanaAntes] = String(anterior).split("@");
+  const [idsAgora, semanaAgora] = String(atual).split("@");
+  if (semanaAntes !== semanaAgora) return true;
+  const ja = new Set(idsAntes.split(","));
+  return idsAgora.split(",").some((id) => id && !ja.has(id));
+}
+
+// Junta o que já saiu nesta semana com a lista nova, para a próxima comparação.
+export function juntarAssinaturas(anterior, atual) {
+  const [idsAntes, semanaAntes] = String(anterior ?? "").split("@");
+  const [idsAgora, semanaAgora] = String(atual).split("@");
+  if (semanaAntes !== semanaAgora) return atual;
+  const ids = [...new Set([...idsAntes.split(","), ...idsAgora.split(",")].filter(Boolean))].sort((x, y) => x - y);
+  return `${ids.join(",")}@${semanaAgora}`;
+}
 
 // Visual novo (ver visual.js): as artes das maiores promoções em grade no
 // topo e a lista com preço cheio riscado.
