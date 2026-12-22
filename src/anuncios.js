@@ -13,6 +13,24 @@ const comLegenda = (legenda, mensagem) => ({ ...mensagem, components: [texto(leg
 // Cada anúncio devolve uma mensagem ou uma lista delas (pode ser assíncrono).
 // `ajuda.patch()` entrega { versao, notas } do patch atual, para exemplos.
 export const ANUNCIOS = {
+  "hotfix-promocoes": () => [
+    mensagemEmBloco(CORES.promocao, [
+      texto(
+        [
+          "## 🛠️ Correção: Skins em promoção",
+          "Na madrugada de hoje (22/12) o Ward postou a promoção **antiga, de novembro**, e em alguns servidores ela saiu **duas vezes**. Já está corrigido:",
+          "",
+          "• **Os posts repetidos foram apagados.** Ficou só um em cada servidor.",
+          "• **A promoção desta semana (até 27/12) sai hoje às 12h30 (UTC), 9h30 no horário de Brasília**, já com a nova fonte.",
+          "• **Duas fontes de promoções:** o site que o Ward usava travou em novembro. Agora ele confere duas fontes e usa a que trouxer a semana atual primeiro, então não fica mais sem a promoção da semana.",
+          "• **Promoção vencida não sai mais**, e a mesma semana não é postada duas vezes, mesmo vindo das duas fontes.",
+          "",
+          "Você não precisa fazer nada: as configurações do seu servidor continuam iguais. Viu algo estranho? Conta pra gente aqui no suporte.",
+        ].join("\n")
+      ),
+    ]),
+  ],
+
   "videos-spotlight": () => {
     const exemplo = { id: "GjAty6B4oNw", titulo: "Nilah Cosmos Negro - Skin Spotlight PREVIA" };
     const explicacao = mensagemEmBloco(CORES.video, [

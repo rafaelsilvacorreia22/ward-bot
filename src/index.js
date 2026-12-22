@@ -60,6 +60,7 @@ import {
   salvarLinkPublico,
   registrarErroEnvio,
   limparErroEnvio,
+  COLUNAS_ERRO,
   listarTodasConfigs,
   registrarUsoComando,
   listarUsoComandos,
@@ -552,6 +553,10 @@ async function drenarFila(env, limite) {
   }
   // Envio que deu certo prova que o canal voltou a funcionar: limpa o erro.
   for (const [funcao, guilds] of deuCerto) {
+    // Envio sem aviso no painel (anúncio do suporte) não tem erro a limpar.
+    // Antes isso derrubava a rodada depois do envio, e a mensagem ficava na
+    // fila para sair de novo.
+    if (!(funcao in COLUNAS_ERRO)) continue;
     consultas.push(...[...guilds].map((g) => limparErroEnvio(env, g, funcao, { soConsulta: true })));
   }
   if (consultas.length) await env.DB.batch(consultas);

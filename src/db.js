@@ -219,7 +219,7 @@ export async function marcarNoticiaPostada(env, guildId, url) {
 // Colunas de erro por função. O mapa é fixo aqui no código e `colunasDe`
 // recusa chave desconhecida — então o nome de coluna que entra no SQL abaixo
 // nunca vem de fora, mantendo a regra do topo do arquivo.
-const COLUNAS_ERRO = {
+export const COLUNAS_ERRO = {
   patch: { texto: "patch_last_error", quando: "patch_last_error_at" },
   noticias: { texto: "news_last_error", quando: "news_last_error_at" },
   promocoes: { texto: "sale_last_error", quando: "sale_last_error_at" },
