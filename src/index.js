@@ -451,12 +451,21 @@ const ERRO_DEFINITIVO = /-> (400|403|404)\b|50001|50013/;
 
 // Manda até `limite` mensagens da fila, na ordem em que entraram.
 async function drenarFila(env, limite) {
+  // Reserva o lote numa consulta só (atômica): se o outro cron estiver
+  // esvaziando a fila no mesmo minuto, ele não pega estas linhas. A reserva
+  // vence em 5 minutos, caso esta execução morra no meio.
   const { results } = await env.DB.prepare(
-    "SELECT id, guild_id, canal_id, corpo, funcao, grupo, tentativas FROM envios_pendentes ORDER BY id LIMIT ?"
+    `UPDATE envios_pendentes SET reservado_ate = datetime('now', '+5 minutes')
+     WHERE id IN (SELECT id FROM envios_pendentes
+                  WHERE reservado_ate IS NULL OR reservado_ate < datetime('now')
+                  ORDER BY id LIMIT ?)
+     RETURNING id, guild_id, canal_id, corpo, funcao, grupo, tentativas`
   )
     .bind(limite)
     .all();
   if (!results.length) return { enviados: 0 };
+  results.sort((a, b) => a.id - b.id);
+  const tentados = new Set();
 
   // Último post atualizável de cada servidor/função que aparece no lote —
   // uma consulta só para o lote inteiro.
@@ -478,6 +487,7 @@ async function drenarFila(env, limite) {
   const deuCerto = new Map(); // funcao -> Set(guild)
   let enviados = 0;
   for (const envio of results) {
+    tentados.add(envio.id);
     try {
       const enviada = await enviarMensagem(env, envio.canal_id, JSON.parse(envio.corpo));
       if (envio.funcao === "pbe" && enviada?.id) pbeEnviadas.push({ canal: envio.canal_id, id: enviada.id, corpo: envio.corpo });
@@ -500,13 +510,16 @@ async function drenarFila(env, limite) {
       deuCerto.get(envio.funcao).add(envio.guild_id);
     } catch (err) {
       // Discord pedindo calma: para a rodada, o resto fica para a próxima.
-      if (/-> 429\b/.test(err.message)) break;
+      if (/-> 429\b/.test(err.message)) {
+        tentados.delete(envio.id);
+        break;
+      }
       console.log(`Falha ao enviar para ${envio.guild_id}:`, err.message);
       if (ERRO_DEFINITIVO.test(err.message) || envio.tentativas >= 2) {
         remover.push(envio.id);
         await registrarErroEnvio(env, envio.guild_id, envio.funcao, err.message).catch(ignorar("index"));
       } else {
-        await env.DB.prepare("UPDATE envios_pendentes SET tentativas = tentativas + 1 WHERE id = ?")
+        await env.DB.prepare("UPDATE envios_pendentes SET tentativas = tentativas + 1, reservado_ate = NULL WHERE id = ?")
           .bind(envio.id)
           .run();
       }
@@ -514,6 +527,13 @@ async function drenarFila(env, limite) {
   }
 
   const consultas = [];
+  // O que ficou sem tentar (Discord pediu calma) volta para a fila na hora.
+  const naoTentados = results.filter((e) => !remover.includes(e.id) && !tentados.has(e.id)).map((e) => e.id);
+  if (naoTentados.length) {
+    consultas.push(
+      env.DB.prepare(`UPDATE envios_pendentes SET reservado_ate = NULL WHERE id IN (${naoTentados.map(() => "?").join(",")})`).bind(...naoTentados)
+    );
+  }
   if (remover.length) {
     consultas.push(
       env.DB.prepare(`DELETE FROM envios_pendentes WHERE id IN (${remover.map(() => "?").join(",")})`).bind(...remover)
@@ -1036,6 +1056,10 @@ const dadosDaPaginaDePromocoes = (lista) => ({
 async function checarPromocoes(env, apenasGuild) {
   const lista = await buscarPromocoes(env);
   if (!lista.length) return { vazia: true };
+  // A fonte às vezes devolve uma promoção que já acabou (aconteceu em 22/12,
+  // voltou a de 29/11): não posta nem guarda nada, espera a lista atual.
+  const fim = Date.parse(lista[0]?.termina ?? "");
+  if (Number.isFinite(fim) && fim < Date.now()) return { vencida: lista[0].termina };
   const assinatura = assinaturaPromocoes(lista);
   // Vitrine da inicial: as quatro com maior desconto.
   await salvarEstado(
@@ -1220,6 +1244,66 @@ async function checarYoutube(env, apenasGuild) {
 // wrangler. Apaga as mensagens do bot nas últimas 50 de cada canal que
 // contêm o texto, POR_RODADA canais por vez (limite de sub-requests do plano
 // free). O que fez fica em "apagar_post_resultado".
+// Posts repetidos do Ward: grave em bot_state "repetidos" uma lista
+// [{"canal": "...", "apagar": false}]. O cron lê as últimas 30 mensagens de
+// cada canal, acha as do bot com o mesmo conteúdo e, com apagar=true, deixa só
+// a mais antiga. O relatório fica em "repetidos_resultado".
+async function repetidosPendentes(env, POR_RODADA = 4) {
+  let pedidos;
+  try {
+    pedidos = JSON.parse((await pegarEstado(env, "repetidos")) || "[]");
+  } catch {
+    pedidos = [];
+  }
+  if (!Array.isArray(pedidos) || !pedidos.length) return;
+  const agora = pedidos.slice(0, POR_RODADA);
+  await salvarEstado(env, "repetidos", JSON.stringify(pedidos.slice(POR_RODADA)));
+  let feitos = [];
+  try {
+    feitos = JSON.parse((await pegarEstado(env, "repetidos_resultado")) || "[]");
+    if (!Array.isArray(feitos)) feitos = [];
+  } catch {}
+  const eu = await api(env, "/users/@me");
+  for (const { canal, apagar } of agora) {
+    try {
+      // Só os dos últimos 3 dias: o que é antigo não é o problema de agora.
+      const desde = Date.now() - 3 * 86400000;
+      const recentes = (await api(env, `/channels/${canal}/messages?limit=30`)).filter(
+        (m) => m.author?.id === eu.id && Date.parse(m.timestamp) > desde
+      );
+      // Compara só os textos e os endereços das imagens: o resto (ids,
+      // endereços assinados do Discord) muda de uma mensagem para outra.
+      const textos = (m) => {
+        const partes = [m.content ?? ""];
+        const andar = (c) => {
+          if (!c || typeof c !== "object") return;
+          if (typeof c.content === "string") partes.push(c.content);
+          if (typeof c.media?.url === "string") partes.push(c.media.url);
+          for (const v of Object.values(c)) if (Array.isArray(v)) v.forEach(andar);
+          if (c.component) andar(c.component);
+        };
+        (m.components ?? []).forEach(andar);
+        return partes.join("|");
+      };
+      // Do mais antigo para o mais novo: o primeiro de cada conteúdo fica.
+      const vistos = new Map();
+      const repetidas = [];
+      for (const m of [...recentes].reverse()) {
+        const chave = textos(m);
+        if (chave.replace(/\|/g, "").length < 20) continue;
+        if (vistos.has(chave)) repetidas.push({ id: m.id, em: m.timestamp, original: vistos.get(chave), trecho: chave.slice(0, 160) });
+        else vistos.set(chave, m.id);
+      }
+      let apagadas = 0;
+      if (apagar) for (const r of repetidas) { await apagarMensagem(env, canal, r.id); apagadas++; }
+      feitos.push({ canal, do_bot: recentes.length, repetidas, apagadas });
+    } catch (err) {
+      feitos.push({ canal, erro: motivoDiscord(err) });
+    }
+  }
+  await salvarEstado(env, "repetidos_resultado", JSON.stringify(feitos.slice(-40)));
+}
+
 async function apagarPostPendente(env, POR_RODADA = 4) {
   let pedidos;
   try {
@@ -2546,6 +2630,7 @@ export default {
           const fila = await drenarFila(env, 30).catch((err) => ({ erro: err.message }));
           if (fila.enviados || fila.erro) console.log("fila:", JSON.stringify(fila));
           await apagarPostPendente(env).catch(ignorar("apagar-post"));
+          await repetidosPendentes(env).catch(ignorar("repetidos"));
           const emojis = await sincronizarEmojis(env).catch((err) => ({ erro: err.message }));
           if (!emojis.completo) console.log("emojis:", JSON.stringify(emojis));
           // Só trabalha quando sai patch novo (ver varrerSkinsNovas).
