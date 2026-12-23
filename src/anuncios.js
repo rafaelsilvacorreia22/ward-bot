@@ -6,6 +6,8 @@ import { CORES, texto, galeria, divisoria, mensagemEmBloco } from "./visual.js";
 import { mensagensDoPatch, opcoesDoPatch } from "./patchnotes.js";
 import { mensagemDoVideo } from "./avisos.js";
 import { buscarLojaEA, noticiaDaLojaEA, buscarNoticiasWildRift, mensagensWildRift, buscarNotasWildRift, ehTorneioDaComunidade, ehNotaDeAtualizacao } from "./noticias.js";
+import { novidadesWR, spotlightsWR, skinEmPortugues, nomeDaSkin, mensagemNovidadeWR, mensagemSkinWR } from "./wrredes.js";
+import { comCapa } from "./avisos.js";
 
 // Coloca uma legenda ("Exemplo: Resumido") em cima de uma mensagem pronta.
 const comLegenda = (legenda, mensagem) => ({ ...mensagem, components: [texto(legenda), ...mensagem.components] });
@@ -65,6 +67,61 @@ export const ANUNCIOS = {
     const cartao = comLegenda("-# 👇 Exemplo do formato **Cartão**", mensagemDoVideo(exemplo, "cartao", "spotlight"));
     const player = mensagemDoVideo(exemplo, "player", "spotlight");
     return [explicacao, cartao, { ...player, content: "-# 👇 Exemplo do formato **Player** (dá o play aqui mesmo)\n" + player.content }];
+  },
+
+  "wild-rift-completo": async (ajuda) => {
+    const explicacao = mensagemEmBloco(CORES.wildrift, [
+      texto(
+        [
+          "## 📱 O Wild Rift chegou completo no Ward",
+          "Builds, skins, vídeos e novidades para quem joga no celular.",
+          "",
+          "**Tudo vem desligado.** Se o seu servidor é só de LoL no PC, nada muda e você não precisa fazer nada.",
+        ].join("\n")
+      ),
+      divisoria(),
+      texto(
+        [
+          "### 🎮 Builds do Wild Rift",
+          "• `/wr-build`: itens, runas, feitiços e ordem das habilidades, por rota.",
+          "• `/wr-build-aram`: a build do ARAM e do AAA ARAM.",
+          "Os comandos **só aparecem no servidor que ligar**. O `/build` do LoL continua igual, e só quem usa o comando vê a resposta.",
+          "",
+          "### 🔔 Avisos, cada um no canal que você escolher",
+          "• **✨ Novidades:** o que o Wild Rift Brasil publica no dia a dia, com imagens e vídeos curtos.",
+          "• **🎨 Skins novas:** cada skin mostrada dentro do jogo, em vídeo.",
+          "• **🎬 Vídeos:** trailers e prévias do canal oficial brasileiro.",
+          "• **📄 Patch** e **📰 Notícias:** as mudanças de cada versão e os comunicados da Riot.",
+        ].join("\n")
+      ),
+      divisoria(),
+      texto(
+        [
+          "### Como ligar",
+          "**1.** Entre em [wardbot.com.br](https://wardbot.com.br/dashboard) e abra o seu servidor.",
+          "**2.** Clique na aba **📱 Wild Rift**.",
+          "**3.** Ligue só o que quiser e escolha o canal de cada aviso. Salva sozinho.",
+          "",
+          "Nas **Skins** e nos **Vídeos** dá para escolher o formato: **Cartão** (capa grande) ou **Player** (toca aqui mesmo no Discord).",
+          "Prefere ligar pelo Discord? Os avisos também estão no `/avisos ligar`. As builds ligam só pelo site.",
+        ].join("\n")
+      ),
+      galeria([{ url: "https://wardbot.com.br/anuncios/wild-rift-painel.png" }]),
+    ]);
+    // Exemplos de verdade, do mesmo jeito que chegam no canal. Fonte fora do
+    // ar só tira o exemplo dela: a explicação sai de qualquer forma.
+    const [novidades, skins] = await Promise.all([novidadesWR().catch(() => []), spotlightsWR().catch(() => [])]);
+    const publicacao = novidades.find((n) => n.tipo === "publicacao");
+    const exemplos = [];
+    if (skins[0]) {
+      // De preferência uma com nome oficial em português.
+      const recentes = skins.slice(0, 5);
+      const nomes = await Promise.all(recentes.map((s) => skinEmPortugues(ajuda.env, s.titulo).catch(() => nomeDaSkin(s.titulo))));
+      const i = Math.max(0, nomes.findIndex((n, j) => n !== nomeDaSkin(recentes[j].titulo)));
+      exemplos.push(comLegenda("-# 👇 Exemplo de **Skins novas**", mensagemSkinWR(await comCapa(recentes[i]), nomes[i], "cartao")));
+    }
+    if (publicacao) exemplos.push(comLegenda("-# 👇 Exemplo de **Novidades**", mensagemNovidadeWR(publicacao)));
+    return [explicacao, ...exemplos];
   },
 
   "wild-rift": async () => {

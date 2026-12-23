@@ -1942,7 +1942,7 @@ async function rotear(request, env, ctx) {
       const chave = `anuncio_${id}_${canal}`;
       if (await pegarEstado(env, chave)) return json({ ok: false, erro: "esse anúncio já foi postado nesse canal" }, 409);
       try {
-        const ajuda = { patch: async () => { const versao = await versaoAtual(); return { versao, notas: await notasDoPatch(env, versao) }; } };
+        const ajuda = { env, patch: async () => { const versao = await versaoAtual(); return { versao, notas: await notasDoPatch(env, versao) }; } };
         const montado = await ANUNCIOS[id](ajuda);
         const ids = [];
         for (const corpo of Array.isArray(montado) ? montado : [montado]) ids.push((await enviarMensagem(env, canal, corpo))?.id);

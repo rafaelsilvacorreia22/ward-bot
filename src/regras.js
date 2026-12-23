@@ -6,7 +6,7 @@ import { SITE } from "./discord.js";
 
 // Wild Rift completo (comandos, vídeos, skins e novidades): enquanto for
 // false, as opções só aparecem no servidor de testes (Gamepass Brasil).
-export const WR_LIBERADO = false;
+export const WR_LIBERADO = true;
 const SERVIDOR_DE_TESTES = "1049008778588201111";
 export const temWildRiftCompleto = (guildId) => WR_LIBERADO || guildId === SERVIDOR_DE_TESTES;
 
