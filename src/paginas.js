@@ -3,6 +3,7 @@
 
 import { FRAGMENTOS } from "./builds.js";
 import { faltaConfigurar } from "./db.js";
+import { temWildRiftCompleto } from "./regras.js";
 import { SITE } from "./discord.js";
 import { versaoPublica } from "./riot.js";
 
@@ -2047,6 +2048,9 @@ const MENSAGENS_STATUS = {
   pbe: "✓ Últimos spoilers postados no canal!",
   wildrift: "✓ Última notícia do Wild Rift postada no canal!",
   wrpatch: "✓ Últimas notas de atualização do Wild Rift postadas no canal!",
+  wrvideos: "✓ Último vídeo do Wild Rift postado no canal!",
+  wrskins: "✓ Última skin do Wild Rift postada no canal!",
+  wrsocial: "✓ Última novidade do Wild Rift postada no canal!",
   sem_canal: "Escolhe um canal antes de postar.",
   erro: "Não consegui postar agora — tenta de novo em instantes.",
   noticia: "✓ Notícia postada no canal!",
@@ -2106,6 +2110,9 @@ function falhasDe(config) {
     ["Spoilers", config?.pbe_last_error, config?.pbe_last_error_at],
     ["Wild Rift · Notícias", config?.wildrift_last_error, config?.wildrift_last_error_at],
     ["Wild Rift · Notas", config?.wrpatch_last_error, config?.wrpatch_last_error_at],
+    ["Wild Rift · Vídeos", config?.wrvideos_last_error, config?.wrvideos_last_error_at],
+    ["Wild Rift · Skins", config?.wrskins_last_error, config?.wrskins_last_error_at],
+    ["Wild Rift · Novidades", config?.wrsocial_last_error, config?.wrsocial_last_error_at],
   ].filter(([, erro]) => erro);
 }
 
@@ -2469,7 +2476,7 @@ function quandoBrasil(iso) {
 }
 
 // Quem ligou, desligou ou trocou o canal de algum aviso (pelo site ou pelo /avisos).
-const NOMES_AVISO = { patch: "Patch", news: "Notícias", sale: "Promoções", skins: "Skins novas", youtube: "Vídeos", pbe: "Spoilers", wildrift: "Wild Rift · Notícias", wrpatch: "Wild Rift · Notas" };
+const NOMES_AVISO = { patch: "Patch", news: "Notícias", sale: "Promoções", skins: "Skins novas", youtube: "Vídeos", pbe: "Spoilers", wildrift: "Wild Rift · Notícias", wrpatch: "Wild Rift · Notas", wrvideos: "Wild Rift · Vídeos", wrskins: "Wild Rift · Skins", wrsocial: "Wild Rift · Novidades", wrcomandos: "Wild Rift · Comandos" };
 export function cartaoMudancasAvisos(lista = [], servidores, periodo, nomesVistos = new Map()) {
   const nomes = new Map(servidores.map((g) => [g.id, g.name]));
   const ligaram = lista.filter((m) => m.acao === "ligou").length;
@@ -2600,6 +2607,9 @@ const NOMES_AVISOS = [
   ["Spoilers", "pbe_enabled", "pbe_channel_id"],
   ["WR Notícias", "wildrift_enabled", "wildrift_channel_id"],
   ["WR Notas", "wrpatch_enabled", "wrpatch_channel_id"],
+  ["WR Vídeos", "wrvideos_enabled", "wrvideos_channel_id"],
+  ["WR Skins", "wrskins_enabled", "wrskins_channel_id"],
+  ["WR Novidades", "wrsocial_enabled", "wrsocial_channel_id"],
 ];
 
 // Painel privado de acompanhamento (rota /admin/uso). Mostra só dados de
@@ -3447,7 +3457,19 @@ export function formularioConfig(servidor, config, canais, salvo, status, notici
         uma ou duas atualizações depois. O aviso traz a arte de cada skin nova em destaque e os ícones novos.</p>
         <button class="botao vazado discreto" type="submit" formaction="/dashboard/${servidor.id}/postar-pbe">Postar últimos spoilers</button>
       </div>
+${!temWildRiftCompleto(servidor.id) ? "" : `
       <div class="cartao" data-aba="wildrift">
+        <h2>🎮 Builds do Wild Rift <span class="selo-novo">Novo</span></h2>
+        <label class="interruptor">
+          <input type="checkbox" name="wrcomandos_enabled" ${Number(config.wrcomandos_enabled ?? 0) ? "checked" : ""}>
+          Mostrar os comandos do Wild Rift neste servidor
+        </label>
+        <p><code>/wr-build</code> traz itens, runas, feitiços e habilidades por rota.
+        <code>/wr-build-aram</code> traz a build do ARAM e do AAA ARAM.</p>
+        <p class="fraco">Desligado, os comandos nem aparecem no Discord. O <code>/build</code> do LoL de PC continua igual
+        nos dois casos. Qualquer pessoa do servidor pode usar, e só ela vê a resposta.</p>
+      </div>
+`}      <div class="cartao" data-aba="wildrift">
         <h2>📄 Notas de atualização do Wild Rift <span class="selo-novo">Novo</span></h2>
         ${avisoDeFalha(config.wrpatch_last_error, config.wrpatch_last_error_at)}
         <label class="interruptor">
@@ -3478,7 +3500,43 @@ export function formularioConfig(servidor, config, canais, salvo, status, notici
         com a marca 📱 Wild Rift para não confundir com as notícias do LoL.</p>
         <button class="botao vazado discreto" type="submit" formaction="/dashboard/${servidor.id}/postar-wildrift">Postar última notícia</button>
       </div>
-      <div class="cartao">
+${!temWildRiftCompleto(servidor.id) ? "" : `
+      <div class="cartao" data-aba="wildrift">
+        <h2>✨ Novidades do Wild Rift <span class="selo-novo">Novo</span></h2>
+        ${avisoDeFalha(config.wrsocial_last_error, config.wrsocial_last_error_at)}
+        <label class="interruptor">
+          <input type="checkbox" name="wrsocial_enabled" ${config.wrsocial_enabled ? "checked" : ""}>
+          Repostar as novidades do canal oficial
+        </label>
+        <label class="campo"><span>Canal</span><select name="wrsocial_channel_id">${opcoesCanais(config.wrsocial_channel_id)}</select></label>${campoCargo("wrsocial_role_id")}
+        <p class="fraco">Prévias, campeões, eventos e brincadeiras que o <a href="https://www.youtube.com/@wildriftBR/posts" target="_blank" rel="noopener">Wild Rift Brasil</a> publica no dia a dia: imagens e vídeos curtos, em português.</p>
+        <button class="botao vazado discreto" type="submit" formaction="/dashboard/${servidor.id}/postar-wrsocial">Postar última novidade</button>
+      </div>
+      <div class="cartao" data-aba="wildrift">
+        <h2>🎨 Skins novas do Wild Rift <span class="selo-novo">Novo</span></h2>
+        ${avisoDeFalha(config.wrskins_last_error, config.wrskins_last_error_at)}
+        <label class="interruptor">
+          <input type="checkbox" name="wrskins_enabled" ${config.wrskins_enabled ? "checked" : ""}>
+          Avisar cada skin nova, com o vídeo dela
+        </label>
+        <label class="campo"><span>Canal</span><select name="wrskins_channel_id">${opcoesCanais(config.wrskins_channel_id)}</select></label>${campoCargo("wrskins_role_id")}
+        <p class="fraco">Cada skin mostrada por completo dentro do jogo, pelo <a href="https://www.youtube.com/@SkinSpotlightsWildRift/videos" target="_blank" rel="noopener">SkinSpotlights Wild Rift</a>.</p>
+        ${blocoFormatoVideo(config, "wrskins_formato", "Formato do post", "Skin nova do Wild Rift", "SkinSpotlights Wild Rift")}
+        <button class="botao vazado discreto" type="submit" formaction="/dashboard/${servidor.id}/postar-wrskins">Postar última skin</button>
+      </div>
+      <div class="cartao" data-aba="wildrift">
+        <h2>🎬 Vídeos do Wild Rift <span class="selo-novo">Novo</span></h2>
+        ${avisoDeFalha(config.wrvideos_last_error, config.wrvideos_last_error_at)}
+        <label class="interruptor">
+          <input type="checkbox" name="wrvideos_enabled" ${config.wrvideos_enabled ? "checked" : ""}>
+          Avisar os vídeos novos do canal oficial
+        </label>
+        <label class="campo"><span>Canal</span><select name="wrvideos_channel_id">${opcoesCanais(config.wrvideos_channel_id)}</select></label>${campoCargo("wrvideos_role_id")}
+        <p class="fraco">Trailers, prévias de atualização e apresentação de campeões do <a href="https://www.youtube.com/@wildriftBR/videos" target="_blank" rel="noopener">canal oficial brasileiro</a>.</p>
+        ${blocoFormatoVideo(config, "wrvideos_formato", "Formato do post", "Vídeo novo do Wild Rift", "WildRiftBR")}
+        <button class="botao vazado discreto" type="submit" formaction="/dashboard/${servidor.id}/postar-wrvideos">Postar último vídeo</button>
+      </div>
+`}      <div class="cartao">
         <h2>Build do meta</h2>
         <p>Não precisa configurar: qualquer pessoa do servidor pode usar
         <code>/build</code> (ou <code>/build-aram</code>) em qualquer canal onde o Ward consiga responder.</p>
@@ -3494,7 +3552,7 @@ export function formularioConfig(servidor, config, canais, salvo, status, notici
           if (!nav) return;
           nav.hidden = false;
           var status = new URLSearchParams(location.search).get("status");
-          var inicial = (location.hash || "").slice(1) || (status === "wildrift" ? "wildrift" : status === "pbe" ? "pbe" : "lol");
+          var inicial = (location.hash || "").slice(1) || (/^w(ildrift|r)/.test(status || "") ? "wildrift" : status === "pbe" ? "pbe" : "lol");
           function mostrar(aba) {
             if (!/^(lol|wildrift|pbe)$/.test(aba)) aba = "lol";
             cartoes.forEach(function (c) { c.hidden = (c.getAttribute("data-aba") || "lol") !== aba; });
@@ -3532,7 +3590,7 @@ export function formularioConfig(servidor, config, canais, salvo, status, notici
             salvando = true;
             aviso("Salvando…");
             fetch(form.action || location.href, { method: "POST", body: new FormData(form), headers: { "X-Autosave": "1" }, credentials: "same-origin" })
-              .then(function (r) { if (!r.ok) throw new Error(r.status); aviso("✓ Salvo"); })
+              .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (d) { aviso(d.aviso || "✓ Salvo", !!d.aviso); })
               .catch(function () { aviso("Não consegui salvar — tenta de novo ou clique em Salvar lá embaixo.", true); })
               .finally(function () { salvando = false; if (pendente) { pendente = false; salvar(); } });
           }

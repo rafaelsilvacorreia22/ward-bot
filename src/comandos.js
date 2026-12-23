@@ -2,6 +2,7 @@
 // estiver, sem precisar registrar servidor a servidor.
 
 import { ignorar } from "./log.js";
+import { WR_LIBERADO } from "./regras.js";
 import { RESPOSTA, EFEMERA, editarResposta, enviarFollowup, mapaDeEmojis, emoji } from "./discord.js";
 import {
   versaoAtual,
@@ -38,6 +39,11 @@ export const TIPOS_AVISO = {
   spoilers: { nome: "Spoilers", coluna: "pbe" },
   wildrift: { nome: "Wild Rift · Notícias", coluna: "wildrift" },
   wrpatch: { nome: "Wild Rift · Notas de atualização", coluna: "wrpatch" },
+  ...(WR_LIBERADO && {
+  wrvideos: { nome: "Wild Rift · Vídeos", coluna: "wrvideos" },
+  wrskins: { nome: "Wild Rift · Skins novas", coluna: "wrskins" },
+  wrsocial: { nome: "Wild Rift · Novidades", coluna: "wrsocial" },
+  }),
 };
 const TIPO_AVISO = {
   type: 3,

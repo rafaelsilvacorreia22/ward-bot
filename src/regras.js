@@ -4,6 +4,12 @@
 import { FLAG_V2 } from "./visual.js";
 import { SITE } from "./discord.js";
 
+// Wild Rift completo (comandos, vídeos, skins e novidades): enquanto for
+// false, as opções só aparecem no servidor de testes (Gamepass Brasil).
+export const WR_LIBERADO = false;
+const SERVIDOR_DE_TESTES = "1049008778588201111";
+export const temWildRiftCompleto = (guildId) => WR_LIBERADO || guildId === SERVIDOR_DE_TESTES;
+
 // Põe a menção do cargo no começo da mensagem e libera só aquele cargo para
 // ser marcado (todo o resto continua sem marcar ninguém — ver semMencoes).
 // No layout novo a menção vai num texto antes do bloco colorido.

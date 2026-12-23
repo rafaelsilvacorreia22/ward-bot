@@ -137,6 +137,10 @@ import { buscarNoticiasWildRift, mensagensWildRift, buscarNotasWildRift, ehTorne
 import { buscarNoticias, mensagemDaNoticia, buscarLojaEA, lojaEAAberta, noticiaDaLojaEA, urlArteDaLoja } from "./noticias.js";
 import { buscarNotas, mensagensDoPatch, camadasDaArte, FUNDO_PERMITIDO, opcoesDoPatch, chaveDasOpcoes } from "./patchnotes.js";
 import { varrerPbe, mensagensDoPbe, novidadesAgora, corrigirPostsSemNome, traducoesQueChegaram, mensagemTraduzida } from "./pbe.js";
+import { COMANDOS_WR, ASSINATURA_WR, aplicarComandosWR, comandosWRPendentes } from "./wrcomandos.js";
+import { ICONES_WR } from "./wrnomes.js";
+import { atualizarElenco, atualizarProximaBuild } from "./wrbuilds.js";
+import { CANAL_WR, videosWR, spotlightsWR, novidadesWR, ehRecente, mensagemVideoWR, mensagemNovidadeWR, mensagemSkinWR, skinEmPortugues } from "./wrredes.js";
 import { montarServidorDeSuporte } from "./suporte.js";
 
 // Texto do perfil do Ward no Discord (até 400 caracteres). O painel vem logo
@@ -155,7 +159,7 @@ const DESCRICAO_DO_APP = [
   "💬 Dúvidas ou sugestões: https://discord.gg/RcTKhsbpRC",
 ].join("\n");
 import { ANUNCIOS } from "./anuncios.js";
-import { comCargo, ehRobo, caminhoParaContar, origemDaVisita } from "./regras.js";
+import { temWildRiftCompleto, comCargo, ehRobo, caminhoParaContar, origemDaVisita } from "./regras.js";
 
 // Os dois crons do wrangler.jsonc. O texto tem que bater exatamente com o de
 // lá — é por ele que o scheduled sabe qual dos dois disparou.
@@ -166,7 +170,8 @@ const SO_NO_SERVIDOR = {
   data: { content: "Esse comando só funciona dentro do servidor.", flags: EFEMERA },
 };
 
-const COMANDOS_LIMITADOS = new Set(["build", "build-aram", "counter"]);
+const COMANDOS_LIMITADOS = new Set(["build", "build-aram", "counter", "wr-build", "wr-build-aram"]);
+Object.assign(COMANDOS, COMANDOS_WR);
 
 function ackAdiado(efemera) {
   return { type: RESPOSTA.ADIAR_MENSAGEM, data: efemera ? { flags: EFEMERA } : {} };
@@ -345,6 +350,8 @@ const FONTES_VIGIADAS = {
   promocoes: "Skins em promoção — a API do OP.GG não respondeu.",
   youtube: "Vídeos do YouTube — a página do canal mudou ou o YouTube recusou (vale configurar a YOUTUBE_API_KEY).",
   opgg: "/build e /counter — o OP.GG está recusando as consultas; o bot está respondendo com a última build guardada.",
+  wrbuilds: "/wr-build do Wild Rift — os sites de build não respondem ou mudaram; o bot está usando as últimas builds guardadas.",
+  wrredes: "Vídeos, skins e novidades do Wild Rift — o YouTube recusou ou mudou a página.",
   discord: "Discord — o bot não conseguiu falar com a API do Discord (token inválido ou Discord fora do ar).",
 };
 
@@ -447,6 +454,9 @@ const COLUNA_CARGO = {
   pbe: "pbe_role_id",
   wildrift: "wildrift_role_id",
   wrpatch: "wrpatch_role_id",
+  wrvideos: "wrvideos_role_id",
+  wrskins: "wrskins_role_id",
+  wrsocial: "wrsocial_role_id",
 };
 
 // Erro que tentar de novo não resolve: o Discord recusou o conteúdo (400),
@@ -686,6 +696,13 @@ async function postarAvisoAgora(env, ctx, { tipo, guildId, canalId, cargoId }) {
     if (!noticia) throw new Error("nenhuma nota de atualização do Wild Rift na lista");
     await enviarTodas(mensagensWildRift(noticia, await buscarNotasWildRift(env, noticia)));
     await marcarNoticiaPostada(env, guildId, noticia.url);
+  } else if (AVISOS_REDES_WR[tipo]) {
+    // O mais recente do Wild Rift desse tipo (vídeo, skin ou novidade).
+    const aviso = AVISOS_REDES_WR[tipo];
+    const [ultimo] = await aviso.buscar();
+    if (!ultimo) throw new Error(`nada para postar em ${tipo}`);
+    const formato = (await pegarConfig(env, guildId))[`${tipo}_formato`];
+    await enviarTodas([await aviso.montar(env, ultimo)(formato)]);
   } else if (tipo === "skins") {
     // As últimas que chegaram ao jogo (as mesmas da vitrine do site).
     const ultimas = JSON.parse((await pegarEstado(env, "vitrine_skins")) || "[]");
@@ -708,7 +725,7 @@ async function registrarComandosSeMudou(env) {
 }
 
 // /avisos: o painel do site dentro do Discord.
-const TIPO_INTERNO = { patch: "patch", noticias: "noticias", promocoes: "promocoes", skins: "skins", videos: "youtube", spoilers: "pbe", wildrift: "wildrift", wrpatch: "wrpatch" };
+const TIPO_INTERNO = { patch: "patch", noticias: "noticias", promocoes: "promocoes", skins: "skins", videos: "youtube", spoilers: "pbe", wildrift: "wildrift", wrpatch: "wrpatch", wrvideos: "wrvideos", wrskins: "wrskins", wrsocial: "wrsocial" };
 const FALHAS_AVISOS = {
   sem_permissao: "O Ward não tem permissão para postar nesse canal. Libere **Ver canal**, **Enviar mensagens** e **Inserir links** para o Ward e tente de novo.",
   canal_sumiu: "Esse canal não existe mais. Escolha outro.",
@@ -965,6 +982,92 @@ async function checarWildRift(env, apenasGuild) {
     }
   }
   return resumo;
+}
+
+// Vídeos, skins e novidades do Wild Rift. montar() devolve uma função
+// formato -> mensagem, para preparar capa e nome da skin uma vez só.
+const AVISOS_REDES_WR = {
+  wrvideos: {
+    buscar: () => videosWR(CANAL_WR),
+    montar: (env, v) => async (formato) => mensagemVideoWR(await comCapa(v), formato),
+  },
+  wrskins: {
+    buscar: spotlightsWR,
+    montar: (env, v) => async (formato) => mensagemSkinWR(await comCapa(v), await skinEmPortugues(env, v.titulo), formato),
+  },
+  wrsocial: { buscar: novidadesWR, montar: (env, n) => async () => mensagemNovidadeWR(n) },
+};
+
+// Mesma regra dos vídeos do LoL: o "já visto" é global, e na primeira vez só
+// memoriza. Além disso só entra o que saiu nos últimos dias (ver ehRecente).
+async function checarRedesWR(env, tipo) {
+  const aviso = AVISOS_REDES_WR[tipo];
+  const itens = await aviso.buscar();
+  const chave = `${tipo}_vistos`;
+  let vistos = null;
+  try {
+    vistos = JSON.parse((await pegarEstado(env, chave)) ?? "null");
+  } catch {}
+  if (!Array.isArray(vistos)) {
+    await salvarEstado(env, chave, JSON.stringify(itens.map((i) => i.id)));
+    return { primeiraVez: true };
+  }
+  // Do mais antigo para o mais novo; o que passar do limite fica para a próxima.
+  const novos = itens.filter((i) => !vistos.includes(i.id) && ehRecente(i)).reverse().slice(0, MAXIMO_VIDEOS_POR_RODADA);
+  if (!novos.length) return { novos: 0 };
+  const alvos = await listarComAvisoLigado(env, tipo);
+  for (const formato of ["cartao", "player"]) {
+    const grupo = alvos.filter((c) => (c[`${tipo}_formato`] === "player" ? "player" : "cartao") === formato);
+    if (!grupo.length) continue;
+    const mensagens = [];
+    for (const n of novos) mensagens.push(await aviso.montar(env, n)(formato));
+    await enfileirar(env, grupo, (c) => c.canal_do_aviso, mensagens, tipo);
+  }
+  await salvarEstado(env, chave, JSON.stringify([...new Set([...novos.map((n) => n.id), ...vistos])].slice(0, 200)));
+  return { novos: novos.length, servidores: alvos.length };
+}
+
+// Guarda (ou limpa) o erro de cada fonte sem apagar o das outras; vazio
+// quando está tudo certo (é o que vigiarProblemas lê).
+async function erroDasRedesWR(env, tarefa, mensagem) {
+  const atual = (await pegarEstado(env, "wr_redes_erro")) || "";
+  const outros = atual.split("\n").filter((l) => l && !l.startsWith(`${tarefa}: `));
+  const novo = [...outros, ...(mensagem ? [`${tarefa}: ${mensagem.replace(/\n/g, " ").slice(0, 200)}`] : [])].join("\n");
+  if (novo !== atual) await salvarEstado(env, "wr_redes_erro", novo);
+}
+
+// Tarefas do Wild Rift no cron de 2 minutos, uma por rodada, em minutos
+// diferentes: cada execução tem limite de sub-requests e de processamento.
+async function rodadaWildRift(env, minuto) {
+  const tarefa = { 4: "wrvideos", 8: "wrskins", 12: "wrsocial" }[minuto % 30];
+  if (tarefa) {
+    try {
+      const r = await checarRedesWR(env, tarefa);
+      await erroDasRedesWR(env, tarefa, null);
+      if (r.novos || r.primeiraVez) console.log(`${tarefa}:`, JSON.stringify(r));
+    } catch (err) {
+      console.log(`${tarefa}:`, err.message);
+      await erroDasRedesWR(env, tarefa, err.message);
+    }
+    return;
+  }
+  if (minuto % 10 !== 6) return;
+  // A lista de campeões uma vez por dia; nas outras vezes, um campeão. Com
+  // uma leitura a cada 10 minutos, o elenco inteiro se renova em um dia.
+  const hoje = diaBrasil();
+  if ((await pegarEstado(env, "wr_elenco_dia")) !== hoje) {
+    await salvarEstado(env, "wr_elenco_dia", hoje);
+    const total = await atualizarElenco(env, await todosOsCampeoes(env, await versaoAtual()));
+    console.log("wild rift, campeões:", total);
+    return;
+  }
+  const r = await atualizarProximaBuild(env);
+  if (r.vazio) return;
+  // Uma falha solta não é problema; várias seguidas é site fora ou mudado.
+  const seguidas = r.erros.length ? Number((await pegarEstado(env, "wr_builds_falhas")) || 0) + 1 : 0;
+  await salvarEstado(env, "wr_builds_falhas", String(seguidas));
+  if (r.erros.length) console.log("wild rift, build:", r.campeao, r.erros.join(" | "));
+  await salvarEstado(env, "wr_builds_erro", seguidas >= 5 ? r.erros.join(" | ") : "");
 }
 
 // A mensagem do botão "Avisar o dono" do painel de uso: o que está ligado,
@@ -1496,7 +1599,10 @@ async function atualizarVitrineBuild(env) {
 // quem já tem emoji, então patch novo com item novo se resolve sozinho.
 async function sincronizarEmojis(env, limite = 8) {
   const versao = await versaoAtual();
-  if ((await pegarEstado(env, "emojis_completos")) === versao) return { completo: true };
+  // Os ícones que só existem no Wild Rift entram na conta: ícone novo no
+  // código faz a sincronização rodar de novo.
+  const alvoCompleto = `${versao}+wr${ICONES_WR.length}`;
+  if ((await pegarEstado(env, "emojis_completos")) === alvoCompleto) return { completo: true };
 
   const [dados, campeoes, { appId, emojis }] = await Promise.all([
     dadosDoJogo(env, versao),
@@ -1517,6 +1623,7 @@ async function sincronizarEmojis(env, limite = 8) {
     ...Object.entries(dados.runas).map(([id, r]) => ({ nome: `r${id}`, url: urlIconeRuna(r.icone) })),
     ...Object.entries(dados.feiticos).map(([key, f]) => ({ nome: `s${key}`, url: urlIconeFeitico(versao, f.imagem) })),
     ...campeoes.map((c) => ({ nome: c.arquivoImagem, url: urlIconeCampeao(versao, c.arquivoImagem) })),
+    ...ICONES_WR.map((nome) => ({ nome, url: `https://raw.githubusercontent.com/rafaelsilvacorreia22/ward-bot/main/public/wr/${nome}.png` })),
   ];
 
   const faltando = todos.filter((t) => !jaTem.has(t.nome));
@@ -1540,7 +1647,7 @@ async function sincronizarEmojis(env, limite = 8) {
 
   // Só marca como completo quando não falta nada — um ícone que falhou
   // (imagem fora do ar) é tentado de novo na próxima rodada.
-  if (faltando.length === lote.length && !falhas) await salvarEstado(env, "emojis_completos", versao);
+  if (faltando.length === lote.length && !falhas) await salvarEstado(env, "emojis_completos", alvoCompleto);
   return { feitos: lote.length - falhas, falhas, faltam: faltando.length - lote.length, total: todos.length };
 }
 
@@ -2385,7 +2492,7 @@ async function rotear(request, env, ctx) {
     // Botão "postar agora": usa o canal que está selecionado no formulário
     // na hora (mesmo que ainda não tenha sido salvo), posta uma vez e volta
     // pra página de config com um aviso — não mexe no estado do cron.
-    const postarMatch = url.pathname.match(/^\/dashboard\/(\d+)\/postar-(patch|promocoes|youtube|pbe|wildrift|wrpatch)$/);
+    const postarMatch = url.pathname.match(/^\/dashboard\/(\d+)\/postar-(patch|promocoes|youtube|pbe|wildrift|wrpatch|wrvideos|wrskins|wrsocial)$/);
     if (postarMatch && request.method === "POST") {
       const [, guildId, tipo] = postarMatch;
       const sessao = await pegarSessao(env, request);
@@ -2397,8 +2504,8 @@ async function rotear(request, env, ctx) {
       }
 
       const dados = await request.formData();
-      const campoCanal = { patch: "patch_channel_id", promocoes: "sale_channel_id", youtube: "youtube_channel_id", pbe: "pbe_channel_id", wildrift: "wildrift_channel_id", wrpatch: "wrpatch_channel_id" };
-      const campoCargo = { patch: "patch_role_id", promocoes: "sale_role_id", youtube: "youtube_role_id", pbe: "pbe_role_id", wildrift: "wildrift_role_id", wrpatch: "wrpatch_role_id" };
+      const campoCanal = { patch: "patch_channel_id", promocoes: "sale_channel_id", youtube: "youtube_channel_id", pbe: "pbe_channel_id", wildrift: "wildrift_channel_id", wrpatch: "wrpatch_channel_id", wrvideos: "wrvideos_channel_id", wrskins: "wrskins_channel_id", wrsocial: "wrsocial_channel_id" };
+      const campoCargo = { patch: "patch_role_id", promocoes: "sale_role_id", youtube: "youtube_role_id", pbe: "pbe_role_id", wildrift: "wildrift_role_id", wrpatch: "wrpatch_role_id", wrvideos: "wrvideos_role_id", wrskins: "wrskins_role_id", wrsocial: "wrsocial_role_id" };
       const canalId = dados.get(campoCanal[tipo]);
 
       let status = tipo;
@@ -2488,6 +2595,7 @@ async function rotear(request, env, ctx) {
       }
 
       let salvo = false;
+      let avisoWR = null;
       if (request.method === "POST") {
         if (!(await aindaGerencia(env, guildId, sessao.usuario_id).catch(() => false))) {
           return new Response("Você não tem mais permissão de Gerenciar servidor aí. Peça a quem administra.", { status: 403 });
@@ -2510,6 +2618,9 @@ async function rotear(request, env, ctx) {
           pbe_role_id: cargo("pbe_role_id"),
           wildrift_role_id: cargo("wildrift_role_id"),
           wrpatch_role_id: cargo("wrpatch_role_id"),
+          wrvideos_role_id: cargo("wrvideos_role_id"),
+          wrskins_role_id: cargo("wrskins_role_id"),
+          wrsocial_role_id: cargo("wrsocial_role_id"),
           patch_enabled: dados.get("patch_enabled") === "on",
           patch_channel_id: dados.get("patch_channel_id") || null,
           news_enabled: dados.get("news_enabled") === "on",
@@ -2527,6 +2638,15 @@ async function rotear(request, env, ctx) {
           wildrift_torneios: dados.get("wildrift_torneios") === "on" ? 1 : 0,
           wrpatch_enabled: dados.get("wrpatch_enabled") === "on",
           wrpatch_channel_id: dados.get("wrpatch_channel_id") || null,
+          wrcomandos_enabled: dados.get("wrcomandos_enabled") === "on" && temWildRiftCompleto(guildId) ? 1 : 0,
+          wrvideos_enabled: dados.get("wrvideos_enabled") === "on",
+          wrvideos_channel_id: dados.get("wrvideos_channel_id") || null,
+          wrskins_enabled: dados.get("wrskins_enabled") === "on",
+          wrskins_channel_id: dados.get("wrskins_channel_id") || null,
+          wrsocial_enabled: dados.get("wrsocial_enabled") === "on",
+          wrsocial_channel_id: dados.get("wrsocial_channel_id") || null,
+          wrvideos_formato: dados.get("wrvideos_formato") === "player" ? "player" : "cartao",
+          wrskins_formato: dados.get("wrskins_formato") === "player" ? "player" : "cartao",
           youtube_spotlight: dados.get("youtube_spotlight") === "on" ? 1 : 0,
           youtube_formato: dados.get("youtube_formato") === "player" ? "player" : "cartao",
           spotlight_formato: dados.get("spotlight_formato") === "player" ? "player" : "cartao",
@@ -2541,6 +2661,16 @@ async function rotear(request, env, ctx) {
         await registrarMudancasAvisos(env, guildId, antes, depois, { id: sessao.usuario_id, nome: sessao.usuario_nome }, "site").catch(
           ignorar("index")
         );
+        // Os comandos do Wild Rift aparecem (ou somem) no Discord na hora.
+        const queriaWR = Boolean(depois.wrcomandos_enabled);
+        if (queriaWR !== Boolean(Number(antes.wrcomandos_enabled ?? 0)) || (queriaWR && antes.wrcomandos_registrado !== ASSINATURA_WR)) {
+          await aplicarComandosWR(env, guildId, queriaWR).catch((err) => {
+            console.log(`Comandos do Wild Rift em ${guildId}:`, err.message);
+            avisoWR = /-> 40[034]\b/.test(err.message)
+              ? "Salvei, mas o Discord não deixou criar os comandos aqui. Adicione o Ward de novo ao servidor (não perde nada) e ligue outra vez."
+              : "Salvei. O Discord demorou a responder; os comandos aparecem em alguns minutos.";
+          });
+        }
         salvo = true;
         ctx.waitUntil(
           registrarUsoComando(env, guildId, "painel:salvar").catch((err) =>
@@ -2549,7 +2679,7 @@ async function rotear(request, env, ctx) {
         );
         // Salvamento automático (a própria página manda este cabeçalho ao
         // mudar uma caixinha ou lista): responde só "ok", sem montar a página.
-        if (request.headers.get("X-Autosave") === "1") return json({ ok: true });
+        if (request.headers.get("X-Autosave") === "1") return json({ ok: true, aviso: avisoWR });
       }
 
       const [config, canais, noticias, cargos] = await Promise.all([
@@ -2649,6 +2779,10 @@ export default {
             if (!pbe.completo) console.log("pbe:", JSON.stringify(pbe));
             const traducao = await traduzirPbe(env).catch((err) => ({ erro: err.message }));
             if (traducao.traduzidos || traducao.erro) console.log("pbe tradução:", JSON.stringify(traducao));
+            await comandosWRPendentes(env).catch(ignorar("wr-comandos"));
+            await rodadaWildRift(env, new Date(evento.scheduledTime ?? Date.now()).getUTCMinutes()).catch((err) =>
+              console.log("wild rift:", err.message)
+            );
           }
         })()
       );
@@ -2730,6 +2864,8 @@ export default {
           youtube: rodou(youtube),
           discord: rodou(metricas),
           opgg: (await pegarEstado(env, "opgg_erro").catch(() => "")) || null,
+          wrbuilds: (await pegarEstado(env, "wr_builds_erro").catch(() => "")) || null,
+          wrredes: (await pegarEstado(env, "wr_redes_erro").catch(() => "")) || null,
         }).catch((err) => console.log("Não consegui avisar o dono:", err.message));
       })()
     );

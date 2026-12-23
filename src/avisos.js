@@ -408,7 +408,7 @@ export async function comCapa(video) {
 // Formato "player": mensagem simples com o link atrás de "▶ Assistir", para o
 // Discord mostrar o player e o vídeo tocar ali mesmo (o cartão não tem
 // player). O título já aparece no player, então não se repete no texto.
-const ORIGEM_VIDEO = { lol: "Vídeo novo no canal oficial do LoL", spotlight: "Spotlight Brasil" };
+const ORIGEM_VIDEO = { lol: "Vídeo novo no canal oficial do LoL", spotlight: "Spotlight Brasil", wrvideos: "Vídeo novo do Wild Rift", wrskins: "Skin nova do Wild Rift" };
 
 export function mensagemVideoPlayer(video, origem = "lol") {
   return { content: `-# 🎬 ${ORIGEM_VIDEO[origem] ?? ORIGEM_VIDEO.lol}\n[▶ Assistir](https://www.youtube.com/watch?v=${video.id})` };

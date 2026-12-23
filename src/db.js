@@ -40,6 +40,24 @@ export async function pegarConfig(env, guildId) {
       wildrift_last_error: null,
       wildrift_last_error_at: null,
       wrpatch_enabled: 0,
+      wrcomandos_enabled: 0,
+      wrvideos_enabled: 0,
+      wrvideos_channel_id: null,
+      wrvideos_role_id: null,
+      wrvideos_last_error: null,
+      wrvideos_last_error_at: null,
+      wrskins_enabled: 0,
+      wrskins_channel_id: null,
+      wrskins_role_id: null,
+      wrskins_last_error: null,
+      wrskins_last_error_at: null,
+      wrsocial_enabled: 0,
+      wrsocial_channel_id: null,
+      wrsocial_role_id: null,
+      wrsocial_last_error: null,
+      wrsocial_last_error_at: null,
+      wrvideos_formato: "cartao",
+      wrskins_formato: "cartao",
       youtube_spotlight: 1,
       youtube_formato: "cartao",
       spotlight_formato: "cartao",
@@ -68,8 +86,12 @@ export async function salvarConfig(env, guildId, config) {
        pbe_enabled, pbe_channel_id, pbe_role_id,
        wildrift_enabled, wildrift_channel_id, wildrift_role_id, wildrift_torneios,
        wrpatch_enabled, wrpatch_channel_id, wrpatch_role_id, youtube_spotlight, youtube_formato, spotlight_formato,
+       wrcomandos_enabled,
+       wrvideos_enabled, wrvideos_channel_id, wrvideos_role_id, wrvideos_formato,
+       wrskins_enabled, wrskins_channel_id, wrskins_role_id, wrskins_formato,
+       wrsocial_enabled, wrsocial_channel_id, wrsocial_role_id,
        patch_formato, patch_arte, patch_detalhes, patch_skins, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))
      ON CONFLICT(guild_id) DO UPDATE SET
        patch_role_id = excluded.patch_role_id,
        news_role_id = excluded.news_role_id,
@@ -99,6 +121,18 @@ export async function salvarConfig(env, guildId, config) {
        youtube_spotlight = excluded.youtube_spotlight,
        youtube_formato = excluded.youtube_formato,
        spotlight_formato = excluded.spotlight_formato,
+       wrcomandos_enabled = excluded.wrcomandos_enabled,
+       wrvideos_enabled = excluded.wrvideos_enabled,
+       wrvideos_channel_id = excluded.wrvideos_channel_id,
+       wrvideos_role_id = excluded.wrvideos_role_id,
+       wrskins_enabled = excluded.wrskins_enabled,
+       wrskins_channel_id = excluded.wrskins_channel_id,
+       wrskins_role_id = excluded.wrskins_role_id,
+       wrsocial_enabled = excluded.wrsocial_enabled,
+       wrsocial_channel_id = excluded.wrsocial_channel_id,
+       wrsocial_role_id = excluded.wrsocial_role_id,
+       wrvideos_formato = excluded.wrvideos_formato,
+       wrskins_formato = excluded.wrskins_formato,
        patch_formato = excluded.patch_formato,
        patch_arte = excluded.patch_arte,
        patch_detalhes = excluded.patch_detalhes,
@@ -135,6 +169,13 @@ export async function salvarConfig(env, guildId, config) {
       liga(config.youtube_spotlight),
       config.youtube_formato === "player" ? "player" : "cartao",
       config.spotlight_formato === "player" ? "player" : "cartao",
+      Number(config.wrcomandos_enabled ?? 0) ? 1 : 0,
+      ...["wrvideos", "wrskins", "wrsocial"].flatMap((a) => [
+        config[`${a}_enabled`] ? 1 : 0,
+        config[`${a}_channel_id`] ?? null,
+        config[`${a}_role_id`] ?? null,
+        ...(a === "wrsocial" ? [] : [config[`${a}_formato`] === "player" ? "player" : "cartao"]),
+      ]),
       ["completo", "resumido", "compacto"].includes(config.patch_formato) ? config.patch_formato : "completo",
       liga(config.patch_arte),
       liga(config.patch_detalhes),
@@ -176,6 +217,9 @@ const COLUNAS_AVISO = {
   pbe: ["pbe_enabled", "pbe_channel_id"],
   wildrift: ["wildrift_enabled", "wildrift_channel_id"],
   wrpatch: ["wrpatch_enabled", "wrpatch_channel_id"],
+  wrvideos: ["wrvideos_enabled", "wrvideos_channel_id"],
+  wrskins: ["wrskins_enabled", "wrskins_channel_id"],
+  wrsocial: ["wrsocial_enabled", "wrsocial_channel_id"],
 };
 
 export async function listarComAvisoLigado(env, aviso) {
@@ -228,6 +272,9 @@ export const COLUNAS_ERRO = {
   pbe: { texto: "pbe_last_error", quando: "pbe_last_error_at" },
   wildrift: { texto: "wildrift_last_error", quando: "wildrift_last_error_at" },
   wrpatch: { texto: "wrpatch_last_error", quando: "wrpatch_last_error_at" },
+  wrvideos: { texto: "wrvideos_last_error", quando: "wrvideos_last_error_at" },
+  wrskins: { texto: "wrskins_last_error", quando: "wrskins_last_error_at" },
+  wrsocial: { texto: "wrsocial_last_error", quando: "wrsocial_last_error_at" },
 };
 
 function colunasDe(funcao) {
@@ -741,7 +788,7 @@ export async function contagensDoPeriodo(env, periodo) {
 }
 
 // ---------- quem mexe nos avisos ----------
-const AVISOS_REGISTRADOS = ["patch", "news", "sale", "skins", "youtube", "pbe", "wildrift", "wrpatch"];
+const AVISOS_REGISTRADOS = ["patch", "news", "sale", "skins", "youtube", "pbe", "wildrift", "wrpatch", "wrvideos", "wrskins", "wrsocial"];
 
 // Layout e ajustes de cada aviso que também entram no registro. "padrao" é o
 // valor de quem nunca mexeu; "rotulos" traduz o valor guardado.
@@ -755,6 +802,9 @@ const AJUSTES_REGISTRADOS = [
   { aviso: "skins", campo: "spotlight_formato", nome: "Formato dos vídeos do Spotlight", padrao: "cartao", rotulos: FORMATO_POST },
   { aviso: "skins", campo: "youtube_spotlight", nome: "Vídeos do Spotlight Brasil", padrao: 1 },
   { aviso: "wildrift", campo: "wildrift_torneios", nome: "Torneios de Comunidade", padrao: 0 },
+  { aviso: "wrvideos", campo: "wrvideos_formato", nome: "Formato do post", padrao: "cartao", rotulos: FORMATO_POST },
+  { aviso: "wrskins", campo: "wrskins_formato", nome: "Formato do post", padrao: "cartao", rotulos: FORMATO_POST },
+  { aviso: "wrcomandos", campo: "wrcomandos_enabled", nome: "/wr-build e /wr-build-aram", padrao: 0 },
 ];
 
 function valorDoAjuste(a, config) {
