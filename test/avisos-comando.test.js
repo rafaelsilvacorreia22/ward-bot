@@ -10,7 +10,7 @@ test("/avisos só aparece para quem gerencia o servidor e tem os quatro subcoman
   assert.equal(avisos.dm_permission, false);
   assert.deepEqual(avisos.options.map((o) => o.name), ["ligar", "desligar", "postar", "ver"]);
   const escolhas = avisos.options[0].options[0].choices.map((c) => c.name);
-  assert.deepEqual(escolhas, ["Patch", "Notícias", "Promoções", "Skins novas", "Vídeos", "Spoilers", "Wild Rift · Notícias", "Wild Rift · Notas de atualização"]);
+  assert.deepEqual(escolhas, ["Patch", "Notícias", "Promoções", "Skins novas", "Vídeos", "Spoilers", "Wild Rift · Notícias", "Wild Rift · Patch"]);
 });
 
 test("cada aviso aponta para colunas que existem na configuração", () => {

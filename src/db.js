@@ -194,7 +194,7 @@ export const AVISOS_DO_PAINEL = [
   ["Vídeos do YouTube", "youtube_enabled", "youtube_channel_id"],
   ["Spoilers do PBE", "pbe_enabled", "pbe_channel_id"],
   ["Notícias do Wild Rift", "wildrift_enabled", "wildrift_channel_id"],
-  ["Notas de atualização do Wild Rift", "wrpatch_enabled", "wrpatch_channel_id"],
+  ["Patch novo do Wild Rift", "wrpatch_enabled", "wrpatch_channel_id"],
 ];
 
 // Nomes dos avisos que ainda não estão ligados com canal escolhido.

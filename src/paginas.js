@@ -2047,7 +2047,7 @@ const MENSAGENS_STATUS = {
   youtube: "✓ Último vídeo postado no canal!",
   pbe: "✓ Últimos spoilers postados no canal!",
   wildrift: "✓ Última notícia do Wild Rift postada no canal!",
-  wrpatch: "✓ Últimas notas de atualização do Wild Rift postadas no canal!",
+  wrpatch: "✓ Patch do Wild Rift postado no canal!",
   wrvideos: "✓ Último vídeo do Wild Rift postado no canal!",
   wrskins: "✓ Última skin do Wild Rift postada no canal!",
   wrsocial: "✓ Última novidade do Wild Rift postada no canal!",
@@ -2109,7 +2109,7 @@ function falhasDe(config) {
     ["YouTube", config?.youtube_last_error, config?.youtube_last_error_at],
     ["Spoilers", config?.pbe_last_error, config?.pbe_last_error_at],
     ["Wild Rift · Notícias", config?.wildrift_last_error, config?.wildrift_last_error_at],
-    ["Wild Rift · Notas", config?.wrpatch_last_error, config?.wrpatch_last_error_at],
+    ["Wild Rift · Patch", config?.wrpatch_last_error, config?.wrpatch_last_error_at],
     ["Wild Rift · Vídeos", config?.wrvideos_last_error, config?.wrvideos_last_error_at],
     ["Wild Rift · Skins", config?.wrskins_last_error, config?.wrskins_last_error_at],
     ["Wild Rift · Novidades", config?.wrsocial_last_error, config?.wrsocial_last_error_at],
@@ -2476,7 +2476,7 @@ function quandoBrasil(iso) {
 }
 
 // Quem ligou, desligou ou trocou o canal de algum aviso (pelo site ou pelo /avisos).
-const NOMES_AVISO = { patch: "Patch", news: "Notícias", sale: "Promoções", skins: "Skins novas", youtube: "Vídeos", pbe: "Spoilers", wildrift: "Wild Rift · Notícias", wrpatch: "Wild Rift · Notas", wrvideos: "Wild Rift · Vídeos", wrskins: "Wild Rift · Skins", wrsocial: "Wild Rift · Novidades", wrcomandos: "Wild Rift · Comandos" };
+const NOMES_AVISO = { patch: "Patch", news: "Notícias", sale: "Promoções", skins: "Skins novas", youtube: "Vídeos", pbe: "Spoilers", wildrift: "Wild Rift · Notícias", wrpatch: "Wild Rift · Patch", wrvideos: "Wild Rift · Vídeos", wrskins: "Wild Rift · Skins", wrsocial: "Wild Rift · Novidades", wrcomandos: "Wild Rift · Comandos" };
 export function cartaoMudancasAvisos(lista = [], servidores, periodo, nomesVistos = new Map()) {
   const nomes = new Map(servidores.map((g) => [g.id, g.name]));
   const ligaram = lista.filter((m) => m.acao === "ligou").length;
@@ -2606,7 +2606,7 @@ const NOMES_AVISOS = [
   ["Vídeos", "youtube_enabled", "youtube_channel_id"],
   ["Spoilers", "pbe_enabled", "pbe_channel_id"],
   ["WR Notícias", "wildrift_enabled", "wildrift_channel_id"],
-  ["WR Notas", "wrpatch_enabled", "wrpatch_channel_id"],
+  ["WR Patch", "wrpatch_enabled", "wrpatch_channel_id"],
   ["WR Vídeos", "wrvideos_enabled", "wrvideos_channel_id"],
   ["WR Skins", "wrskins_enabled", "wrskins_channel_id"],
   ["WR Novidades", "wrsocial_enabled", "wrsocial_channel_id"],
@@ -3470,16 +3470,16 @@ ${!temWildRiftCompleto(servidor.id) ? "" : `
         nos dois casos. Qualquer pessoa do servidor pode usar, e só ela vê a resposta.</p>
       </div>
 `}      <div class="cartao" data-aba="wildrift">
-        <h2>📄 Notas de atualização do Wild Rift <span class="selo-novo">Novo</span></h2>
+        <h2>📄 Aviso de patch novo <span class="selo-novo">Novo</span></h2>
         ${avisoDeFalha(config.wrpatch_last_error, config.wrpatch_last_error_at)}
         <label class="interruptor">
           <input type="checkbox" name="wrpatch_enabled" ${config.wrpatch_enabled ? "checked" : ""}>
-          Avisar quando sair uma atualização nova
+          Avisar quando sair patch novo
         </label>
         <label class="campo"><span>Canal</span><select name="wrpatch_channel_id">${opcoesCanais(config.wrpatch_channel_id)}</select></label>${campoCargo("wrpatch_role_id")}
-        <p class="fraco">Só as notas de atualização (7.3h, 8.0…), com as mudanças de campeões, itens e modos
-        detalhadas. Ao ligar, as notas da versão atual já chegam no canal.</p>
-        <button class="botao vazado discreto" type="submit" formaction="/dashboard/${servidor.id}/postar-wrpatch">Postar últimas notas</button>
+        <p class="fraco">Avisa só quando sai patch novo do Wild Rift (7.3h, 8.0…), com as mudanças de campeões, itens e modos
+        detalhadas. Ao ligar, o patch atual já chega no canal.</p>
+        <button class="botao vazado discreto" type="submit" formaction="/dashboard/${servidor.id}/postar-wrpatch">Postar patch agora</button>
       </div>
       <div class="cartao" data-aba="wildrift">
         <h2>📰 Notícias do Wild Rift <span class="selo-novo">Novo</span></h2>
