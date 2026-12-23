@@ -2046,7 +2046,7 @@ const MENSAGENS_STATUS = {
   promocoes: "✓ Promoções postadas no canal!",
   youtube: "✓ Último vídeo postado no canal!",
   pbe: "✓ Últimos spoilers postados no canal!",
-  wildrift: "✓ Última notícia do Wild Rift postada no canal!",
+  wildrift: "✓ Última novidade do site do Wild Rift postada no canal!",
   wrpatch: "✓ Patch do Wild Rift postado no canal!",
   wrvideos: "✓ Último vídeo do Wild Rift postado no canal!",
   wrskins: "✓ Última skin do Wild Rift postada no canal!",
@@ -2108,11 +2108,11 @@ function falhasDe(config) {
     ["Skins novas", config?.skins_last_error, config?.skins_last_error_at],
     ["YouTube", config?.youtube_last_error, config?.youtube_last_error_at],
     ["Spoilers", config?.pbe_last_error, config?.pbe_last_error_at],
-    ["Wild Rift · Notícias", config?.wildrift_last_error, config?.wildrift_last_error_at],
+    ["Wild Rift · Novidades", config?.wildrift_last_error, config?.wildrift_last_error_at],
     ["Wild Rift · Patch", config?.wrpatch_last_error, config?.wrpatch_last_error_at],
     ["Wild Rift · Vídeos", config?.wrvideos_last_error, config?.wrvideos_last_error_at],
     ["Wild Rift · Skins", config?.wrskins_last_error, config?.wrskins_last_error_at],
-    ["Wild Rift · Novidades", config?.wrsocial_last_error, config?.wrsocial_last_error_at],
+    ["Wild Rift · YouTube", config?.wrsocial_last_error, config?.wrsocial_last_error_at],
   ].filter(([, erro]) => erro);
 }
 
@@ -2476,7 +2476,7 @@ function quandoBrasil(iso) {
 }
 
 // Quem ligou, desligou ou trocou o canal de algum aviso (pelo site ou pelo /avisos).
-const NOMES_AVISO = { patch: "Patch", news: "Notícias", sale: "Promoções", skins: "Skins novas", youtube: "Vídeos", pbe: "Spoilers", wildrift: "Wild Rift · Notícias", wrpatch: "Wild Rift · Patch", wrvideos: "Wild Rift · Vídeos", wrskins: "Wild Rift · Skins", wrsocial: "Wild Rift · Novidades", wrcomandos: "Wild Rift · Comandos" };
+const NOMES_AVISO = { patch: "Patch", news: "Notícias", sale: "Promoções", skins: "Skins novas", youtube: "Vídeos", pbe: "Spoilers", wildrift: "Wild Rift · Novidades", wrpatch: "Wild Rift · Patch", wrvideos: "Wild Rift · Vídeos", wrskins: "Wild Rift · Skins", wrsocial: "Wild Rift · Novidades", wrcomandos: "Wild Rift · Comandos" };
 export function cartaoMudancasAvisos(lista = [], servidores, periodo, nomesVistos = new Map()) {
   const nomes = new Map(servidores.map((g) => [g.id, g.name]));
   const ligaram = lista.filter((m) => m.acao === "ligou").length;
@@ -2605,11 +2605,10 @@ const NOMES_AVISOS = [
   ["Skins", "skins_enabled", "skins_channel_id"],
   ["Vídeos", "youtube_enabled", "youtube_channel_id"],
   ["Spoilers", "pbe_enabled", "pbe_channel_id"],
-  ["WR Notícias", "wildrift_enabled", "wildrift_channel_id"],
+  ["WR Novidades", "wildrift_enabled", "wildrift_channel_id"],
   ["WR Patch", "wrpatch_enabled", "wrpatch_channel_id"],
   ["WR Vídeos", "wrvideos_enabled", "wrvideos_channel_id"],
   ["WR Skins", "wrskins_enabled", "wrskins_channel_id"],
-  ["WR Novidades", "wrsocial_enabled", "wrsocial_channel_id"],
 ];
 
 // Painel privado de acompanhamento (rota /admin/uso). Mostra só dados de
@@ -3482,11 +3481,11 @@ ${!temWildRiftCompleto(servidor.id) ? "" : `
         <button class="botao vazado discreto" type="submit" formaction="/dashboard/${servidor.id}/postar-wrpatch">Postar patch agora</button>
       </div>
       <div class="cartao" data-aba="wildrift">
-        <h2>📰 Notícias do Wild Rift <span class="selo-novo">Novo</span></h2>
-        ${avisoDeFalha(config.wildrift_last_error, config.wildrift_last_error_at)}
+        <h2>✨ Novidades do Wild Rift <span class="selo-novo">Novo</span></h2>
+        ${avisoDeFalha(config.wildrift_last_error, config.wildrift_last_error_at)}${avisoDeFalha(config.wrsocial_last_error, config.wrsocial_last_error_at)}
         <label class="interruptor">
           <input type="checkbox" name="wildrift_enabled" ${config.wildrift_enabled ? "checked" : ""}>
-          Avisar as notícias oficiais do Wild Rift
+          Avisar as novidades do site oficial
         </label>
         <label class="campo"><span>Canal</span><select name="wildrift_channel_id">${opcoesCanais(config.wildrift_channel_id)}</select></label>${campoCargo("wildrift_role_id")}
         <div class="fp-ajustes">
@@ -3494,24 +3493,17 @@ ${!temWildRiftCompleto(servidor.id) ? "" : `
             <input type="checkbox" name="wildrift_torneios" ${Number(config.wildrift_torneios) ? "checked" : ""}>
             Incluir os Torneios de Comunidade (saem toda semana)
           </label>
+          <label class="fp-ajuste">
+            <input type="checkbox" name="wrsocial_enabled" ${Number(config.wrsocial_enabled) ? "checked" : ""}>
+            Extra: incluir também as publicações do YouTube (quase todo dia)
+          </label>
         </div>
-        <p class="fraco">Opcional, para quem joga no celular. Skins, campeões novos, eventos e
-        comunicados do <a href="https://wildrift.leagueoflegends.com/pt-br/news/" target="_blank" rel="noopener">site oficial do Wild Rift</a>,
-        com a marca 📱 Wild Rift para não confundir com as notícias do LoL.</p>
-        <button class="botao vazado discreto" type="submit" formaction="/dashboard/${servidor.id}/postar-wildrift">Postar última notícia</button>
+        <p class="fraco">Cada post do <a href="https://wildrift.leagueoflegends.com/pt-br/news/" target="_blank" rel="noopener">site oficial do Wild Rift</a>:
+        campeões novos, eventos, prévias e comunicados, com imagem, resumo e link. As notas de atualização
+        não entram aqui, vão só no aviso de patch. O extra do YouTube traz as imagens e os vídeos curtos do <a href="https://www.youtube.com/@wildriftBR/posts" target="_blank" rel="noopener">Wild Rift Brasil</a>, no mesmo canal.</p>
+        <button class="botao vazado discreto" type="submit" formaction="/dashboard/${servidor.id}/postar-wildrift">Postar última novidade</button>
       </div>
 ${!temWildRiftCompleto(servidor.id) ? "" : `
-      <div class="cartao" data-aba="wildrift">
-        <h2>✨ Novidades do Wild Rift <span class="selo-novo">Novo</span></h2>
-        ${avisoDeFalha(config.wrsocial_last_error, config.wrsocial_last_error_at)}
-        <label class="interruptor">
-          <input type="checkbox" name="wrsocial_enabled" ${config.wrsocial_enabled ? "checked" : ""}>
-          Repostar as novidades do canal oficial
-        </label>
-        <label class="campo"><span>Canal</span><select name="wrsocial_channel_id">${opcoesCanais(config.wrsocial_channel_id)}</select></label>${campoCargo("wrsocial_role_id")}
-        <p class="fraco">Prévias, campeões, eventos e brincadeiras que o <a href="https://www.youtube.com/@wildriftBR/posts" target="_blank" rel="noopener">Wild Rift Brasil</a> publica no dia a dia: imagens e vídeos curtos, em português.</p>
-        <button class="botao vazado discreto" type="submit" formaction="/dashboard/${servidor.id}/postar-wrsocial">Postar última novidade</button>
-      </div>
       <div class="cartao" data-aba="wildrift">
         <h2>🎨 Skins novas do Wild Rift <span class="selo-novo">Novo</span></h2>
         ${avisoDeFalha(config.wrskins_last_error, config.wrskins_last_error_at)}

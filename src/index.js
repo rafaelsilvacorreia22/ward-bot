@@ -456,7 +456,7 @@ const COLUNA_CARGO = {
   wrpatch: "wrpatch_role_id",
   wrvideos: "wrvideos_role_id",
   wrskins: "wrskins_role_id",
-  wrsocial: "wrsocial_role_id",
+  wrsocial: "wildrift_role_id",
 };
 
 // Erro que tentar de novo não resolve: o Discord recusou o conteúdo (400),
@@ -725,7 +725,7 @@ async function registrarComandosSeMudou(env) {
 }
 
 // /avisos: o painel do site dentro do Discord.
-const TIPO_INTERNO = { patch: "patch", noticias: "noticias", promocoes: "promocoes", skins: "skins", videos: "youtube", spoilers: "pbe", wildrift: "wildrift", wrpatch: "wrpatch", wrvideos: "wrvideos", wrskins: "wrskins", wrsocial: "wrsocial" };
+const TIPO_INTERNO = { patch: "patch", noticias: "noticias", promocoes: "promocoes", skins: "skins", videos: "youtube", spoilers: "pbe", wildrift: "wildrift", wrpatch: "wrpatch", wrvideos: "wrvideos", wrskins: "wrskins" };
 const FALHAS_AVISOS = {
   sem_permissao: "O Ward não tem permissão para postar nesse canal. Libere **Ver canal**, **Enviar mensagens** e **Inserir links** para o Ward e tente de novo.",
   canal_sumiu: "Esse canal não existe mais. Escolha outro.",
@@ -1015,7 +1015,8 @@ async function checarRedesWR(env, tipo) {
   // Do mais antigo para o mais novo; o que passar do limite fica para a próxima.
   const novos = itens.filter((i) => !vistos.includes(i.id) && ehRecente(i)).reverse().slice(0, MAXIMO_VIDEOS_POR_RODADA);
   if (!novos.length) return { novos: 0 };
-  const alvos = await listarComAvisoLigado(env, tipo);
+  // As publicações do YouTube são um extra: só saem com as Novidades ligadas.
+  const alvos = (await listarComAvisoLigado(env, tipo)).filter((c) => tipo !== "wrsocial" || Number(c.wildrift_enabled));
   for (const formato of ["cartao", "player"]) {
     const grupo = alvos.filter((c) => (c[`${tipo}_formato`] === "player" ? "player" : "cartao") === formato);
     if (!grupo.length) continue;
@@ -2492,7 +2493,7 @@ async function rotear(request, env, ctx) {
     // Botão "postar agora": usa o canal que está selecionado no formulário
     // na hora (mesmo que ainda não tenha sido salvo), posta uma vez e volta
     // pra página de config com um aviso — não mexe no estado do cron.
-    const postarMatch = url.pathname.match(/^\/dashboard\/(\d+)\/postar-(patch|promocoes|youtube|pbe|wildrift|wrpatch|wrvideos|wrskins|wrsocial)$/);
+    const postarMatch = url.pathname.match(/^\/dashboard\/(\d+)\/postar-(patch|promocoes|youtube|pbe|wildrift|wrpatch|wrvideos|wrskins)$/);
     if (postarMatch && request.method === "POST") {
       const [, guildId, tipo] = postarMatch;
       const sessao = await pegarSessao(env, request);
@@ -2504,8 +2505,8 @@ async function rotear(request, env, ctx) {
       }
 
       const dados = await request.formData();
-      const campoCanal = { patch: "patch_channel_id", promocoes: "sale_channel_id", youtube: "youtube_channel_id", pbe: "pbe_channel_id", wildrift: "wildrift_channel_id", wrpatch: "wrpatch_channel_id", wrvideos: "wrvideos_channel_id", wrskins: "wrskins_channel_id", wrsocial: "wrsocial_channel_id" };
-      const campoCargo = { patch: "patch_role_id", promocoes: "sale_role_id", youtube: "youtube_role_id", pbe: "pbe_role_id", wildrift: "wildrift_role_id", wrpatch: "wrpatch_role_id", wrvideos: "wrvideos_role_id", wrskins: "wrskins_role_id", wrsocial: "wrsocial_role_id" };
+      const campoCanal = { patch: "patch_channel_id", promocoes: "sale_channel_id", youtube: "youtube_channel_id", pbe: "pbe_channel_id", wildrift: "wildrift_channel_id", wrpatch: "wrpatch_channel_id", wrvideos: "wrvideos_channel_id", wrskins: "wrskins_channel_id" };
+      const campoCargo = { patch: "patch_role_id", promocoes: "sale_role_id", youtube: "youtube_role_id", pbe: "pbe_role_id", wildrift: "wildrift_role_id", wrpatch: "wrpatch_role_id", wrvideos: "wrvideos_role_id", wrskins: "wrskins_role_id" };
       const canalId = dados.get(campoCanal[tipo]);
 
       let status = tipo;
@@ -2620,7 +2621,6 @@ async function rotear(request, env, ctx) {
           wrpatch_role_id: cargo("wrpatch_role_id"),
           wrvideos_role_id: cargo("wrvideos_role_id"),
           wrskins_role_id: cargo("wrskins_role_id"),
-          wrsocial_role_id: cargo("wrsocial_role_id"),
           patch_enabled: dados.get("patch_enabled") === "on",
           patch_channel_id: dados.get("patch_channel_id") || null,
           news_enabled: dados.get("news_enabled") === "on",
@@ -2644,7 +2644,6 @@ async function rotear(request, env, ctx) {
           wrskins_enabled: dados.get("wrskins_enabled") === "on",
           wrskins_channel_id: dados.get("wrskins_channel_id") || null,
           wrsocial_enabled: dados.get("wrsocial_enabled") === "on",
-          wrsocial_channel_id: dados.get("wrsocial_channel_id") || null,
           wrvideos_formato: dados.get("wrvideos_formato") === "player" ? "player" : "cartao",
           wrskins_formato: dados.get("wrskins_formato") === "player" ? "player" : "cartao",
           youtube_spotlight: dados.get("youtube_spotlight") === "on" ? 1 : 0,

@@ -6,7 +6,7 @@ import { CORES, texto, galeria, divisoria, mensagemEmBloco } from "./visual.js";
 import { mensagensDoPatch, opcoesDoPatch } from "./patchnotes.js";
 import { mensagemDoVideo } from "./avisos.js";
 import { buscarLojaEA, noticiaDaLojaEA, buscarNoticiasWildRift, mensagensWildRift, buscarNotasWildRift, ehTorneioDaComunidade, ehNotaDeAtualizacao } from "./noticias.js";
-import { novidadesWR, spotlightsWR, skinEmPortugues, nomeDaSkin, mensagemNovidadeWR, mensagemSkinWR } from "./wrredes.js";
+import { spotlightsWR, skinEmPortugues, nomeDaSkin, mensagemSkinWR } from "./wrredes.js";
 import { comCapa } from "./avisos.js";
 
 // Coloca uma legenda ("Exemplo: Resumido") em cima de uma mensagem pronta.
@@ -74,7 +74,7 @@ export const ANUNCIOS = {
       texto(
         [
           "## 📱 O Wild Rift chegou completo no Ward",
-          "Builds, skins, vídeos e novidades para quem joga no celular.",
+          "Builds, patch, novidades, skins e vídeos para quem joga no celular.",
           "",
           "**Tudo vem desligado.** Se o seu servidor é só de LoL no PC, nada muda e você não precisa fazer nada.",
         ].join("\n")
@@ -91,23 +91,21 @@ export const ANUNCIOS = {
       divisoria(),
       texto(
         [
-          "### 🔔 Os 5 avisos: o que chega em cada um",
-          "**📄 Patch**: *o que mudou no jogo*",
-          "Sai só quando tem versão nova (7.3h, 8.0…). Mostra quais campeões e itens ficaram mais fortes ou mais fracos, com os números de antes e depois.",
+          "### 🔔 Os 4 avisos: o que chega em cada um",
+          "**📄 Patch**: *só as notas de atualização, sempre*",
+          "Sai quando tem versão nova (7.3i, 8.0…). Mostra o que mudou em campeões, itens e modos, com os números de antes e depois. Nada além disso.",
           "",
-          "**📰 Notícias**: *os comunicados da Riot*",
-          "As matérias do site oficial: campeão novo, evento, passe e avisos importantes. Chega com título, resumo e o link para ler tudo.",
-          "",
-          "**✨ Novidades**: *o dia a dia do Wild Rift Brasil*",
-          "As publicações do canal oficial no YouTube, no estilo rede social: imagens, prévias, dicas em vídeo curto e memes. É o aviso que mais posta.",
+          "**✨ Novidades**: *os posts do site oficial da Riot*",
+          "É o principal: campeão novo, evento, prévia do que vem por aí e comunicados. Cada post do [site do Wild Rift](https://wildrift.leagueoflegends.com/pt-br/news/) chega com imagem, resumo e link.",
+          "-# Extras opcionais, desligados: os Torneios de Comunidade (toda semana) e as publicações do YouTube do Wild Rift Brasil (imagens e vídeos curtos).",
           "",
           "**🎨 Skins novas**: *como a skin fica no jogo*",
           "Um vídeo para cada skin, com as animações e os efeitos.",
           "",
           "**🎬 Vídeos**: *trailers e vídeos longos*",
-          "Os vídeos do canal oficial brasileiro: trailers, prévias de versão e apresentação de campeões.",
+          "Os vídeos do canal oficial brasileiro no YouTube.",
           "",
-          "**Na dúvida?** Quer só o essencial, ligue **Patch** e **Notícias**. Quer o canal sempre movimentado, ligue também **Novidades**.",
+          "**Na dúvida?** Ligue **Patch** e **Novidades**: com os dois você não perde nada importante.",
         ].join("\n")
       ),
       divisoria(),
@@ -126,9 +124,10 @@ export const ANUNCIOS = {
     ]);
     // Exemplos de verdade, do mesmo jeito que chegam no canal. Fonte fora do
     // ar só tira o exemplo dela: a explicação sai de qualquer forma.
-    const [novidades, skins] = await Promise.all([novidadesWR().catch(() => []), spotlightsWR().catch(() => [])]);
-    const publicacao = novidades.find((n) => n.tipo === "publicacao");
+    const [novidades, skins] = await Promise.all([buscarNoticiasWildRift(null).catch(() => []), spotlightsWR().catch(() => [])]);
+    const publicacao = novidades.filter((n) => !ehNotaDeAtualizacao(n) && !ehTorneioDaComunidade(n)).at(-1);
     const exemplos = [];
+    if (publicacao) exemplos.push(comLegenda("-# 👇 Exemplo de **Novidades**", mensagensWildRift(publicacao)[0]));
     if (skins[0]) {
       // De preferência uma com nome oficial em português.
       const recentes = skins.slice(0, 5);
@@ -136,7 +135,6 @@ export const ANUNCIOS = {
       const i = Math.max(0, nomes.findIndex((n, j) => n !== nomeDaSkin(recentes[j].titulo)));
       exemplos.push(comLegenda("-# 👇 Exemplo de **Skins novas**", mensagemSkinWR(await comCapa(recentes[i]), nomes[i], "cartao")));
     }
-    if (publicacao) exemplos.push(comLegenda("-# 👇 Exemplo de **Novidades**", mensagemNovidadeWR(publicacao)));
     return [explicacao, ...exemplos];
   },
 
@@ -153,7 +151,7 @@ export const ANUNCIOS = {
           "Cada post sai com a marca **📱 Wild Rift**, então não se mistura com o LoL, mesmo no mesmo canal.",
           "",
           "É opcional e vem **desligado**: nada muda em quem não ligar. Para ativar:",
-          "• **No Discord:** no canal onde quer receber, use `/avisos ligar aviso:Wild Rift · Patch` ou `/avisos ligar aviso:Wild Rift · Notícias`. Dá para escolher outro canal e um cargo para marcar.",
+          "• **No Discord:** no canal onde quer receber, use `/avisos ligar aviso:Wild Rift · Patch` ou `/avisos ligar aviso:Wild Rift · Novidades`. Dá para escolher outro canal e um cargo para marcar.",
           "• **No site:** entre no painel do seu servidor em [wardbot.com.br](https://wardbot.com.br/dashboard), abra a aba **📱 Wild Rift**, ligue os avisos que quiser e escolha o canal de cada um.",
           "",
           "Os **Torneios de Comunidade** saem toda semana, então vêm de fora. Quem quiser recebe ligando a opção no painel.",

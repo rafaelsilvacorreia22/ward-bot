@@ -37,12 +37,11 @@ export const TIPOS_AVISO = {
   skins: { nome: "Skins novas", coluna: "skins" },
   videos: { nome: "Vídeos", coluna: "youtube" },
   spoilers: { nome: "Spoilers", coluna: "pbe" },
-  wildrift: { nome: "Wild Rift · Notícias", coluna: "wildrift" },
+  wildrift: { nome: "Wild Rift · Novidades", coluna: "wildrift" },
   wrpatch: { nome: "Wild Rift · Patch", coluna: "wrpatch" },
   ...(WR_LIBERADO && {
   wrvideos: { nome: "Wild Rift · Vídeos", coluna: "wrvideos" },
   wrskins: { nome: "Wild Rift · Skins novas", coluna: "wrskins" },
-  wrsocial: { nome: "Wild Rift · Novidades", coluna: "wrsocial" },
   }),
 };
 const TIPO_AVISO = {

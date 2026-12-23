@@ -193,7 +193,7 @@ export const AVISOS_DO_PAINEL = [
   ["Skins novas", "skins_enabled", "skins_channel_id"],
   ["Vídeos do YouTube", "youtube_enabled", "youtube_channel_id"],
   ["Spoilers do PBE", "pbe_enabled", "pbe_channel_id"],
-  ["Notícias do Wild Rift", "wildrift_enabled", "wildrift_channel_id"],
+  ["Novidades do Wild Rift", "wildrift_enabled", "wildrift_channel_id"],
   ["Patch novo do Wild Rift", "wrpatch_enabled", "wrpatch_channel_id"],
 ];
 
@@ -219,7 +219,8 @@ const COLUNAS_AVISO = {
   wrpatch: ["wrpatch_enabled", "wrpatch_channel_id"],
   wrvideos: ["wrvideos_enabled", "wrvideos_channel_id"],
   wrskins: ["wrskins_enabled", "wrskins_channel_id"],
-  wrsocial: ["wrsocial_enabled", "wrsocial_channel_id"],
+  // Extra das novidades: sai no mesmo canal delas.
+  wrsocial: ["wrsocial_enabled", "wildrift_channel_id"],
 };
 
 export async function listarComAvisoLigado(env, aviso) {
@@ -788,7 +789,7 @@ export async function contagensDoPeriodo(env, periodo) {
 }
 
 // ---------- quem mexe nos avisos ----------
-const AVISOS_REGISTRADOS = ["patch", "news", "sale", "skins", "youtube", "pbe", "wildrift", "wrpatch", "wrvideos", "wrskins", "wrsocial"];
+const AVISOS_REGISTRADOS = ["patch", "news", "sale", "skins", "youtube", "pbe", "wildrift", "wrpatch", "wrvideos", "wrskins"];
 
 // Layout e ajustes de cada aviso que também entram no registro. "padrao" é o
 // valor de quem nunca mexeu; "rotulos" traduz o valor guardado.
@@ -802,6 +803,7 @@ const AJUSTES_REGISTRADOS = [
   { aviso: "skins", campo: "spotlight_formato", nome: "Formato dos vídeos do Spotlight", padrao: "cartao", rotulos: FORMATO_POST },
   { aviso: "skins", campo: "youtube_spotlight", nome: "Vídeos do Spotlight Brasil", padrao: 1 },
   { aviso: "wildrift", campo: "wildrift_torneios", nome: "Torneios de Comunidade", padrao: 0 },
+  { aviso: "wildrift", campo: "wrsocial_enabled", nome: "Publicações do YouTube", padrao: 0 },
   { aviso: "wrvideos", campo: "wrvideos_formato", nome: "Formato do post", padrao: "cartao", rotulos: FORMATO_POST },
   { aviso: "wrskins", campo: "wrskins_formato", nome: "Formato do post", padrao: "cartao", rotulos: FORMATO_POST },
   { aviso: "wrcomandos", campo: "wrcomandos_enabled", nome: "/wr-build e /wr-build-aram", padrao: 0 },

@@ -7,6 +7,7 @@ import { lerBuildNormal, lerBuildAram, juntarElenco, chaveDoCampeao, atualizarPr
 import { DEFINICOES_WR, COMANDOS_WR, ASSINATURA_WR, embedBuildWR, embedAramWR, aplicarComandosWR } from "../src/wrcomandos.js";
 import { NOMES_WR, ICONES_WR } from "../src/wrnomes.js";
 import { lerFeed, lerPublicacoes, lerPaginaDeVideos, quandoFoi, ehRecente, mensagemNovidadeWR, mensagemSkinWR, nomeDaSkin } from "../src/wrredes.js";
+import { ehNotaDeAtualizacao } from "../src/noticias.js";
 import { DEFINICOES } from "../src/comandos.js";
 import { formularioConfig } from "../src/paginas.js";
 import { mudancasDosAvisos, salvarConfig } from "../src/db.js";
@@ -169,8 +170,8 @@ test("salvar: uma interrogação por valor, e o ajuste entra no registro", async
   await salvarConfig({ DB: { prepare: (s) => ((sql = s), { bind: (...v) => ((valores = v), { run: async () => {} }) }) } }, "1", { wrcomandos_enabled: 1, wrskins_formato: "player" });
   assert.equal((sql.match(/\?/g) ?? []).length, valores.length);
   assert.equal(sql.slice(sql.indexOf("(") + 1, sql.indexOf(")")).split(",").length, valores.length + 1);
-  const m = mudancasDosAvisos({ wrcomandos_enabled: 0 }, { wrcomandos_enabled: 1, wrsocial_enabled: 1, wrsocial_channel_id: "7" });
-  assert.deepEqual(m.map((x) => [x.aviso, x.acao]), [["wrsocial", "ligou"], ["wrcomandos", "ajuste"]]);
+  const m = mudancasDosAvisos({ wrcomandos_enabled: 0 }, { wrcomandos_enabled: 1, wildrift_enabled: 1, wildrift_channel_id: "7", wrsocial_enabled: 1 });
+  assert.deepEqual(m.map((x) => [x.aviso, x.acao]), [["wildrift", "ligou"], ["wildrift", "ajuste"], ["wrcomandos", "ajuste"]]);
 });
 
 test("até liberar, as opções novas só aparecem no servidor de testes", () => {
@@ -180,4 +181,12 @@ test("até liberar, as opções novas só aparecem no servidor de testes", () =>
   assert.equal(pagina("1").includes("wrcomandos_enabled"), WR_LIBERADO);
   assert.equal(temWildRiftCompleto("1"), WR_LIBERADO);
   for (const antigo of ["wrpatch_enabled", "wildrift_enabled", "youtube_enabled"]) assert.ok(pagina("1").includes(antigo));
+});
+
+test("Patch leva só notas de atualização; o resto do site é Novidades", () => {
+  const n = (titulo, caminho) => ({ titulo, url: `https://wildrift.leagueoflegends.com/pt-br/news/${caminho}` });
+  assert.ok(ehNotaDeAtualizacao(n("Notas da Atualização 7.3i do Wild Rift", "game-updates/wild-rift-patch-notes-7-3i")));
+  assert.ok(!ehNotaDeAtualizacao(n("Atualização 8.0 do Wild Rift: Lançamento do Shopping dos Tesouros", "game-updates/wild-rift-patch-8-0-treasure-mall-launch")));
+  assert.ok(!ehNotaDeAtualizacao(n("Mudanças no ritmo do Rift e na selva chegam na Atualização 7.3", "game-updates/rift-pacing-and-jungle-updates-coming-in-patch-73")));
+  assert.ok(!ehNotaDeAtualizacao(n("De olho no futuro: o Wild Rift em 2027", "game-updates/looking-ahead-wild-rift-in-2027")));
 });
