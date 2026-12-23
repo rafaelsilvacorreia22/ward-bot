@@ -136,7 +136,7 @@ export function embedBuildWR({ linha, rota, emojis, versao }) {
     ...miniatura(versao, linha),
     description: numeros + (outras.length ? `${numeros ? "\n" : ""}Também jogado em: ${outras.join(", ")} (use a opção \`rota\`).` : ""),
     fields: campos,
-    footer: { text: `Wild Rift${patch ? ` · atualização ${patch}` : ""} · dados do WR-META` },
+    footer: { text: `Wild Rift${patch ? ` · patch ${patch}` : ""} · dados do WR-META` },
   };
 }
 
@@ -152,7 +152,7 @@ export function embedAramWR({ linha, emojis, versao }) {
       { name: "Runas", value: lista(emojis, runas) },
       { name: "Build do AAA ARAM", value: lista(emojis, aaa ?? []) },
     ].filter((c) => c.value),
-    footer: { text: `Wild Rift${patch ? ` · atualização ${patch}` : ""} · dados do Wild Rift Tools` },
+    footer: { text: `Wild Rift${patch ? ` · patch ${patch}` : ""} · dados do Wild Rift Tools` },
   };
 }
 
