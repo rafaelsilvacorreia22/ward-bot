@@ -1941,10 +1941,19 @@ async function rotear(request, env, ctx) {
       const canal = url.searchParams.get("canal") ?? "";
       if (!ANUNCIOS[id] || !/^\d{17,20}$/.test(canal)) return json({ ok: false, erro: "anúncio ou canal inválido" }, 400);
       const chave = `anuncio_${id}_${canal}`;
-      if (await pegarEstado(env, chave)) return json({ ok: false, erro: "esse anúncio já foi postado nesse canal" }, 409);
+      const postado = await pegarEstado(env, chave);
+      // &editar=1 corrige o texto (a primeira mensagem) de um anúncio que já
+      // saiu, sem postar de novo.
+      const editar = url.searchParams.get("editar") === "1";
+      if (editar && !/^\d{17,20}$/.test(postado ?? "")) return json({ ok: false, erro: "esse anúncio ainda não foi postado nesse canal" }, 404);
+      if (postado && !editar) return json({ ok: false, erro: "esse anúncio já foi postado nesse canal" }, 409);
       try {
         const ajuda = { env, patch: async () => { const versao = await versaoAtual(); return { versao, notas: await notasDoPatch(env, versao) }; } };
         const montado = await ANUNCIOS[id](ajuda);
+        if (editar) {
+          await api(env, `/channels/${canal}/messages/${postado}`, { method: "PATCH", body: JSON.stringify([montado].flat()[0]) });
+          return json({ ok: true, editada: postado });
+        }
         const ids = [];
         for (const corpo of Array.isArray(montado) ? montado : [montado]) ids.push((await enviarMensagem(env, canal, corpo))?.id);
         await salvarEstado(env, chave, ids[0] ?? "1");
