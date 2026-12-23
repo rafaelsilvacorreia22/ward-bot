@@ -97,7 +97,7 @@ export const ANUNCIOS = {
           "",
           "**✨ Novidades**: *os posts do site oficial da Riot*",
           "É o principal: campeão novo, evento, prévia do que vem por aí e comunicados. Cada post do [site do Wild Rift](https://wildrift.leagueoflegends.com/pt-br/news/) chega com imagem, resumo e link.",
-          "-# Extras opcionais, desligados: os Torneios de Comunidade (toda semana) e as publicações do YouTube do Wild Rift Brasil (imagens e vídeos curtos).",
+          "Quer mais? No mesmo cartão do painel você ativa, separado, os **Torneios de Comunidade** (toda semana) e as **publicações do YouTube** do Wild Rift Brasil (imagens e vídeos curtos).",
           "",
           "**🎨 Skins novas**: *como a skin fica no jogo*",
           "Um vídeo para cada skin, com as animações e os efeitos.",
