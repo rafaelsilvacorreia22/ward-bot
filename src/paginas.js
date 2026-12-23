@@ -2474,7 +2474,8 @@ export function cartaoMudancasAvisos(lista = [], servidores, periodo, nomesVisto
   const nomes = new Map(servidores.map((g) => [g.id, g.name]));
   const ligaram = lista.filter((m) => m.acao === "ligou").length;
   const desligaram = lista.filter((m) => m.acao === "desligou").length;
-  const acao = { ligou: "✅ Ligou", desligou: "➖ Desligou", canal: "🔁 Trocou o canal de" };
+  const acao = { ligou: "✅ Ligou", desligou: "➖ Desligou", canal: "🔁 Trocou o canal de", ajuste: "🎨 Mudou o layout de" };
+  const ajustes = lista.filter((m) => m.acao === "ajuste").length;
   const linhas = lista
     .slice(0, 40)
     .map((m) => {
@@ -2484,14 +2485,18 @@ export function cartaoMudancasAvisos(lista = [], servidores, periodo, nomesVisto
         : "—";
       return `<tr><td>${quandoBrasil(m.criado)}</td><td><a href="#s${escapar(m.guild_id)}">${escapar(servidor)}</a></td><td>${pessoa}</td><td>${
         acao[m.acao] ?? escapar(m.acao)
-      } <strong>${escapar(NOMES_AVISO[m.aviso] ?? m.aviso)}</strong> <span class="fraco">${m.origem === "discord" ? "pelo /avisos" : "pelo site"}</span></td></tr>`;
+      } <strong>${escapar(NOMES_AVISO[m.aviso] ?? m.aviso)}</strong>${
+        m.acao === "ajuste" && m.detalhe ? `<br><span class="fraco">${escapar(m.detalhe)}</span>` : ""
+      } <span class="fraco">${m.origem === "discord" ? "pelo /avisos" : "pelo site"}</span></td></tr>`;
     })
     .join("");
   return `
       <div class="cartao">
         <h2>Quem mexeu nos avisos</h2>
         <p class="fraco">${escapar(periodo.rotulo)}: <strong>${fmt(ligaram)}</strong> aviso${ligaram === 1 ? "" : "s"} ligado${ligaram === 1 ? "" : "s"}
-        e <strong>${fmt(desligaram)}</strong> desligado${desligaram === 1 ? "" : "s"}. O registro começou em 10/12; antes disso não se guardava quem mudou.</p>
+        e <strong>${fmt(desligaram)}</strong> desligado${desligaram === 1 ? "" : "s"}${
+          ajustes ? `, e <strong>${fmt(ajustes)}</strong> mudança${ajustes === 1 ? "" : "s"} de layout` : ""
+        }. O registro começou em 10/12; antes disso não se guardava quem mudou.</p>
         ${
           linhas
             ? `<table class="tabela-estat colunas" style="margin-top:14px"><tr><th>Quando</th><th>Servidor</th><th>Quem</th><th>O que</th></tr>${linhas}</table>`

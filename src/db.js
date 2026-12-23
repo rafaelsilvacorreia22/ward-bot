@@ -743,6 +743,26 @@ export async function contagensDoPeriodo(env, periodo) {
 // ---------- quem mexe nos avisos ----------
 const AVISOS_REGISTRADOS = ["patch", "news", "sale", "skins", "youtube", "pbe", "wildrift", "wrpatch"];
 
+// Layout e ajustes de cada aviso que também entram no registro. "padrao" é o
+// valor de quem nunca mexeu; "rotulos" traduz o valor guardado.
+const FORMATO_POST = { cartao: "Cartão", player: "Player" };
+const AJUSTES_REGISTRADOS = [
+  { aviso: "patch", campo: "patch_formato", nome: "Formato do post", padrao: "completo", rotulos: { completo: "Completo", resumido: "Resumido", compacto: "Compacto" } },
+  { aviso: "patch", campo: "patch_arte", nome: "Arte do patch e destaques", padrao: 1 },
+  { aviso: "patch", campo: "patch_detalhes", nome: "Detalhe de cada mudança", padrao: 1 },
+  { aviso: "patch", campo: "patch_skins", nome: "Skins novas no post", padrao: 1 },
+  { aviso: "youtube", campo: "youtube_formato", nome: "Formato do post", padrao: "cartao", rotulos: FORMATO_POST },
+  { aviso: "skins", campo: "spotlight_formato", nome: "Formato dos vídeos do Spotlight", padrao: "cartao", rotulos: FORMATO_POST },
+  { aviso: "skins", campo: "youtube_spotlight", nome: "Vídeos do Spotlight Brasil", padrao: 1 },
+  { aviso: "wildrift", campo: "wildrift_torneios", nome: "Torneios de Comunidade", padrao: 0 },
+];
+
+function valorDoAjuste(a, config) {
+  const v = config?.[a.campo] ?? a.padrao;
+  if (a.rotulos) return a.rotulos[v] ?? String(v);
+  return Number(v) ? "ligado" : "desligado";
+}
+
 // Compara a configuração de antes e de depois e diz o que mudou em cada aviso.
 export function mudancasDosAvisos(antes = {}, depois = {}) {
   const lista = [];
@@ -754,6 +774,11 @@ export function mudancasDosAvisos(antes = {}, depois = {}) {
     else if (era && !ficou) lista.push({ aviso: c, acao: "desligou", canal_id: null });
     else if (era && ficou && (antes[`${c}_channel_id`] ?? null) !== canal) lista.push({ aviso: c, acao: "canal", canal_id: canal });
   }
+  for (const a of AJUSTES_REGISTRADOS) {
+    const era = valorDoAjuste(a, antes);
+    const ficou = valorDoAjuste(a, depois);
+    if (era !== ficou) lista.push({ aviso: a.aviso, acao: "ajuste", canal_id: null, detalhe: `${a.nome}: ${era} → ${ficou}` });
+  }
   return lista;
 }
 
@@ -763,8 +788,8 @@ export async function registrarMudancasAvisos(env, guildId, antes, depois, quem 
   await env.DB.batch(
     lista.map((m) =>
       env.DB.prepare(
-        "INSERT INTO mudancas_avisos (guild_id, usuario_id, usuario_nome, origem, aviso, acao, canal_id) VALUES (?, ?, ?, ?, ?, ?, ?)"
-      ).bind(guildId, quem.id ?? null, quem.nome ?? null, origem, m.aviso, m.acao, m.canal_id)
+        "INSERT INTO mudancas_avisos (guild_id, usuario_id, usuario_nome, origem, aviso, acao, canal_id, detalhe) VALUES (?, ?, ?, ?, ?, ?, ?, ?)"
+      ).bind(guildId, quem.id ?? null, quem.nome ?? null, origem, m.aviso, m.acao, m.canal_id, m.detalhe ?? null)
     )
   );
   return lista.length;
@@ -772,7 +797,7 @@ export async function registrarMudancasAvisos(env, guildId, antes, depois, quem 
 
 export async function mudancasAvisosNoPeriodo(env, periodo) {
   const { results } = await env.DB.prepare(
-    `SELECT guild_id, usuario_id, usuario_nome, origem, aviso, acao, canal_id, criado FROM mudancas_avisos
+    `SELECT guild_id, usuario_id, usuario_nome, origem, aviso, acao, canal_id, detalhe, criado FROM mudancas_avisos
      WHERE date(criado, '-3 hours') BETWEEN ? AND ? ORDER BY criado DESC LIMIT 200`
   )
     .bind(periodo.de, periodo.ate)

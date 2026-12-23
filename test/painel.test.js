@@ -120,3 +120,27 @@ test("Spotlight fica no cartão de Skins novas, com formato próprio", async () 
   assert.doesNotMatch(videos, /name="youtube_spotlight"/);
   assert.match(videos, /name="youtube_formato" value="cartao" checked/);
 });
+
+test("quem mexeu nos avisos: mudança de layout entra no registro e no cartão", async () => {
+  const { mudancasDosAvisos } = await import("../src/db.js");
+  const { cartaoMudancasAvisos } = await import("../src/paginas.js");
+  const m = mudancasDosAvisos(
+    { youtube_formato: "cartao", patch_formato: "completo", patch_arte: 1, spotlight_formato: "cartao", wildrift_torneios: 0 },
+    { youtube_formato: "player", patch_formato: "resumido", patch_arte: 0, spotlight_formato: "cartao", wildrift_torneios: 0 }
+  );
+  assert.deepEqual(m, [
+    { aviso: "patch", acao: "ajuste", canal_id: null, detalhe: "Formato do post: Completo → Resumido" },
+    { aviso: "patch", acao: "ajuste", canal_id: null, detalhe: "Arte do patch e destaques: ligado → desligado" },
+    { aviso: "youtube", acao: "ajuste", canal_id: null, detalhe: "Formato do post: Cartão → Player" },
+  ]);
+  // Quem nunca mexeu não vira mudança só porque o campo veio vazio.
+  assert.deepEqual(mudancasDosAvisos({}, { youtube_formato: "cartao", patch_arte: 1 }), []);
+  const html = cartaoMudancasAvisos(
+    [{ guild_id: "5", usuario_id: "7", usuario_nome: "fulano", origem: "site", aviso: "youtube", acao: "ajuste", detalhe: "Formato do post: Cartão → Player", criado: "2026-12-10 03:15:00" }],
+    [{ id: "5", name: "Meu Servidor" }],
+    { rotulo: "Hoje" }
+  );
+  assert.match(html, /Mudou o layout de <strong>Vídeos<\/strong>/);
+  assert.match(html, /Cartão → Player/);
+  assert.match(html, /1<\/strong> mudança de layout/);
+});
