@@ -3064,9 +3064,11 @@ export function paginaMensagens(conversas, aberta, mensagens = [], { erro = null
       .map((a) => `<a href="${escapar(a.url)}" target="_blank" rel="noopener noreferrer">📎 ${escapar(a.nome)}</a>`)
       .join("<br>");
   };
+  // Negrito e título do Discord, para o histórico não mostrar os símbolos.
+  const formatar = (s) => escapar(s).replace(/^#{1,3} (.+)$/gm, "<strong>$1</strong>").replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>");
   const balao = (m) => `
     <div class="dm-msg ${m.do_ward ? "do-ward" : "da-pessoa"}">
-      <div class="dm-balao">${escapar(m.texto)}${anexosDe(m)}</div>
+      <div class="dm-balao">${formatar(m.texto)}${anexosDe(m)}</div>
       <small>${m.do_ward ? "Ward" : nomeDe(atual)} · ${escapar(quandoBrasil(m.em))}</small>
     </div>`;
   const responderam = conversas.filter((c) => c.respostas).length;
