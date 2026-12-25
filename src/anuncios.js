@@ -276,6 +276,19 @@ export const ANUNCIOS = {
       ),
     ]),
 
+  "natal-2026": () =>
+    mensagemEmBloco(CORES.noticia, [
+      galeria([{ url: "https://wardbot.com.br/anuncios/feliz-natal-2026.png" }]),
+      texto(
+        [
+          "## 🎄 Feliz Natal!",
+          "Que o seu Natal seja cheio de paz, de boa companhia e, claro, de muitas vitórias no Rift.",
+          "",
+          "E um feliz ano novo para todo mundo. Nos vemos em 2027! 💙",
+        ].join("\n")
+      ),
+    ]),
+
   "30-mil": () =>
     mensagemEmBloco(CORES.noticia, [
       galeria([{ url: "https://wardbot.com.br/anuncios/30-mil.png" }]),

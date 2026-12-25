@@ -2138,7 +2138,7 @@ export function paginaPrivacidade() {
   return `
     <a class="voltar" href="/">← início</a>
     <h1>Política de privacidade</h1>
-    <p class="aviso">Atualizada em 29 de outubro de 2026.</p>
+    <p class="aviso">Atualizada em 24 de dezembro de 2026.</p>
 
     <div class="cartao">
       <h2>O que o Ward guarda</h2>
@@ -2158,12 +2158,21 @@ export function paginaPrivacidade() {
     <div class="cartao">
       <h2>O que o Ward não guarda</h2>
       <ul>
-        <li>não lê nem armazena mensagens de ninguém;</li>
+        <li>não lê nem armazena mensagens dos servidores;</li>
         <li>não guarda e-mail, telefone, endereço nem dados de pagamento;</li>
         <li>não guarda conta da Riot, nome de invocador nem histórico de
         partidas de ninguém (ver "Estatísticas de build" abaixo);</li>
         <li>não usa nada disso para publicidade e não vende dado nenhum.</li>
       </ul>
+    </div>
+
+    <div class="cartao">
+      <h2>Mensagens no privado do Ward</h2>
+      <p>Se você conversa com o Ward no privado (por exemplo, respondendo a uma
+      mensagem que ele mandou), a equipe do Ward pode ler e responder. O Ward
+      guarda o texto, os anexos enviados e o seu nome e avatar do Discord, só para
+      manter o histórico da conversa. As mensagens são apagadas depois de 180
+      dias, ou antes, se você pedir no servidor de suporte.</p>
     </div>
 
     <div class="cartao">
@@ -2671,7 +2680,9 @@ export function paginaUso(servidores, configs, uso, estadoGlobal = {}) {
   const comLimite = [...usoRecente.values()].filter((u) => u.limite24 > 0);
   const paraOlhar = servidores.filter((g) => sinaisDe(g).length);
 
+  const novas = estadoGlobal.mensagensNovas ?? 0;
   const seletor = `
+    <p><a class="botao${novas ? "" : " vazado"} discreto" href="/admin/mensagens">💬 Mensagens${novas ? ` (${novas} nova${novas === 1 ? "" : "s"})` : ""}</a></p>
     <nav class="periodos" aria-label="Período das estatísticas">
       ${Object.entries({ hoje: "Hoje", ontem: "Ontem", mes: "Este mês", tudo: "Desde o início" })
         .map(([k, nome]) => `<a href="/admin/uso?periodo=${k}"${k === periodo.chave ? ' class="ativo" aria-current="true"' : ""}>${nome}</a>`)
@@ -3024,6 +3035,110 @@ export function paginaUso(servidores, configs, uso, estadoGlobal = {}) {
         }
         document.addEventListener("pointermove", mostrar);
         document.addEventListener("pointerleave", function () { dica.hidden = true; });
+      })();
+    </script>
+  `;
+}
+
+// Conversas privadas do Ward (/admin/mensagens): lista à esquerda, histórico
+// e resposta à direita. No celular aparece uma coisa de cada vez.
+export function paginaMensagens(conversas, aberta, mensagens = [], { erro = null, nonce = "" } = {}) {
+  const foto = (c) =>
+    `<img class="dm-foto" src="${c.avatar ? `https://cdn.discordapp.com/avatars/${escapar(c.usuario_id)}/${escapar(c.avatar)}.webp?size=64` : "https://cdn.discordapp.com/embed/avatars/0.png"}" alt="" width="40" height="40" loading="lazy">`;
+  const nomeDe = (c) => escapar(c.nome || c.usuario || c.usuario_id);
+  const atual = conversas.find((c) => c.usuario_id === aberta);
+  const item = (c) => `
+    <a class="dm-item${c.usuario_id === aberta ? " ativo" : ""}" href="/admin/mensagens/${escapar(c.usuario_id)}#fim"${c.usuario_id === aberta ? ' aria-current="true"' : ""}>
+      ${foto(c)}
+      <span class="dm-resumo">
+        <strong>${nomeDe(c)}</strong>
+        <small>${c.ultimo_texto ? `${c.ultima_do_ward ? "Ward: " : ""}${escapar(c.ultimo_texto.replace(/[#*]/g, "").replace(/\s+/g, " ").trim().slice(0, 60))}` : "sem mensagens"}</small>
+      </span>
+      <span class="dm-lado"><small>${c.ultima_em ? escapar(quandoBrasil(c.ultima_em)) : ""}</small>${c.nao_lidas ? `<b class="dm-novas" aria-label="${c.nao_lidas} não lidas">${c.nao_lidas}</b>` : ""}</span>
+    </a>`;
+  const anexosDe = (m) => {
+    let lista = [];
+    try { lista = JSON.parse(m.anexos ?? "[]"); } catch {}
+    return lista
+      .filter((a) => /^https:\/\//.test(a.url ?? ""))
+      .map((a) => `<a href="${escapar(a.url)}" target="_blank" rel="noopener noreferrer">📎 ${escapar(a.nome)}</a>`)
+      .join("<br>");
+  };
+  const balao = (m) => `
+    <div class="dm-msg ${m.do_ward ? "do-ward" : "da-pessoa"}">
+      <div class="dm-balao">${escapar(m.texto)}${anexosDe(m)}</div>
+      <small>${m.do_ward ? "Ward" : nomeDe(atual)} · ${escapar(quandoBrasil(m.em))}</small>
+    </div>`;
+  const responderam = conversas.filter((c) => c.respostas).length;
+  return `
+    <style>
+      .dm { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 16px; align-items: start; }
+      .dm-lista, .dm-conversa { border: 1px solid var(--linha); background: var(--superficie); }
+      .dm-lista { max-height: 70vh; overflow-y: auto; }
+      .dm-item { display: flex; gap: 10px; align-items: center; padding: 10px 12px; color: var(--texto); text-decoration: none; border-bottom: 1px solid var(--linha); }
+      .dm-item:hover, .dm-item.ativo { background: color-mix(in srgb, var(--latao) 14%, var(--superficie)); }
+      .dm-foto { border-radius: 50%; flex: none; }
+      .dm-resumo { flex: 1; min-width: 0; }
+      .dm-resumo strong, .dm-resumo small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .dm small { color: var(--texto-fraco); font-size: .78rem; }
+      .dm-lado { text-align: right; flex: none; }
+      .dm-novas { display: inline-block; min-width: 20px; padding: 0 6px; border-radius: 10px; background: var(--alerta); color: #fff; font-size: .78rem; text-align: center; }
+      .dm-topo { display: flex; gap: 10px; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--linha); }
+      .dm-historico { height: 52vh; overflow-y: auto; padding: 16px; }
+      .dm-msg { max-width: 80%; margin: 0 0 14px; }
+      .dm-msg.do-ward { margin-left: auto; text-align: right; }
+      .dm-balao { display: inline-block; text-align: left; padding: 9px 13px; border-radius: 12px; border: 1px solid var(--linha); white-space: pre-wrap; overflow-wrap: anywhere; }
+      .do-ward .dm-balao { background: var(--verde-escuro); }
+      .dm-msg small { display: block; margin-top: 3px; }
+      .dm-form { display: flex; gap: 10px; align-items: flex-end; padding: 12px 16px; border-top: 1px solid var(--linha); }
+      .dm-form textarea { flex: 1; min-width: 0; min-height: 52px; max-height: 200px; resize: vertical; padding: 10px; font: inherit; color: var(--texto); background: var(--fundo); border: 1px solid var(--linha); }
+      .dm-erro { margin: 0; padding: 10px 16px; background: var(--alerta); color: var(--alerta-texto); }
+      .dm-vazio { padding: 40px 20px; text-align: center; color: var(--texto-fraco); }
+      .dm-voltar { display: none; }
+      @media (max-width: 760px) {
+        .dm { grid-template-columns: minmax(0, 1fr); }
+        .dm.aberta .dm-lista, .dm:not(.aberta) .dm-conversa { display: none; }
+        .dm-voltar { display: inline; }
+      }
+    </style>
+    <a class="voltar" href="/admin/uso">← painel de uso</a>
+    <h1>Mensagens</h1>
+    <p class="fraco">${conversas.length} conversa${conversas.length === 1 ? "" : "s"} · ${responderam} com resposta. O Ward confere respostas novas a cada poucos minutos; ao abrir uma conversa, confere na hora.</p>
+    <div class="dm${atual ? " aberta" : ""}">
+      <nav class="dm-lista" aria-label="Conversas">${conversas.map(item).join("") || '<p class="dm-vazio">Nenhuma conversa ainda.</p>'}</nav>
+      <section class="dm-conversa">
+        ${
+          atual
+            ? `<div class="dm-topo"><a class="dm-voltar" href="/admin/mensagens" aria-label="Voltar para a lista">←</a>${foto(atual)}<div><strong>${nomeDe(atual)}</strong><br><small>${atual.usuario ? `@${escapar(atual.usuario)} · ` : ""}<a href="https://discord.com/users/${escapar(atual.usuario_id)}" target="_blank" rel="noopener">ver perfil</a></small></div></div>
+        ${erro ? `<p class="dm-erro" role="alert">Não foi enviada: ${escapar(erro)}.</p>` : ""}
+        ${!erro && atual.erro ? '<p class="dm-erro">Não consegui buscar mensagens novas agora. O histórico abaixo pode estar atrasado.</p>' : ""}
+        <div class="dm-historico" id="historico">${mensagens.map(balao).join("") || '<p class="dm-vazio">Nenhuma mensagem ainda.</p>'}<span id="fim"></span></div>
+        <form class="dm-form" method="POST" action="/admin/mensagens/${escapar(atual.usuario_id)}">
+          <input type="hidden" name="nonce" value="${escapar(nonce)}">
+          <textarea name="texto" maxlength="2000" required placeholder="Responder como Ward…" aria-label="Sua resposta"></textarea>
+          <button class="botao discreto" type="submit">Enviar</button>
+        </form>`
+            : '<p class="dm-vazio">Escolha uma conversa para ver o histórico e responder.</p>'
+        }
+      </section>
+    </div>
+    <script>
+      (function () {
+        var h = document.getElementById("historico");
+        if (h) h.scrollTop = h.scrollHeight;
+        var f = document.querySelector(".dm-form");
+        var enviando = false;
+        if (f) f.addEventListener("submit", function (e) {
+          if (enviando) return e.preventDefault();
+          enviando = true;
+          f.querySelector("button").disabled = true;
+        });
+        // Atualiza sozinha, sem apagar o que estiver sendo escrito.
+        setInterval(function () {
+          var t = f && f.querySelector("textarea");
+          if (document.hidden || enviando || (t && (t.value || document.activeElement === t))) return;
+          location.replace(location.pathname);
+        }, 45000);
       })();
     </script>
   `;

@@ -159,6 +159,11 @@ const DESCRICAO_DO_APP = [
   "💬 Dúvidas ou sugestões: https://discord.gg/RcTKhsbpRC",
 ].join("\n");
 import { ANUNCIOS } from "./anuncios.js";
+import {
+  mandarNaConversa, buscarConversa, buscarRespostas, limparConversasAntigas, listarConversas,
+  contarNaoLidas, pegarConversa, abrirConversa, enviarParaDonos,
+} from "./conversas.js";
+import { paginaMensagens } from "./paginas.js";
 import { temWildRiftCompleto, comCargo, ehRobo, caminhoParaContar, origemDaVisita } from "./regras.js";
 
 // Os dois crons do wrangler.jsonc. O texto tem que bater exatamente com o de
@@ -1963,6 +1968,49 @@ async function rotear(request, env, ctx) {
       }
     }
 
+    // Conversas privadas do Ward: histórico e resposta. Só a conta dona do
+    // bot; mandar é sempre POST.
+    const conversaMatch = url.pathname.match(/^\/admin\/mensagens(?:\/(\d{17,20}))?$/);
+    if (conversaMatch) {
+      const sessao = await pegarSessao(env, request);
+      const dono = await idDoDono(env);
+      if (!sessao || !dono || sessao.usuario_id !== dono) {
+        return new Response("Essa página é só para quem cuida do bot.", { status: 401 });
+      }
+      const usuarioId = conversaMatch[1];
+      const conversa = usuarioId ? await pegarConversa(env, usuarioId) : null;
+      if (usuarioId && !conversa) return new Response(null, { status: 302, headers: { Location: "/admin/mensagens" } });
+
+      if (request.method === "POST") {
+        const form = conversa ? await request.formData() : null;
+        const mensagem = String(form?.get("texto") ?? "").replace(/\r\n/g, "\n").trim().slice(0, 2000);
+        const busca = new URLSearchParams();
+        if (mensagem) {
+          try {
+            // O mesmo código não sai duas vezes: segura clique repetido.
+            const nonce = String(form.get("nonce") ?? "").replace(/\W/g, "").slice(0, 25);
+            await mandarNaConversa(env, usuarioId, { content: mensagem, ...(nonce ? { nonce, enforce_nonce: true } : {}) });
+          } catch (err) {
+            console.log(`Resposta para ${usuarioId}: ${err.message}`);
+            busca.set("erro", motivoDiscord(err));
+          }
+        }
+        return new Response(null, { status: 303, headers: { Location: `/admin/mensagens${conversa ? `/${usuarioId}` : ""}${busca.size ? `?${busca}` : ""}#fim` } });
+      }
+
+      // Abrir a conversa já busca o que chegou agora, sem esperar o cron.
+      if (conversa) await buscarConversa(env, conversa);
+      const mensagens = conversa ? await abrirConversa(env, usuarioId) : [];
+      const conversas = await listarConversas(env);
+      const pagina = paginaHtml(
+        "Mensagens do Ward",
+        paginaMensagens(conversas, usuarioId, mensagens, { erro: url.searchParams.get("erro"), nonce: crypto.randomUUID().replace(/-/g, "").slice(0, 25) }),
+        { indexar: false, largo: true }
+      );
+      pagina.headers.set("Cache-Control", "no-store");
+      return pagina;
+    }
+
     if (url.pathname === "/admin/uso") {
       const temChave = false;
       const sessao = await pegarSessao(env, request);
@@ -2030,6 +2078,7 @@ async function rotear(request, env, ctx) {
           nomesVistos,
           contagens,
           mudancas,
+          mensagensNovas: await contarNaoLidas(env).catch(() => 0),
           podeAvisarDono: !temChave,
           linksPublicos: await pegarLinksPublicos(env).catch(() => new Map()),
           resultadoAviso: {
@@ -2113,7 +2162,7 @@ async function rotear(request, env, ctx) {
           allowed_mentions: { users: [servidor.owner_id] },
         };
         try {
-          await enviarDM(env, servidor.owner_id, corpo);
+          await mandarNaConversa(env, servidor.owner_id, corpo);
           resultado = "dm";
         } catch (err) {
           falhas.push(`DM: ${motivoDiscord(err)}`);
@@ -2774,6 +2823,15 @@ export default {
           const fila = await drenarFila(env, 30).catch((err) => ({ erro: err.message }));
           if (fila.enviados || fila.erro) console.log("fila:", JSON.stringify(fila));
           await apagarPostPendente(env).catch(ignorar("apagar-post"));
+          // Conversas privadas: manda a leva pendente para os donos ou, sem
+          // nada a mandar, busca respostas. Fora dos minutos do Wild Rift e
+          // de fila cheia, por causa do limite de chamadas por execução.
+          const minutoDm = new Date(evento.scheduledTime ?? Date.now()).getUTCMinutes();
+          if ((fila.enviados ?? 0) < 10 && ![4, 8, 12].includes(minutoDm % 30) && minutoDm % 10 !== 6) {
+            const donos = await enviarParaDonos(env).catch((err) => ({ erro: err.message }));
+            if (donos.tentadas || donos.erro) console.log("donos:", JSON.stringify(donos));
+            if (!donos.tentadas) await buscarRespostas(env).catch(ignorar("respostas"));
+          }
           await repetidosPendentes(env).catch(ignorar("repetidos"));
           const emojis = await sincronizarEmojis(env).catch((err) => ({ erro: err.message }));
           if (!emojis.completo) console.log("emojis:", JSON.stringify(emojis));
@@ -2851,6 +2909,7 @@ export default {
           .then((s) => sincronizarServidoresVistos(env, s.map((g) => g.id), new Map(s.map((g) => [g.id, g.name]))))
           .then((r) => ({ novos: r.novos?.length ?? 0, sairam: r.sairam?.length ?? 0 }), (err) => ({ erro: err.message }));
         if (new Date(evento.scheduledTime ?? Date.now()).getUTCHours() === 6 && minuto < 15) {
+          await limparConversasAntigas(env).catch(ignorar("conversas"));
           await limparVisitantesAntigos(env).catch(ignorar("index"));
           await limparComandosPorDia(env).catch(ignorar("index"));
         }
