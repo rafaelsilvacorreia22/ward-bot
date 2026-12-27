@@ -864,6 +864,14 @@ async function checarNoticias(env, apenasGuild) {
         .slice(-3)
         .reverse()
         .map((n) => ({ titulo: n.titulo, categoria: n.categoria, data: n.data, imagem: n.imagem, url: n.url }))
+        // As últimas notas de atualização vão junto: a arte delas ilustra o
+        // cartão "Patch novo" da inicial.
+        .concat(
+          noticias
+            .filter((n) => /\/league-of-legends-patch-[\d-]+-notes/.test(n.url))
+            .slice(-1)
+            .map((n) => ({ titulo: n.titulo, url: n.url, imagem: n.imagem, patch: true }))
+        )
     )
   ).catch(ignorar("index"));
 

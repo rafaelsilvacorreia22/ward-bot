@@ -472,12 +472,6 @@ const ESTILO = `
   }
   .funcao:hover { background: var(--latao); transform: translateY(-3px); }
   .funcao-corpo { padding: 18px 18px 10px; flex: 1; text-align: center; }
-  .funcao-num {
-    display: block; font-family: "Big Shoulders Display", sans-serif;
-    font-weight: 800; font-size: 1.8rem; line-height: 1;
-    color: transparent; -webkit-text-stroke: 1px var(--latao-escuro);
-    margin-bottom: 6px;
-  }
   .funcao h3 { color: var(--texto); margin-bottom: 6px; font-size: 1.2rem; }
   .funcao p { color: var(--texto-fraco); font-size: .86rem; line-height: 1.45; margin: 0; }
   .funcao p code { white-space: nowrap; }
@@ -1156,7 +1150,6 @@ const ESTILO = `
     .cartao { padding: 18px; }
     .funcoes { gap: 14px; }
     .funcao-corpo { padding: 16px 16px 10px; }
-    .funcao-num { font-size: 1.6rem; margin-bottom: 4px; }
     .funcao h3 { font-size: 1.15rem; }
     .funcao p { font-size: .86rem; }
     .funcao-ao-vivo { margin: 10px 16px 14px; padding-top: 10px; }
@@ -1203,7 +1196,6 @@ const ESTILO = `
 
     .funcoes { gap: 10px; }
     .funcao-corpo { padding: 12px 14px 8px; }
-    .funcao-num { font-size: 1.1rem; margin-bottom: 0; }
     .funcao h3 { font-size: 1.02rem; margin-bottom: 4px; }
     .funcao p { font-size: .82rem; line-height: 1.45; }
     .funcao-ao-vivo { margin: 8px 14px 10px; padding-top: 8px; }
@@ -1235,6 +1227,159 @@ const ESTILO = `
 
 // Texto que o Google mostra embaixo do link e que aparece na prévia quando o
 // link é colado no Discord ou no WhatsApp.
+// Acabamento por cima do ESTILO (dezembro de 2026): mesma identidade, com
+// moldura única em degrau, artes grandes e textos maiores. Vem depois do
+// ESTILO de propósito: é ele que vale quando os dois mexem na mesma coisa.
+const ACABAMENTO = `
+[hidden]{display:none!important}
+body{font-size:16.5px}
+.aviso,.fraco{font-size:.95rem}
+:root{--texto-fraco:#aaa193}
+:root[data-tema="claro"]{--texto-fraco:#575246}
+.moldura,.funcao,.cartao,.numeros,.previa,.promo,.destaque-rota,.build-topo,.perfil,.sobre-numeros{position:relative;isolation:isolate;border:0;border-radius:0;clip-path:var(--degrau);background:linear-gradient(160deg,var(--latao) 0,var(--latao-escuro) 26%,var(--latao-escuro) 74%,var(--latao) 100%)}
+.funcao::before,.cartao::before,.numeros::before,.previa::before,.promo::before,.destaque-rota::before,.build-topo::before,.perfil::before,.sobre-numeros::before{content:"";position:absolute;inset:1.5px;z-index:-1;clip-path:var(--degrau);background:linear-gradient(180deg,var(--superficie-2),var(--superficie))}
+.topo{height:66px}.progresso{top:66px}
+.topo-link{font-size:1.05rem;letter-spacing:.12em;color:var(--texto);opacity:.82}.topo-link:hover{opacity:1}
+.marca{font-size:1.45rem}.marca img{width:38px;height:38px}
+h2{font-size:clamp(1.7rem,3.4vw,2.5rem)}
+.cartao h2{font-size:1.65rem}
+/* capa */
+.heroi-arte{background-image:url("/arte/capa-esq.webp");position:absolute;inset:0 auto 0 0;width:min(46%,680px);background-size:cover;background-position:50% 20%;opacity:.62;-webkit-mask-image:linear-gradient(90deg,#000 20%,transparent 96%),linear-gradient(0deg,transparent,#000 34%);mask-image:linear-gradient(90deg,#000 20%,transparent 96%),linear-gradient(0deg,transparent,#000 34%);-webkit-mask-composite:source-in;mask-composite:intersect}
+.heroi-arte.dir{background-image:url("/arte/capa-dir.webp");inset:0 0 0 auto;-webkit-mask-image:linear-gradient(270deg,#000 20%,transparent 96%),linear-gradient(0deg,transparent,#000 34%);mask-image:linear-gradient(270deg,#000 20%,transparent 96%),linear-gradient(0deg,transparent,#000 34%)}
+:root[data-tema="claro"] .heroi-arte{opacity:.42}
+.heroi::after{display:none}
+.particulas{opacity:.55}
+.heroi-dentro{max-width:860px}
+.heroi h1{font-size:clamp(2.6rem,7.6vw,5.6rem);line-height:.94;text-shadow:none}
+.sobrancelha{font-size:1.05rem;letter-spacing:.22em}
+.selos li{font-size:1.02rem;letter-spacing:.09em;background:color-mix(in srgb,var(--fundo) 82%,transparent)}
+.heroi .botao{padding:18px 38px;font-size:1.2rem;letter-spacing:.12em}
+/* funções */
+.limite{max-width:1200px}
+.funcoes{gap:18px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.funcao{display:flex;flex-direction:column;padding:1.5px;color:inherit;text-decoration:none}
+.funcao-arte{position:relative;aspect-ratio:16/9;overflow:hidden;clip-path:polygon(0 15px,8px 15px,8px 8px,15px 8px,15px 0,calc(100% - 15px) 0,calc(100% - 15px) 8px,calc(100% - 8px) 8px,calc(100% - 8px) 15px,100% 15px,100% 100%,0 100%);background:var(--fundo)}
+.funcao-arte>a{display:block;height:100%}
+.funcao-arte img{width:100%;height:100%;object-fit:cover;object-position:50% 20%;display:block;transition:transform .5s}
+.funcao:hover .funcao-arte img:not(.itens-b img){transform:scale(1.04)}
+.funcao-arte::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#0b0d0ef0 0,#0b0d0e99 30%,transparent 62%);pointer-events:none}
+.funcao-arte.tiras{display:grid;grid-template-columns:repeat(4,1fr);gap:2px}
+.funcao-arte .rotulo-vivo{position:absolute;left:18px;right:18px;bottom:12px;z-index:1;margin:0;justify-content:flex-start;letter-spacing:.04em;text-transform:none;font-size:1.14rem;line-height:1.15;color:#f2dfab}
+.funcao-arte .rotulo-vivo::before{flex:none;background:#2fbba0;box-shadow:0 0 7px #2fbba0}
+.funcao-arte .itens-b{position:absolute;right:16px;bottom:12px;z-index:2;display:flex;gap:4px}.funcao-arte .itens-b img{width:36px;height:36px;border:1px solid #c8a24a}
+.funcao-corpo{padding:20px 22px 24px;text-align:left}
+.funcao h3{font-size:1.6rem;color:var(--latao-claro);margin-bottom:8px}
+.funcao p{font-size:.98rem;line-height:1.55}
+.link-vivo{margin-top:12px;font-size:.98rem}
+/* prévia + comandos */
+.dupla{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:clamp(28px,5vw,70px);align-items:center}
+.dupla .titulo-secao{text-align:left;margin-bottom:22px}.dupla .ornamento{justify-content:flex-start}.dupla .ornamento::before{display:none}
+.comandos{grid-template-columns:1fr;gap:0}
+.comando{background:none;border:0;border-bottom:1px solid var(--linha);padding:15px 0;display:grid;grid-template-columns:138px 1fr}
+.comando code{font-size:1.1rem}.comando span{font-size:1rem}
+.previa{max-width:none;margin:0;width:100%;padding:1.5px}.previa::before{background:#313338}
+.previa-barra{padding:15px 22px;font-size:1rem}.previa-msg{padding:20px 22px 28px}
+.previa-embed{max-width:none;padding:18px}.previa-embed strong{font-size:1.15rem}
+.previa-campeoes img{width:54px;height:54px}.previa-hora,.previa-rodape,.previa-rotulo,.previa-comando{font-size:.88rem}.previa-nome{font-size:1.02rem}
+/* números */
+.numeros{grid-template-columns:repeat(3,1fr);gap:0;padding:6px 0}
+.numero-ward{background:none;border:0;clip-path:none;padding:30px 18px}
+.numero-ward+.numero-ward{border-left:1px solid var(--latao-escuro)}
+.numero-ward strong{font-size:clamp(2.8rem,6vw,4.6rem);background:var(--grad-titulo);-webkit-background-clip:text;background-clip:text;color:transparent}
+.numero-titulo{font-size:1.05rem;letter-spacing:.14em}.numero-texto{font-size:.95rem}
+.numero-icone{display:none}
+.comunidades-titulo{font-size:1.05rem;letter-spacing:.16em}
+.comunidade img{width:84px;height:84px;border-radius:0;clip-path:var(--degrau-p)}
+/* páginas internas */
+main.conteudo{max-width:1120px;padding-top:112px}main.conteudo.medio{max-width:1160px}
+main.conteudo h1{font-size:clamp(2.4rem,6vw,4.2rem)}
+.selo-patch{border-radius:0;clip-path:var(--degrau-p);font-size:1.05rem;padding:6px 16px}
+.sub-builds{font-size:1.25rem}
+.destaques-rota{gap:14px;margin-bottom:30px}
+.destaque-rota{padding:1.5px;display:block;aspect-ratio:3/4;text-align:left}
+.destaque-rota img{width:100%;height:100%;border:0;object-fit:cover;clip-path:var(--degrau);transition:filter .2s}
+.destaque-rota:hover{background:var(--latao-claro)}.destaque-rota:hover img{filter:brightness(1.12)}
+.destaque-rota span{position:absolute;left:1.5px;right:1.5px;bottom:1.5px;padding:70px 20px 18px;clip-path:var(--degrau);background:linear-gradient(0deg,#0b0d0e 14%,transparent);color:#e9e2d4}
+.destaque-rota small{font-size:.9rem;color:#c8a24a}.destaque-rota b{font:800 1.75rem/1.05 "Big Shoulders Display",sans-serif;text-transform:uppercase}.destaque-rota em{font-size:.95rem;color:#4fd3b9}
+.busca{padding:16px 20px;font-size:1.08rem;border-color:var(--latao-escuro);background:var(--superficie);clip-path:none}
+.filtro-classes{gap:8px;margin-bottom:26px}.filtro-classes button{border-radius:0;clip-path:var(--degrau-p);font-size:.98rem;padding:10px 18px;background:var(--superficie-2);border:0}
+.filtro-classes button.ativo{background:var(--latao)}
+.grade-campeoes{grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:18px 10px}
+.grade-campeoes a{font-size:.92rem;color:var(--texto);gap:7px}
+.grade-campeoes img{width:70px;height:70px;outline:1px solid var(--latao-escuro);outline-offset:3px;border:0;transition:outline-color .15s}
+.grade-campeoes a:hover img{outline-color:var(--verde)}
+/* campeão */
+.build-topo{min-height:300px;align-items:flex-end;padding:30px 34px;margin-bottom:20px}
+.build-topo::after{content:"";position:absolute;inset:1.5px;z-index:-1;clip-path:var(--degrau);background:linear-gradient(90deg,#0b0d0ef5 0,#0b0d0e99 45%,#0b0d0e33 80%),linear-gradient(0deg,#0b0d0ecc,transparent 60%),var(--arte) 50% 4%/cover}
+.build-topo h1{font-size:clamp(3rem,8vw,5.6rem)!important;background:linear-gradient(176deg,#f6e8bf,#c8a24a 60%,#8a6a26);-webkit-background-clip:text;background-clip:text;color:transparent}
+.build-topo .fraco{color:#e9e2d4;font-size:1.12rem}.build-topo .verde{color:#4fd3b9}
+.build-topo img{width:92px;height:92px}
+.abas .tag{font-size:1rem;padding:8px 18px;background:#0b0d0ecc;color:#e9e2d4;border-color:#6d5323}.abas .tag.ok{background:#2fbba0;color:#0b0d0e;border-color:#2fbba0}
+.build-grade{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);grid-template-areas:"esq esq" "hab dir";grid-template-rows:auto}
+.build-esq{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:16px}
+.build-esq .cartao{padding:28px 26px}
+.ordem-compra{flex-wrap:nowrap;justify-content:space-between}
+.item{font-size:.9rem;width:84px;color:var(--texto)}.item img{width:62px;height:62px}
+.passo small,.depois-slot small{font-size:.86rem}
+.rotulo-arvore,.fragmentos,.estat{font-size:.95rem}
+.runas-linha .item{width:80px}.runas-linha .item img{width:50px;height:50px}.runas-linha .item.runa.chave img{width:68px;height:68px}
+.tabela-niveis{width:100%;font-size:.98rem}.tabela-niveis td{height:38px}
+/* promoções */
+.promos{grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
+.promo{padding:1.5px}.promo-arte{aspect-ratio:308/400;clip-path:polygon(0 15px,8px 15px,8px 8px,15px 8px,15px 0,calc(100% - 15px) 0,calc(100% - 15px) 8px,calc(100% - 8px) 8px,calc(100% - 8px) 15px,100% 15px,100% 100%,0 100%)}
+.promo-desconto{top:20px;left:20px;font-size:1.4rem}
+.promo-corpo{padding:16px 20px 22px}.promo-corpo h3{font-size:1.35rem}
+.promo-preco strong{font-size:1.8rem}.promo-preco s{font-size:1rem}
+/* painel */
+.abas-avisos{gap:8px;margin:22px 0}.periodos a{border-radius:0;clip-path:var(--degrau-p);background:var(--superficie-2);border:0;font-size:1.05rem;padding:12px 22px}.periodos a.ativo{background:var(--latao)}
+#form-config>.cartao{display:grid;grid-template-columns:1fr 1fr;gap:14px 24px;padding:28px 30px;margin:0 0 18px}
+#form-config>.cartao>*{grid-column:1/-1;margin:0}
+#form-config>.cartao>.campo{grid-column:auto;display:grid;gap:7px;align-content:start}
+#form-config>.cartao>.interruptor{display:flex;align-items:center;gap:16px;font-size:1.08rem;padding:0}
+#form-config>.cartao h2{color:var(--latao-claro)}
+#form-config>.cartao>.botao{justify-self:start}
+.interruptor>input[type=checkbox]{width:58px;height:30px;rotate:0deg;margin:0;position:relative;clip-path:var(--degrau-p);background:var(--linha);border:0}
+.interruptor>input[type=checkbox]::before{content:"";position:absolute;width:13px;height:13px;left:11px;top:8.5px;rotate:45deg;background:var(--texto);transition:left .16s}
+.interruptor>input[type=checkbox]:checked::before{left:34px;background:var(--btn-texto)}
+.campo>span{font-size:1.02rem}.campo select{min-height:48px;font-size:1rem;width:100%;min-width:0;border-color:var(--latao-escuro)}
+.opcional{font-size:.85rem;text-transform:none;letter-spacing:0}
+.fp-opcao{border-radius:0;padding:14px}.fp-opcao em,.fp-ver summary{font-size:.95rem}.formato-patch h3{font-size:1.15rem}
+.fp-previa{max-width:560px}
+.rodape{font-size:.98rem}.rodape .legal{font-size:.86rem;max-width:760px}
+@media(max-width:900px){.funcoes,.promos{grid-template-columns:repeat(2,minmax(0,1fr))}.dupla{grid-template-columns:1fr}.build-grade,.build-esq{grid-template-columns:minmax(0,1fr)}.build-grade{grid-template-areas:"esq" "dir" "hab"}.ordem-compra{flex-wrap:wrap;justify-content:flex-start}}
+@media(max-width:620px){
+ html{font-size:15px}body{font-size:15.5px}
+ .topo{height:56px;padding:0 10px}.progresso{top:56px}.marca{font-size:1.1rem}.marca img{width:30px;height:30px}.topo-link{font-size:.86rem;letter-spacing:.05em;padding:10px 5px}
+ .heroi-arte{width:62%;opacity:.5;bottom:42%}.heroi-arte.dir{width:62%}
+ .heroi h1{font-size:2.75rem}.heroi .botao{width:100%;margin:5px 0;padding:16px}.selos li{font-size:.92rem}
+ .funcoes{grid-template-columns:1fr}.funcao h3{font-size:1.45rem}.funcao p{font-size:.98rem}
+ .funcao-corpo{padding:16px 18px 20px}
+ .comando{grid-template-columns:118px 1fr}
+ .numeros{display:grid}.numero-ward{padding:18px 6px}.numero-ward strong{font-size:1.9rem}.numero-titulo{font-size:.82rem;letter-spacing:.04em}
+ main.conteudo{padding-top:80px}
+ .destaques-rota{display:flex;overflow-x:auto;margin-inline:-16px;padding-inline:16px;scrollbar-width:none}.destaque-rota{flex:0 0 44vw}.destaque-rota img{width:100%;height:100%}.destaque-rota b{font-size:1.5rem}
+ .grade-campeoes{grid-template-columns:repeat(4,1fr)}.grade-campeoes img{width:60px;height:60px}.grade-campeoes a{font-size:.86rem}
+ .promos{gap:10px}.promo-corpo{padding:12px 13px 16px}.promo-corpo h3{font-size:1.12rem}.promo-corpo .botao{white-space:normal;letter-spacing:.04em}
+ .promo-desconto{top:14px;left:14px;font-size:1.15rem}
+ .build-topo{padding:22px 18px;min-height:330px}.build-topo img{display:none}.build-abas{align-items:flex-start}
+ .build-esq .cartao{padding:20px 16px}
+ .ordem-compra{gap:16px 6px;display:grid;grid-template-columns:repeat(3,1fr)}.ordem-compra .passo:first-child{grid-column:1/-1}.ordem-compra .item{width:90px;font-size:.86rem}.ordem-compra .item img{width:54px;height:54px}
+ .tabela-niveis td{min-width:26px;height:32px}
+ #form-config>.cartao{grid-template-columns:minmax(0,1fr);padding:22px 18px}.periodos a{padding:10px 13px;font-size:.95rem}
+}
+
+.interruptor>input[type=checkbox]:checked{background:var(--verde)}
+.com-revelar .revelar,.com-revelar .escalonar>*{transform:translateY(12px);transition-duration:.35s}
+.com-revelar .escalonar.visivel>*{transition-delay:0s!important}
+/* lista de servidores e textos corridos */
+.lista-servidores{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px;margin:26px 0}
+main.conteudo .lista-servidores .cartao{margin:0;display:flex;align-items:center;gap:16px;text-align:left}
+.lista-servidores .servidor-icone{width:64px;height:64px;border-radius:0;clip-path:var(--degrau-p)}
+.lista-servidores h3{flex:1;margin:0;font-size:1.45rem;overflow-wrap:anywhere}
+.lista-servidores .botao{margin:0}
+
+`;
+
 const DESCRICAO_PADRAO =
   "Bot de Discord de League of Legends, grátis e em português: /build com a build do meta de cada campeão, " +
   "/counter, aviso de patch novo, notícias oficiais, skins novas e em promoção e vídeos do canal oficial.";
@@ -1274,7 +1419,7 @@ ${opcoes.caminho ? `<meta property="og:url" content="${SITE}${escapar(opcoes.cam
 <link rel="preload" href="/fontes/BigShoulders.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fontes/Spiegel-Regular.woff" as="font" type="font/woff" crossorigin>
 <title>${escapar(titulo)}</title>
-<style>${FONTES}${ESTILO}</style>
+<style>${FONTES}${ESTILO}${ACABAMENTO}</style>
 <script>
   // Antes de pintar a tela, senão o tema claro pisca escuro ao carregar.
   try { var t = localStorage.getItem("tema"); if (t) document.documentElement.dataset.tema = t; } catch (e) {}
@@ -1769,9 +1914,6 @@ export function landing(clientId, vitrine) {
   const build = buildReal ?? BUILD_EXEMPLO;
   const versaoIcones = buildReal ? patch : VERSAO_ARTE;
 
-  const iconeCampeao = (img, nome, tamanho) =>
-    `<img src="${DDRAGON}/cdn/${escapar(versaoIcones)}/img/champion/${escapar(img)}.png"` +
-    ` alt="${escapar(nome ?? "")}" title="${escapar(nome ?? "")}" width="${tamanho}" height="${tamanho}" loading="lazy">`;
   const iconeItem = (id, tamanho) =>
     `<img src="${DDRAGON}/cdn/${escapar(versaoIcones)}/img/item/${Number(id)}.png" alt="" width="${tamanho}" height="${tamanho}" loading="lazy">`;
 
@@ -1781,40 +1923,42 @@ export function landing(clientId, vitrine) {
     ? `${porcentagem(buildReal.taxa)} de vitória em ${buildReal.jogos.toLocaleString("pt-BR")} partidas · dados OP.GG.`
     : "Itens, runas, feitiços e habilidades de quem mais ganha no BR.";
 
-  // Cada função mostra o dado de verdade que o bot acabou de ver. É a
-  // diferença entre dizer "aviso patch novo" e provar que o patch no ar
-  // agora é o 16.20.1. Se a vitrine faltar, o bloco simplesmente não sai e
-  // o cartão continua inteiro.
-  const aoVivo = (rotulo, conteudo) =>
-    conteudo
-      ? `<div class="funcao-ao-vivo">
-            <p class="rotulo-vivo">${escapar(rotulo)}</p>
-            ${conteudo}
-          </div>`
-      : "";
-
-  const destaque = noticias[0];
-  const promocoes = Array.isArray(vitrine?.promocoes) ? vitrine.promocoes : [];
-  const skinsNovas = Array.isArray(vitrine?.skins) ? vitrine.skins : [];
+  // Cada função abre com a arte do dado de verdade que o bot acabou de ver. É
+  // a diferença entre dizer "aviso patch novo" e provar qual patch está no ar.
+  // Se o dado faltar na vitrine, o cartão sai sem a arte e continua inteiro.
+  const destaque = noticias.find((n) => !n.patch);
+  const notasPatch = noticias.find((n) => n.patch);
+  const promocoes = (Array.isArray(vitrine?.promocoes) ? vitrine.promocoes : []).filter((s) => s.img);
+  const skinsNovas = (Array.isArray(vitrine?.skins) ? vitrine.skins : []).filter((s) => s.arquivoCampeao);
   const video = vitrine?.video ?? null;
-  // Recorte quadrado da arte da skin ("tiles" no Data Dragon).
-  const quadroSkin = (s, titulo) =>
-    `<img class="quadro-skin" src="${DDRAGON}/cdn/img/champion/tiles/${escapar(s.img)}_${Number(s.skinId) % 1000}.jpg"` +
-    ` alt="${escapar(titulo)}" title="${escapar(titulo)}" width="48" height="48" loading="lazy">`;
+  const foto = (url, alt = "", estilo = "") =>
+    `<img src="${escapar(url)}" alt="${escapar(alt)}" loading="lazy"${estilo ? ` style="${estilo}"` : ""}>`;
+  // A CDN da Riot redimensiona pela URL: 720 px em vez da arte de 1920.
+  const fotoRiot = (url) => foto(`${url}${url.includes("?") ? "&" : "?"}w=720&fm=webp&q=75`);
+  const arteSkin = (img, skinId, titulo) =>
+    foto(`${DDRAGON}/cdn/img/champion/loading/${img}_${Number(skinId) % 1000}.jpg`, titulo);
+  const splash = (img, skinId = 0) => foto(`${DDRAGON}/cdn/img/champion/splash/${img}_${Number(skinId) % 1000}.jpg`);
 
-  const funcao = (num, titulo, texto, vivo) => `
+  const funcao = (titulo, texto, arte, rotulo, extra = "") => `
         <article class="funcao">
+          ${
+            arte
+              ? `<div class="funcao-arte${Array.isArray(arte) ? " tiras" : ""}">${Array.isArray(arte) ? arte.join("") : arte}
+            <p class="rotulo-vivo">${escapar(rotulo)}</p>${extra}</div>`
+              : ""
+          }
           <div class="funcao-corpo">
-            <span class="funcao-num">${num}</span>
             <h3>${titulo}</h3>
             <p>${texto}</p>
           </div>
-          ${vivo}
         </article>`;
+  const tiras = (lista) => (lista.length ? lista.slice(0, 4) : null);
 
   return `
     <section class="heroi">
       <canvas class="particulas" id="particulas" aria-hidden="true" data-logo="${CAMINHO_DISCORD}"></canvas>
+      <div class="heroi-arte" aria-hidden="true"></div>
+      <div class="heroi-arte dir" aria-hidden="true"></div>
       <div class="heroi-aneis" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
       <div class="heroi-dentro">
         <p class="sobrancelha">Bot de Discord · League of Legends</p>
@@ -1849,102 +1993,69 @@ export function landing(clientId, vitrine) {
         </div>
         <div class="funcoes escalonar">
           ${funcao(
-            "01",
             "Patch novo",
-            `Assim que a Riot publica um patch, o Ward posta a versão e o resumo
-             oficial das novidades traduzido para português, com link para as
-             notas completas.`,
-            aoVivo(
-              "No ar agora",
-              patch ? `<p class="valor-vivo">${escapar(versaoPublica(patch))}<small>versão atual do jogo</small></p>` : ""
-            )
+            "A versão e o resumo oficial em português, assim que a Riot publica, com link para as notas completas.",
+            notasPatch?.imagem ? fotoRiot(notasPatch.imagem) : skinsNovas[0] ? splash(skinsNovas[0].arquivoCampeao, skinsNovas[0].skinId) : null,
+            `No ar: ${versaoPublica(patch)}`
           )}
           ${funcao(
-            "02",
             "Notícias oficiais",
-            `CBLOL e outros esports, skins, atualizações do jogo e comunicados —
-             direto do site oficial em português, sem passar por tradução de
-             máquina.`,
-            aoVivo(
-              "Última publicação",
-              destaque
-                ? `<p class="valor-vivo">${escapar(destaque.titulo ?? "")}<small>${escapar(destaque.categoria ?? "Notícias")}</small></p>`
-                : ""
-            )
+            "CBLOL, skins, atualizações e comunicados, direto do site oficial em português.",
+            destaque?.imagem ? fotoRiot(destaque.imagem) : null,
+            destaque?.titulo ?? ""
           )}
           ${funcao(
-            "03",
             "Skins em promoção",
-            `Toda semana, quando a loja troca as promoções, o Ward posta as skins
-             com desconto, o preço cheio, o preço novo e até quando vale.`,
-            aoVivo(
-              "Em promoção agora",
-              promocoes.length
-                ? `<div class="campeoes-vivo">${promocoes
-                    .filter((s) => s.img)
-                    .map((s) => quadroSkin(s, `${s.nome} · -${s.desconto}%`))
-                    .join("")}</div>
-                   <a class="link-vivo" href="/promocoes">Ver todas as skins em promoção →</a>`
-                : `<a class="link-vivo" href="/promocoes">Ver as skins em promoção →</a>`
-            )
+            `Toda semana, com o preço cheio, o preço novo e até quando vale.<br>
+             <a class="link-vivo" href="/promocoes">Ver todas as skins em promoção →</a>`,
+            tiras(promocoes.map((s) => arteSkin(s.img, s.skinId, `${s.nome} · -${s.desconto}%`))),
+            "Em promoção agora"
           )}
           ${funcao(
-            "04",
             "Skins novas",
-            `Quando um patch traz skins novas para o jogo, o Ward avisa no canal
-             com a arte de cada uma.`,
-            aoVivo(
-              "Últimas que chegaram",
-              skinsNovas.length
-                ? `<div class="campeoes-vivo">${skinsNovas
-                    .filter((s) => s.arquivoCampeao)
-                    .map((s) => quadroSkin({ img: s.arquivoCampeao, skinId: s.skinId }, s.nome))
-                    .join("")}</div>`
-                : ""
-            )
+            "Quando um patch traz skins novas, o Ward avisa no canal com a arte de cada uma.",
+            tiras(skinsNovas.map((s) => arteSkin(s.arquivoCampeao, s.skinId, s.nome))),
+            "Últimas que chegaram"
           )}
           ${funcao(
-            "05",
             "Vídeos do YouTube",
-            `Trailer, cinemática ou clipe novo no canal oficial do League of
-             Legends? O vídeo chega no canal, pronto para assistir no Discord.`,
-            aoVivo(
-              "Último vídeo",
-              video?.id
-                ? `<a class="video-vivo" href="https://www.youtube.com/watch?v=${escapar(video.id)}" target="_blank" rel="noopener">
-                     <img src="https://i.ytimg.com/vi/${escapar(video.id)}/mqdefault.jpg" alt="" width="320" height="180" loading="lazy">
-                     <span>${escapar(video.titulo ?? "")}</span>
-                   </a>`
-                : ""
-            )
+            "Trailer, cinemática ou clipe novo no canal oficial, pronto para assistir no Discord.",
+            video?.id
+              ? `<a href="https://www.youtube.com/watch?v=${escapar(video.id)}" target="_blank" rel="noopener" aria-label="${escapar(
+                  `Assistir: ${video.titulo ?? "último vídeo"}`
+                )}">${foto(`https://i.ytimg.com/vi/${video.id}/hqdefault.jpg`, "", "object-position:50% 50%")}</a>`
+              : null,
+            "Último vídeo"
           )}
           ${funcao(
-            "06",
             "Build do meta",
-            `Digite <code>/build</code> e o campeão (ou <code>/build-aram</code> para
-             o ARAM): itens, runas, feitiços e ordem de habilidades que mais
-             ganham, a partir de dezenas de milhares de partidas por campeão
-             (dados do OP.GG). Atualiza sozinho conforme o meta muda.`,
-            aoVivo(
-              `Build do dia · ${buildReal ? escapar(buildReal.campeao.nome) : ""}`,
-              buildReal
-                ? `<div class="campeoes-vivo"><a href="/build/${encodeURIComponent(buildReal.campeao.img)}">${iconeCampeao(
-                    buildReal.campeao.img,
-                    buildReal.campeao.nome,
-                    34
-                  )}</a>${buildReal.itens.map((id) => iconeItem(id, 34)).join("")}</div>`
-                : ""
-            )
+            `Digite <code>/build</code> e o campeão, ou <code>/build-aram</code>: itens, runas, feitiços e
+             habilidades que mais ganham (dados do OP.GG).`,
+            buildReal
+              ? `<a href="/build/${encodeURIComponent(buildReal.campeao.img)}" aria-label="${escapar(
+                  `Ver a build de ${buildReal.campeao.nome}`
+                )}">${splash(buildReal.campeao.img)}</a>`
+              : null,
+            `Build do dia: ${buildReal?.campeao.nome ?? ""}`,
+            buildReal ? `<div class="itens-b">${buildReal.itens.slice(0, 4).map((id) => iconeItem(id, 36)).join("")}</div>` : ""
           )}
         </div>
       </div>
     </section>
 
     <section class="faixa">
-      <div class="limite">
-        <div class="titulo-secao revelar">
-          <h2>É isso que chega no canal</h2>
-          <div class="ornamento"><i></i></div>
+      <div class="limite dupla">
+        <div>
+          <div class="titulo-secao revelar">
+            <h2>É isso que chega no canal</h2>
+            <div class="ornamento"><i></i></div>
+          </div>
+        <div class="comandos escalonar">
+          <div class="comando"><code>/patch</code><span>o patch atual</span></div>
+          <div class="comando"><code>/build</code><span>a build do meta de um campeão</span></div>
+          <div class="comando"><code>/build-aram</code><span>a build do meta no ARAM</span></div>
+          <div class="comando"><code>/dashboard</code><span>o link de configuração</span></div>
+        </div>
         </div>
         <div class="previa revelar">
           <div class="previa-barra">
@@ -1964,21 +2075,6 @@ export function landing(clientId, vitrine) {
               </div>
             </div>
           </div>
-        </div>
-      </div>
-    </section>
-
-    <section class="faixa escura">
-      <div class="limite">
-        <div class="titulo-secao revelar">
-          <h2>Comandos</h2>
-          <div class="ornamento"><i></i></div>
-        </div>
-        <div class="comandos escalonar">
-          <div class="comando"><code>/patch</code><span>o patch atual</span></div>
-          <div class="comando"><code>/build</code><span>a build do meta de um campeão</span></div>
-          <div class="comando"><code>/build-aram</code><span>a build do meta no ARAM</span></div>
-          <div class="comando"><code>/dashboard</code><span>o link de configuração</span></div>
         </div>
       </div>
     </section>
@@ -2019,7 +2115,11 @@ export function listaServidores(servidores, clientId, ehDono) {
     ? servidores
         .map(
           (s) =>
-            `<div class="cartao centro"><h3>${escapar(s.name)}</h3><p><a class="botao discreto" href="/dashboard/${s.id}">Configurar</a></p></div>`
+            `<div class="cartao">${
+              s.icon
+                ? `<img class="servidor-icone" src="https://cdn.discordapp.com/icons/${escapar(s.id)}/${escapar(s.icon)}.png?size=128" alt="" width="64" height="64" loading="lazy">`
+                : ""
+            }<h3>${escapar(s.name)}</h3><a class="botao discreto" href="/dashboard/${s.id}">Configurar</a></div>`
         )
         .join("")
     : `<div class="cartao centro"><p>O Ward ainda não está em nenhum servidor que você administra.</p>
@@ -2035,7 +2135,7 @@ export function listaServidores(servidores, clientId, ehDono) {
       <h1>Seus servidores</h1>
       <div class="ornamento"><i></i></div>
     </div>
-    ${itens}
+    ${servidores.length ? `<div class="lista-servidores">${itens}</div>` : itens}
     <p class="centro"><a class="botao vazado discreto" href="${convite(clientId)}">Adicionar em outro servidor</a></p>
     ${linkUso}
   `;
@@ -3231,7 +3331,6 @@ const CANAIS_SUGERIDOS = [
 
 function sugestaoDeCanais(config, canais) {
   const campos = CANAIS_SUGERIDOS.flatMap((s) => s.campos);
-  const faltaCanal = campos.some((c) => !config[c]);
   // Canal que já existe no servidor e combina com cada sugestão (pelo nome).
   const achados = CANAIS_SUGERIDOS.map((s) => canais.find((c) => s.reconhece.test(c.name)) ?? null);
   const algumAchado = achados.some(Boolean);
@@ -3261,7 +3360,7 @@ function sugestaoDeCanais(config, canais) {
   );
 
   return `
-    <details class="cartao sugestao"${faltaCanal ? " open" : ""}>
+    <details class="cartao sugestao">
       <summary><h2>Sugestão: organize os avisos em 3 canais</h2></summary>
       <p>Cada aviso pode ir para qualquer canal, mas o jeito que funciona melhor é separar
       por assunto. Assim quem só quer saber de skin não precisa rolar o patch inteiro, e
@@ -3875,6 +3974,17 @@ export function paginaQuemSomos(vitrine) {
         .perfil-selos { justify-content: center; }
         .perfil-links { margin-left: 0; }
       }
+      .sobre-topo{max-width:760px}.sobre-topo p{font-size:1.15rem}
+      .sobre-numeros{gap:0;padding:4px 0}.sobre-numero{background:none;border:0;border-radius:0;padding:26px 10px}.sobre-numero+.sobre-numero{border-left:1px solid var(--latao-escuro)}
+      .sobre-numero strong{font-size:clamp(1.9rem,5vw,3.8rem)}.sobre-numero span{font-size:1rem}
+      .sobre-pilar h2{font-size:1.4rem;color:var(--latao-claro)}.sobre-pilar p{font-size:1rem}
+      .perfil{padding:40px 44px;gap:44px;border:0;background:linear-gradient(160deg,var(--latao) 0,var(--latao-escuro) 26%,var(--latao-escuro) 74%,var(--latao) 100%)}.perfil::before{background:radial-gradient(70% 130% at 0 0,color-mix(in srgb,var(--verde) 22%,transparent),transparent 62%),var(--superficie-2)}
+      .perfil-avatar{width:210px;height:210px}.perfil-nome{font-size:2.6rem}.perfil-cargo,.perfil-texto{font-size:1.08rem}
+      .perfil-selos li{border-radius:0;font-size:.95rem;padding:6px 14px}.perfil-links a{font-size:1.05rem}
+      .sobre-numeros,.sobre-pilares{margin-bottom:22px}.sobre-titulo{margin:44px 0 20px}
+      @media (max-width: 620px) {
+        .perfil{padding:28px 20px;gap:20px}.perfil-avatar{width:150px;height:150px}
+      }
     </style>
 
     <a class="voltar" href="/">← início</a>
@@ -3972,7 +4082,7 @@ export function paginaListaBuilds(campeoes, versao, destaques = []) {
     .filter((d) => d.campeao)
     .map(
       (d) => `<a class="destaque-rota" href="${link(d.campeao)}">
-        <img src="${icone(d.campeao)}" alt="" width="48" height="48" loading="lazy">
+        <img src="${DDRAGON}/cdn/img/champion/centered/${escapar(d.campeao.arquivoImagem)}_0.jpg" alt="" loading="lazy">
         <span><small>${escapar(d.rota)}</small><b>${escapar(d.campeao.nome)}</b>${
           d.taxa ? `<em>${Math.round(d.taxa * 100)}% de vitória</em>` : ""
         }</span></a>`
@@ -4055,7 +4165,7 @@ export function paginaBuild({ campeao, build, dados, versao, modo }) {
   const rotaAtual = modo === "aram" ? "ARAM" : NOMES_ROTA[build?.rota] ?? "";
   const topo = `
     <a class="voltar" href="/build">← todas as builds</a>
-    <div class="build-topo">
+    <div class="build-topo" style="--arte:url(${DDRAGON}/cdn/img/champion/splash/${encodeURIComponent(campeao.arquivoImagem)}_0.jpg)">
       <img src="${DDRAGON}/cdn/${escapar(versao)}/img/champion/${escapar(campeao.arquivoImagem)}.png" alt="" width="72" height="72">
       <div class="build-nome">
         <h1>${escapar(campeao.nome)}</h1>
