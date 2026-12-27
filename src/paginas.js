@@ -4710,11 +4710,14 @@ export function paginaBuild({ campeao, build, dados, versao, modo, chaveWR = nul
   for (const id of build.inicio?.ids ?? []) contagem.set(id, (contagem.get(id) ?? 0) + 1);
   const passo = (rotulo, conteudo) => `<div class="passo"><small>${rotulo}</small><div class="passo-itens">${conteudo}</div></div>`;
   const seta = `<span class="seta" aria-hidden="true">›</span>`;
+  // A build principal costuma ter 3 itens, mas às vezes vem com 4: completa até 5.
+  const principais = build.nucleo?.ids?.length ?? 0;
+  const vagas = Math.max(0, 5 - principais);
   const passos = [
     contagem.size ? passo("Início", [...contagem.entries()].map(([id, n]) => item(id, n > 1 ? ` ×${n}` : "")).join("")) : "",
     build.botas ? passo("Botas", build.botas.ids.map((id) => item(id)).join("")) : "",
     ...(build.nucleo?.ids ?? []).map((id, i) => passo(`${i + 1}º item`, item(id))),
-    ...(build.complementos ?? []).slice(0, 2).map((o, i) => passo(`${i + 4}º item`, item(o.ids[0]))),
+    ...(build.complementos ?? []).slice(0, vagas).map((o, i) => passo(`${principais + i + 1}º item`, item(o.ids[0]))),
   ].filter(Boolean);
   // Sem 4º/5º item: o OP.GG não tem partidas que bastem para indicar nesta rota.
   const semComplemento =
@@ -4724,7 +4727,7 @@ export function paginaBuild({ campeao, build, dados, versao, modo, chaveWR = nul
   const compra = passos.length ? `<div class="ordem-compra">${passos.join(seta)}</div>${semComplemento}${estat(build.nucleo)}` : "";
 
   // Depois do 5º item: outras opções para fechar a build, com a taxa de vitória.
-  const outras = (build.complementos ?? []).slice(2);
+  const outras = (build.complementos ?? []).slice(vagas);
   const depois = outras.length
     ? `<div class="depois-slot"><small>6º item ou troca</small><div class="passo-itens">${outras
         .map((o) => item(o.ids[0], o.taxa > 0 ? `<br><em>${porcentagem(o.taxa)}</em>` : ""))
