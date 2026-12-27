@@ -4,9 +4,9 @@
 // ligaram a opção no painel. Quem não ligou nem vê os comandos, e o /build do
 // PC não muda em nada.
 
-import { RESPOSTA, editarResposta, mapaDeEmojis, emoji, api } from "./discord.js";
+import { RESPOSTA, editarResposta, mapaDeEmojis, emoji, api, SITE } from "./discord.js";
 import { normalizarNome, versaoAtual, urlIconeCampeao } from "./riot.js";
-import { ROTAS_WR, SITE_NORMAL, SITE_ARAM, buildWR, elencoWR } from "./wrbuilds.js";
+import { ROTAS_WR, buildWR, elencoWR } from "./wrbuilds.js";
 import { NOMES_WR } from "./wrnomes.js";
 
 const CAMPEAO = { type: 3, name: "campeao", description: "Campeão do Wild Rift", required: true, autocomplete: true };
@@ -103,6 +103,9 @@ const NUMERO = { Q: "1", W: "2", E: "3", R: "4" };
 
 const miniatura = (versao, linha) => (linha.arquivo ? { thumbnail: { url: urlIconeCampeao(versao, linha.arquivo) } } : {});
 
+// O título leva à mesma build no site do Ward, com os ícones grandes.
+const paginaNoSite = (linha, busca) => `${SITE}/wild-rift/${encodeURIComponent(linha.campeao)}${busca}`;
+
 export function embedBuildWR({ linha, rota, emojis, versao }) {
   const { rotas, patch } = linha.normal;
   const b = rotas.find((r) => r.rota === rota) ?? rotas[0];
@@ -131,7 +134,7 @@ export function embedBuildWR({ linha, rota, emojis, versao }) {
   ].filter((c) => c.value);
   return {
     title: `📱 ${linha.nome} · ${ROTAS_WR[b.rota]} · Wild Rift`,
-    url: linha.url_normal ?? SITE_NORMAL,
+    url: paginaNoSite(linha, `?rota=${b.rota}`),
     color: 0x22b8cf,
     ...miniatura(versao, linha),
     description: numeros + (outras.length ? `${numeros ? "\n" : ""}Também jogado em: ${outras.join(", ")} (use a opção \`rota\`).` : ""),
@@ -144,7 +147,7 @@ export function embedAramWR({ linha, emojis, versao }) {
   const { itens, runas, aaa, patch } = linha.aram;
   return {
     title: `📱 ${linha.nome} · ARAM · Wild Rift`,
-    url: linha.url_aram ?? SITE_ARAM,
+    url: paginaNoSite(linha, "?modo=aram"),
     color: 0x22b8cf,
     ...miniatura(versao, linha),
     fields: [

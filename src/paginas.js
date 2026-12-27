@@ -1379,6 +1379,13 @@ main.conteudo .lista-servidores .cartao{margin:0;display:flex;flex-wrap:wrap;ali
 .lista-servidores .servidor-icone{width:64px;height:64px;border-radius:0;clip-path:var(--degrau-p)}
 .lista-servidores h3{flex:1 1 0;min-width:0;margin:0;font-size:1.45rem;line-height:1.1;overflow-wrap:break-word}
 .lista-servidores .botao{flex:1 0 100%;margin:auto 0 0;text-align:center}
+/* Wild Rift na inicial */
+.faixa-wr{padding-bottom:0}
+.wr-inicial{padding:clamp(28px,4vw,52px)}
+.wr-inicial::before{content:"";position:absolute;inset:1.5px;z-index:-1;clip-path:var(--degrau);background:linear-gradient(90deg,#0b0d0e 24%,#0b0d0eb3 52%,#0b0d0e1a),var(--arte) 60% 18%/cover #0b0d0e}
+.wr-inicial h2{margin:0 0 10px;color:#f2dfab}.wr-inicial p{max-width:460px;margin:0 0 20px;color:#e9e2d4;font-size:1.08rem;line-height:1.55}
+.wr-inicial .acoes{justify-content:flex-start;margin:0}
+@media(max-width:620px){.wr-inicial::before{background:linear-gradient(90deg,#0b0d0ef2 40%,#0b0d0e99),var(--arte) 60% 18%/cover #0b0d0e}}
 /* builds: qual jogo */
 .abas-jogo{margin:18px 0 14px}.abas-jogo small{opacity:.75;font-size:.85em}
 .build-jogo{margin:0 0 4px;color:#c8a24a;font-size:1rem}.build-jogo a{color:#e9e2d4}
@@ -2097,7 +2104,7 @@ export function landing(clientId, vitrine) {
       <div class="heroi-arte dir" aria-hidden="true"></div>
       <div class="heroi-aneis" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
       <div class="heroi-dentro">
-        <p class="sobrancelha">Bot de Discord · League of Legends</p>
+        <p class="sobrancelha">Bot de Discord · LoL e Wild Rift</p>
         <!-- O espaço antes de cada <br> é necessário: no celular o <br> some
              (display:none) e sem ele as palavras encostariam uma na outra. -->
         <h1>Fique por dentro do LoL, <br>direto no seu ${LOGO_DISCORD}</h1>
@@ -2179,6 +2186,18 @@ export function landing(clientId, vitrine) {
       </div>
     </section>
 
+    <section class="faixa faixa-wr">
+      <div class="limite">
+        <article class="moldura wr-inicial revelar" style="--arte:url(${DDRAGON}/cdn/img/champion/splash/Jinx_0.jpg)">
+          <h2>Joga no celular? Tem Wild Rift</h2>
+          <p>Novidades, patch, vídeos e skins do Wild Rift no seu canal, e a build de cada campeão em partida normal e ARAM.</p>
+          <div class="acoes">
+            <a class="botao destaque" href="/wild-rift">Ver builds do Wild Rift</a>
+          </div>
+        </article>
+      </div>
+    </section>
+
     <section class="faixa">
       <div class="limite dupla">
         <div>
@@ -2190,6 +2209,7 @@ export function landing(clientId, vitrine) {
           <div class="comando"><code>/patch</code><span>o patch atual</span></div>
           <div class="comando"><code>/build</code><span>a build do meta de um campeão</span></div>
           <div class="comando"><code>/build-aram</code><span>a build do meta no ARAM</span></div>
+          <div class="comando"><code>/wr-build</code><span>a build no Wild Rift (ligue no painel)</span></div>
           <div class="comando"><code>/dashboard</code><span>o link de configuração</span></div>
         </div>
         </div>
@@ -3305,7 +3325,7 @@ export function paginaMensagens(conversas, aberta, mensagens = [], { erro = null
   // Negrito e título do Discord, para o histórico não mostrar os símbolos.
   const formatar = (s) => escapar(s).replace(/^#{1,3} (.+)$/gm, "<strong>$1</strong>").replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>");
   const balao = (m) => `
-    <div class="dm-msg ${m.do_ward ? "do-ward" : "da-pessoa"}">
+    <div class="dm-msg ${m.do_ward ? "do-ward" : "da-pessoa"}" data-id="${escapar(m.id ?? "")}">
       <div class="dm-balao">${formatar(m.texto)}${anexosDe(m)}</div>
       <small>${m.do_ward ? "Ward" : nomeDe(atual)} · ${escapar(quandoBrasil(m.em))}</small>
     </div>`;
@@ -3325,6 +3345,9 @@ export function paginaMensagens(conversas, aberta, mensagens = [], { erro = null
       .dm-novas { display: inline-block; min-width: 20px; padding: 0 6px; border-radius: 10px; background: var(--alerta); color: #fff; font-size: .78rem; text-align: center; }
       .dm-topo { display: flex; gap: 10px; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--linha); }
       .dm-historico { height: 52vh; overflow-y: auto; padding: 16px; }
+      .dm-rolagem { position: relative; }
+      .dm-descer { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); min-height: 40px; padding: 8px 18px; border: 0; background: var(--verde); color: #0b0d0e; font: inherit; font-weight: 700; white-space: nowrap; cursor: pointer; clip-path: var(--degrau-p); }
+      .dm-sino { min-height: 40px; padding: 4px 10px; border: 0; background: none; color: var(--latao-claro); font: inherit; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
       .dm-msg { max-width: 80%; margin: 0 0 14px; }
       .dm-msg.do-ward { margin-left: auto; text-align: right; }
       .dm-balao { display: inline-block; text-align: left; padding: 9px 13px; border-radius: 12px; border: 1px solid var(--linha); white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -3343,7 +3366,7 @@ export function paginaMensagens(conversas, aberta, mensagens = [], { erro = null
     </style>
     <a class="voltar" href="/admin/uso">← painel de uso</a>
     <h1>Mensagens</h1>
-    <p class="fraco"><span id="dm-resumo">${conversas.length} conversa${conversas.length === 1 ? "" : "s"} · ${responderam} com resposta</span>. <span id="dm-estado" role="status">Atualiza sozinho com a página aberta.</span></p>
+    <p class="fraco"><span id="dm-resumo">${conversas.length} conversa${conversas.length === 1 ? "" : "s"} · ${responderam} com resposta</span>. <span id="dm-estado">Atualiza sozinho com a página aberta.</span> <button class="dm-sino" id="dm-sino" type="button" aria-pressed="false">🔕 Ligar avisos</button></p>
     <div class="dm${atual ? " aberta" : ""}">
       <nav class="dm-lista" aria-label="Conversas">${conversas.map(item).join("") || '<p class="dm-vazio">Nenhuma conversa ainda.</p>'}</nav>
       <section class="dm-conversa">
@@ -3352,10 +3375,12 @@ export function paginaMensagens(conversas, aberta, mensagens = [], { erro = null
             ? `<div class="dm-topo"><a class="dm-voltar" href="/admin/mensagens" aria-label="Voltar para a lista">←</a>${foto(atual)}<div><strong>${nomeDe(atual)}</strong><br><small>${atual.usuario ? `@${escapar(atual.usuario)} · ` : ""}<a href="https://discord.com/users/${escapar(atual.usuario_id)}" target="_blank" rel="noopener">ver perfil</a></small></div></div>
         ${erro ? `<p class="dm-erro" role="alert">Não foi enviada: ${escapar(erro)}.</p>` : ""}
         ${!erro && atual.erro ? '<p class="dm-erro">Não consegui buscar mensagens novas agora. O histórico abaixo pode estar atrasado.</p>' : ""}
-        <div class="dm-historico" id="historico">${mensagens.map(balao).join("") || '<p class="dm-vazio">Nenhuma mensagem ainda.</p>'}<span id="fim"></span></div>
+        <div class="dm-rolagem"><div class="dm-historico" id="historico">${mensagens.map(balao).join("") || '<p class="dm-vazio">Nenhuma mensagem ainda.</p>'}<span id="fim"></span></div>
+        <button class="dm-descer" id="dm-descer" type="button" hidden></button></div>
+        <p class="dm-erro" id="dm-falha" role="alert" hidden></p>
         <form class="dm-form" method="POST" action="/admin/mensagens/${escapar(atual.usuario_id)}">
           <input type="hidden" name="nonce" value="${escapar(nonce)}">
-          <textarea name="texto" maxlength="2000" required placeholder="Responder como Ward…" aria-label="Sua resposta"></textarea>
+          <textarea name="texto" maxlength="2000" required placeholder="Responder como Ward…" title="Enter envia, Shift+Enter pula linha" aria-label="Sua resposta"></textarea>
           <button class="botao discreto" type="submit">Enviar</button>
         </form>`
             : '<p class="dm-vazio">Escolha uma conversa para ver o histórico e responder.</p>'
@@ -3364,57 +3389,168 @@ export function paginaMensagens(conversas, aberta, mensagens = [], { erro = null
     </div>
     <script>
       (function () {
-        var h = document.getElementById("historico");
-        if (h) h.scrollTop = h.scrollHeight;
-        var f = document.querySelector(".dm-form");
-        var enviando = false;
-        if (f) f.addEventListener("submit", function (e) {
-          if (enviando) return e.preventDefault();
+        var h = document.getElementById("historico"), f = document.querySelector(".dm-form");
+        var campo = f && f.querySelector("textarea"), botao = f && f.querySelector("button");
+        var estado = document.getElementById("dm-estado"), titulo = document.title;
+        var descer = document.getElementById("dm-descer"), sino = document.getElementById("dm-sino");
+        var enviando = false, buscando = false, deNovo = false, falhas = 0, timer;
+        function noFim() { return h.scrollHeight - h.scrollTop - h.clientHeight < 60; }
+        function irAoFim() { h.scrollTop = h.scrollHeight; descer.hidden = true; novasAbaixo = 0; }
+        var novasAbaixo = 0;
+        if (h) {
+          irAoFim();
+          h.addEventListener("scroll", function () { if (noFim()) { descer.hidden = true; novasAbaixo = 0; } });
+          descer.addEventListener("click", irAoFim);
+        }
+
+        // ---- enviar sem recarregar ----
+        var falhou = null;
+        function mostrarErro(texto) {
+          var e = document.getElementById("dm-falha");
+          e.textContent = texto || "";
+          e.hidden = !texto;
+        }
+        function enviar() {
+          var texto = campo.value;
+          if (enviando || !texto.trim()) return;
+          // Repetir o mesmo texto depois de uma falha usa o mesmo código, para o
+          // Discord não postar duas vezes; texto mudado é mensagem nova.
+          if (falhou !== null && falhou !== texto) f.elements.nonce.value = Math.random().toString(36).slice(2) + Date.now().toString(36);
           enviando = true;
-          f.querySelector("button").disabled = true;
-          try { sessionStorage.setItem(rascunho, f.querySelector("textarea").value); } catch (e) {}
+          botao.disabled = true;
+          botao.textContent = "Enviando…";
+          fetch(f.action + "?parte=1", { method: "POST", body: new FormData(f), credentials: "same-origin" })
+            .then(function (r) {
+              if (r.status === 401) throw new Error("sua sessão acabou. Entre de novo no site");
+              if (!r.ok || r.redirected) throw new Error("o site não respondeu direito. Tente de novo");
+              return r.json();
+            })
+            .then(function (r) {
+              if (!r.ok) throw new Error(r.erro);
+              falhou = null;
+              f.elements.nonce.value = r.nonce;
+              if (campo.value === texto) campo.value = "";
+              mostrarErro("");
+            })
+            .catch(function (e) {
+              falhou = texto;
+              mostrarErro("Não foi enviada: " + (e instanceof TypeError ? "sem conexão. Tente de novo" : e.message) + ".");
+            })
+            .then(function () {
+              enviando = false;
+              botao.disabled = false;
+              botao.textContent = "Enviar";
+              if (falhou === null) irAoFim();
+              atualizar();
+            });
+        }
+        if (f) {
+          f.addEventListener("submit", function (e) { e.preventDefault(); enviar(); });
+          // No celular o Enter continua pulando linha: não há Shift no teclado.
+          campo.addEventListener("keydown", function (e) {
+            if (e.key !== "Enter" || e.shiftKey || e.isComposing || matchMedia("(pointer: coarse)").matches) return;
+            e.preventDefault();
+            enviar();
+          });
+        }
+
+        // ---- som e notificação ----
+        var ligado = false, audio;
+        try { ligado = localStorage.getItem("dm-avisos") === "1"; } catch (e) {}
+        function pintarSino() {
+          sino.textContent = ligado ? "🔔 Avisos ligados" : "🔕 Ligar avisos";
+          sino.setAttribute("aria-pressed", ligado);
+        }
+        function tocar() {
+          try {
+            audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+            audio.resume();
+            var o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime;
+            o.frequency.setValueAtTime(660, t);
+            o.frequency.setValueAtTime(880, t + 0.12);
+            g.gain.setValueAtTime(0.12, t);
+            g.gain.exponentialRampToValueAtTime(0.001, t + 0.4);
+            o.connect(g).connect(audio.destination);
+            o.start(t);
+            o.stop(t + 0.4);
+          } catch (e) {}
+        }
+        sino.addEventListener("click", function () {
+          ligado = !ligado;
+          try { localStorage.setItem("dm-avisos", ligado ? "1" : "0"); } catch (e) {}
+          pintarSino();
+          if (!ligado) return;
+          tocar();
+          if (window.Notification && Notification.permission === "default") Notification.requestPermission();
         });
-        // Se o envio falhou, devolve ao campo o texto que não saiu.
-        var rascunho = "dm:" + location.pathname;
-        try {
-          if (f && /[?&]erro=/.test(location.search)) f.querySelector("textarea").value = sessionStorage.getItem(rascunho) || "";
-          sessionStorage.removeItem(rascunho);
-        } catch (e) {}
+        pintarSino();
+        function avisar(de) {
+          if (!ligado) return;
+          tocar();
+          if (!document.hidden || !window.Notification || Notification.permission !== "granted") return;
+          try {
+            var n = new Notification("Mensagem nova para o Ward", { body: de ? "De " + de : "", icon: "/favicon.webp", tag: "ward-dm" });
+            n.onclick = function () { window.focus(); n.close(); };
+          } catch (e) {}
+        }
+
+        // ---- atualizar sozinho ----
         // Busca só o miolo da página e troca a lista e o histórico no lugar: o
         // que estiver sendo escrito no campo não é tocado.
-        var estado = document.getElementById("dm-estado"), titulo = document.title;
-        var buscando = false, falhas = 0, timer;
         function trocar(nova, seletor) {
           var de = nova.querySelector(seletor), para = document.querySelector(seletor);
           if (!de || !para || de.innerHTML === para.innerHTML) return false;
           para.innerHTML = de.innerHTML;
           return true;
         }
-        function avisarTitulo() {
+        function naoLidas() {
           var n = 0;
           document.querySelectorAll(".dm-novas").forEach(function (b) { n += Number(b.textContent) || 0; });
           document.title = (n ? "(" + n + ") " : "") + titulo;
+          return n;
         }
+        function recebidas() {
+          return Array.prototype.map.call(document.querySelectorAll("#historico .da-pessoa"), function (m) { return m.dataset.id; });
+        }
+        var antes = naoLidas();
+        // Em segundo plano confere a cada minuto (o navegador não deixa menos).
         function agendar() {
           clearTimeout(timer);
-          if (!document.hidden) timer = setTimeout(atualizar, Math.min(10000 * (falhas + 1), 60000));
+          timer = setTimeout(atualizar, document.hidden ? 60000 : Math.min(10000 * (falhas + 1), 60000));
         }
         function atualizar() {
-          if (buscando || enviando || document.hidden) return agendar();
+          if (enviando) return agendar();
+          if (buscando) { deNovo = true; return; }
           buscando = true;
-          fetch(location.pathname + "?parte=1", { cache: "no-store", credentials: "same-origin" })
+          // "oculta": confere sem marcar como lida, porque ninguém está olhando.
+          fetch(location.pathname + "?parte=1" + (document.hidden ? "&oculta=1" : ""), { cache: "no-store", credentials: "same-origin" })
             .then(function (r) {
               if (!r.ok || r.redirected) throw new Error(r.status);
               return r.text();
             })
             .then(function (html) {
-              if (enviando) return;
               var nova = new DOMParser().parseFromString(html, "text/html");
-              var noFim = h && h.scrollHeight - h.scrollTop - h.clientHeight < 60;
               trocar(nova, ".dm-lista");
               trocar(nova, "#dm-resumo");
-              if (trocar(nova, "#historico") && noFim) h.scrollTop = h.scrollHeight;
-              avisarTitulo();
+              var chegaram = 0;
+              if (h) {
+                var tinha = recebidas(), estavaNoFim = noFim();
+                if (trocar(nova, "#historico")) {
+                  chegaram = recebidas().filter(function (id) { return tinha.indexOf(id) < 0; }).length;
+                  if (estavaNoFim) irAoFim();
+                  else if (chegaram) {
+                    novasAbaixo += chegaram;
+                    descer.textContent = "↓ " + novasAbaixo + (novasAbaixo > 1 ? " mensagens novas" : " mensagem nova");
+                    descer.hidden = false;
+                  }
+                }
+              }
+              var agora = naoLidas();
+              if (agora > antes || chegaram) {
+                var quem = document.querySelector(".dm-item:has(.dm-novas) strong");
+                avisar(quem ? quem.textContent : "");
+              }
+              antes = agora;
               falhas = 0;
               estado.textContent = "Atualizado às " + new Date().toLocaleTimeString("pt-BR") + ".";
             })
@@ -3422,10 +3558,13 @@ export function paginaMensagens(conversas, aberta, mensagens = [], { erro = null
               falhas++;
               estado.textContent = "Não consegui atualizar agora, vou tentar de novo. Se continuar, recarregue a página.";
             })
-            .then(function () { buscando = false; agendar(); });
+            .then(function () {
+              buscando = false;
+              if (deNovo) { deNovo = false; return atualizar(); }
+              agendar();
+            });
         }
-        document.addEventListener("visibilitychange", function () { if (!document.hidden) atualizar(); });
-        avisarTitulo();
+        document.addEventListener("visibilitychange", function () { if (document.hidden) agendar(); else atualizar(); });
         agendar();
       })();
     </script>

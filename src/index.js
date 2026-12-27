@@ -1995,6 +1995,7 @@ async function rotear(request, env, ctx) {
         return new Response("Essa página é só para quem cuida do bot.", { status: 401 });
       }
       const usuarioId = conversaMatch[1];
+      const novoNonce = () => crypto.randomUUID().replace(/-/g, "").slice(0, 25);
       const conversa = usuarioId ? await pegarConversa(env, usuarioId) : null;
       if (usuarioId && !conversa) return new Response(null, { status: 302, headers: { Location: "/admin/mensagens" } });
 
@@ -2012,6 +2013,11 @@ async function rotear(request, env, ctx) {
             busca.set("erro", motivoDiscord(err));
           }
         }
+        // A página manda por fetch e fica onde está; sem JavaScript, volta para ela.
+        if (url.searchParams.has("parte")) {
+          const erro = busca.get("erro") ?? (mensagem ? null : "a mensagem chegou vazia");
+          return json({ ok: !erro, erro, nonce: novoNonce() });
+        }
         return new Response(null, { status: 303, headers: { Location: `/admin/mensagens${conversa ? `/${usuarioId}` : ""}${busca.size ? `?${busca}` : ""}#fim` } });
       }
 
@@ -2020,11 +2026,11 @@ async function rotear(request, env, ctx) {
       // confere também as outras conversas, duas por vez, para a lista andar.
       const soMiolo = url.searchParams.has("parte");
       await Promise.all([conversa ? buscarConversa(env, conversa) : null, soMiolo ? buscarRespostas(env, 2) : null]);
-      const mensagens = conversa ? await abrirConversa(env, usuarioId) : [];
+      const mensagens = conversa ? await abrirConversa(env, usuarioId, !url.searchParams.has("oculta")) : [];
       const conversas = await listarConversas(env);
       const miolo = paginaMensagens(conversas, usuarioId, mensagens, {
         erro: url.searchParams.get("erro"),
-        nonce: crypto.randomUUID().replace(/-/g, "").slice(0, 25),
+        nonce: novoNonce(),
       });
       if (soMiolo) {
         return new Response(miolo, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });

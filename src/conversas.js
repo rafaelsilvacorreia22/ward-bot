@@ -116,10 +116,11 @@ export async function pegarConversa(env, usuarioId) {
   return env.DB.prepare("SELECT * FROM conversas WHERE usuario_id = ?").bind(usuarioId).first();
 }
 
-// Histórico da conversa, do mais antigo para o mais novo, e marca como lida.
-export async function abrirConversa(env, usuarioId) {
+// Histórico da conversa, do mais antigo para o mais novo. Marca como lida, a
+// não ser que a página esteja em segundo plano (ninguém leu ainda).
+export async function abrirConversa(env, usuarioId, marcarLida = true) {
   const { results } = await env.DB.prepare("SELECT * FROM mensagens_dm WHERE usuario_id = ? ORDER BY id DESC LIMIT 200").bind(usuarioId).all();
-  if (results.length) await env.DB.prepare("UPDATE conversas SET lida_ate = ? WHERE usuario_id = ?").bind(results[0].id, usuarioId).run();
+  if (results.length && marcarLida) await env.DB.prepare("UPDATE conversas SET lida_ate = ? WHERE usuario_id = ?").bind(results[0].id, usuarioId).run();
   return results.reverse();
 }
 

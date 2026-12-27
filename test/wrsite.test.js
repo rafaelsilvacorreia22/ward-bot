@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { paginaBuildWR, paginaListaBuilds, paginaMensagens } from "../src/paginas.js";
+import { embedAramWR, embedBuildWR } from "../src/wrcomandos.js";
 import { melhoresWR, patchWR } from "../src/wrbuilds.js";
 
 const dados = { itens: {}, runas: { 8010: { nome: "Conquistador", icone: "perk-images/conq.png" } }, feiticos: { 4: { nome: "Flash", imagem: "SummonerFlash.png" } } };
@@ -55,4 +56,11 @@ test("mensagens: atualiza no lugar, sem recarregar a página", () => {
   const html = paginaMensagens([], undefined, []);
   assert.match(html, /parte=1/);
   assert.doesNotMatch(html, /location\.replace/);
+  assert.match(paginaMensagens([{ usuario_id: "1", nome: "A" }], "1", [{ id: "9", do_ward: 0, texto: "oi", em: "2026-12-27T15:00:00Z" }]), /data-id="9"/);
+});
+
+test("o título do /wr-build leva à página certa do site", () => {
+  const e = embedBuildWR({ linha, rota: "JUNGLE", emojis: null, versao: "16.24.1" });
+  assert.equal(e.url, "https://wardbot.com.br/wild-rift/darius?rota=JUNGLE");
+  assert.equal(embedAramWR({ linha, emojis: null, versao: null }).url, "https://wardbot.com.br/wild-rift/darius?modo=aram");
 });
