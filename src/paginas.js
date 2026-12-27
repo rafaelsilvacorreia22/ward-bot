@@ -1386,6 +1386,15 @@ main.conteudo .lista-servidores .cartao{margin:0;display:flex;flex-wrap:wrap;ali
 .wr-inicial h2{margin:0 0 10px;color:#f2dfab}.wr-inicial p{max-width:460px;margin:0 0 20px;color:#e9e2d4;font-size:1.08rem;line-height:1.55}
 .wr-inicial .acoes{justify-content:flex-start;margin:0}
 @media(max-width:620px){.wr-inicial::before{background:linear-gradient(90deg,#0b0d0ef2 40%,#0b0d0e99),var(--arte) 60% 18%/cover #0b0d0e}}
+/* só para leitor de tela */
+.so-leitor{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.poucas{display:block;color:var(--texto-fraco)}
+/* foco do teclado para dentro: o recorte dos cantos esconde o que fica fora */
+main .botao:focus-visible,.periodos a:focus-visible,.filtro-classes button:focus-visible,.destaque-rota:focus-visible,.dm-descer:focus-visible{outline:2px solid currentColor;outline-offset:-6px}
+.abas a:focus-visible{outline:0}.abas a:focus-visible .tag{outline:2px solid currentColor;outline-offset:-5px}
+.promo-preco s,.promo-preco strong{white-space:nowrap}
+:root[data-tema="claro"] .promo-desconto{background:#0b0d0e;color:#5fe0c2}
+@media(max-width:350px){.topo-link{font-size:.76rem;letter-spacing:.02em;padding:10px 3px;white-space:nowrap}.promo-preco strong{margin-left:0}.promo-corpo .botao{font-size:.74rem;letter-spacing:0;padding:8px 2px}}
 /* builds: qual jogo */
 .abas-jogo{margin:18px 0 14px}.abas-jogo small{opacity:.75;font-size:.85em}
 .build-jogo{margin:0 0 4px;color:#c8a24a;font-size:1rem}.build-jogo a{color:#e9e2d4}
@@ -1923,6 +1932,7 @@ ${corpo}
 // (cabeçalho, estilo, alternador de tema) é o paginaHtml, uma única vez.
 export function paginaHtml(titulo, corpo, opcoes = {}) {
   return new Response(layout(titulo, corpo, opcoes), {
+    status: opcoes.status ?? 200,
     headers: { "Content-Type": "text/html; charset=utf-8" },
   });
 }
@@ -2173,7 +2183,7 @@ export function landing(clientId, vitrine) {
           ${funcao(
             "Build do meta",
             `Digite <code>/build</code> e o campeão, ou <code>/build-aram</code>: itens, runas, feitiços e
-             habilidades que mais ganham (dados do OP.GG).`,
+             habilidades do meta (dados do OP.GG).`,
             buildReal
               ? `<a href="/build/${encodeURIComponent(buildReal.campeao.img)}" aria-label="${escapar(
                   `Ver a build de ${buildReal.campeao.nome}`
@@ -2202,13 +2212,14 @@ export function landing(clientId, vitrine) {
       <div class="limite dupla">
         <div>
           <div class="titulo-secao revelar">
-            <h2>É isso que chega no canal</h2>
+            <h2>Comandos no Discord</h2>
             <div class="ornamento"><i></i></div>
           </div>
         <div class="comandos escalonar">
           <div class="comando"><code>/patch</code><span>o patch atual</span></div>
           <div class="comando"><code>/build</code><span>a build do meta de um campeão</span></div>
           <div class="comando"><code>/build-aram</code><span>a build do meta no ARAM</span></div>
+          <div class="comando"><code>/counter</code><span>contra quem o campeão vai bem ou mal</span></div>
           <div class="comando"><code>/wr-build</code><span>a build no Wild Rift (ligue no painel)</span></div>
           <div class="comando"><code>/dashboard</code><span>o link de configuração</span></div>
         </div>
@@ -2406,6 +2417,11 @@ export function paginaPrivacidade() {
         <li>a data do último aviso enviado, pra não repetir no mesmo dia;</li>
         <li>a última versão de patch e quais notícias já foram anunciadas,
         para não repetir;</li>
+        <li>o nome do servidor. O nome e o ícone de até 12 servidores também
+        aparecem na página inicial do site; para tirar o seu, peça no servidor
+        de suporte;</li>
+        <li>quem ligou, desligou ou mudou um aviso (nome e identificador do
+        Discord, o que mudou e quando), pelo site ou pelo <code>/avisos</code>;</li>
         <li>quantas vezes cada comando foi usado em cada servidor — só o
         número total, sem registrar quem executou.</li>
       </ul>
@@ -2437,8 +2453,9 @@ export function paginaPrivacidade() {
       seu nome de usuário e a lista de servidores em que você está. Essas
       informações ficam num cookie assinado no seu próprio navegador, válido
       por 7 dias, e servem apenas para mostrar quais servidores você
-      administra. Elas não vão para o banco de dados. Sair da conta ou limpar
-      os cookies apaga tudo isso.</p>
+      administra. Sair da conta ou limpar os cookies apaga tudo isso. A lista de
+      servidores não vai para o banco de dados; seu nome e identificador só vão
+      se você mudar algum aviso, para registrar quem mudou.</p>
     </div>
 
     <div class="cartao">
@@ -2450,7 +2467,8 @@ export function paginaPrivacidade() {
       endereço de internet (IP) — o código não permite descobrir o IP, a conta
       nem nada de quem visitou, e o IP em si não é guardado. O código é
       apagado depois de 90 dias sem a pessoa voltar ao site. Não há cookies de
-      rastreamento nem ferramentas de terceiros.</p>
+      rastreamento. A Cloudflare, que hospeda o site, também mede a velocidade
+      das páginas no navegador, sem cookies.</p>
     </div>
 
     <div class="cartao">
@@ -2471,7 +2489,7 @@ export function paginaPrivacidade() {
         <li><strong>YouTube</strong>: vídeos novos do canal oficial do League of Legends;</li>
         <li><strong>CommunityDragon</strong>: arquivos do PBE (servidor de testes), para o aviso de spoilers (novidades do PBE);</li>
         <li><strong>leagueoflegends.com</strong>: resumo das notas do patch e as notícias oficiais em português;</li>
-        <li><strong>Cloudflare</strong>: hospedagem, banco de dados e tradução do resumo do patch.</li>
+        <li><strong>Cloudflare</strong>: hospedagem, banco de dados, medição de velocidade do site e tradução do resumo do patch.</li>
       </ul>
     </div>
 
@@ -2490,13 +2508,14 @@ export function paginaTermos() {
   return `
     <a class="voltar" href="/">← início</a>
     <h1>Termos de uso</h1>
-    <p class="aviso">Atualizados em 29 de outubro de 2026.</p>
+    <p class="aviso">Atualizados em 27 de dezembro de 2026.</p>
 
     <div class="cartao">
       <h2>O que é</h2>
       <p>O Ward é um bot gratuito e sem fins lucrativos para servidores do
-      Discord. Ele avisa quando sai um patch novo de League of Legends, posta
-      as notícias oficiais e mostra a build mais vitoriosa de cada campeão.
+      Discord. Ele avisa quando sai um patch novo de League of Legends ou de
+      Wild Rift, posta notícias, vídeos e skins e mostra a build do meta de cada
+      campeão nos dois jogos.
       As builds são estatística de partidas reais e servem como sugestão, não
       como garantia de vitória.</p>
     </div>
@@ -2511,17 +2530,18 @@ export function paginaTermos() {
     <div class="cartao">
       <h2>Sem garantias</h2>
       <p>O serviço é oferecido "como está", sem garantia de funcionamento
-      contínuo. Os dados vêm de serviços de terceiros (Discord e Riot Games) e
-      podem falhar, atrasar ou mudar de formato sem aviso — quando isso
+      contínuo. Os dados vêm de serviços de terceiros (como Discord, Riot Games,
+      OP.GG, WR-META, Wild Rift Tools, YouTube e CommunityDragon; a lista está na
+      <a href="/privacidade">política de privacidade</a>) e podem falhar, atrasar ou mudar de formato sem aviso — quando isso
       acontece, o bot deixa de postar até que seja corrigido. O bot pode ficar
       indisponível ou ser desativado a qualquer momento.</p>
     </div>
 
     <div class="cartao">
       <h2>Conteúdo do jogo</h2>
-      <p>Nomes, imagens e dados de League of Legends pertencem à Riot Games.
-      O Ward apenas exibe informações públicas obtidas dos serviços oficiais
-      da Riot, sem cobrar por elas.</p>
+      <p>Nomes, imagens e dados de League of Legends e de Wild Rift pertencem à
+      Riot Games. O Ward apenas exibe informações públicas, dos serviços oficiais
+      da Riot e dos sites citados acima, sem cobrar por elas.</p>
     </div>
 
     <p class="aviso">${AVISO_RIOT}</p>
@@ -3344,7 +3364,7 @@ export function paginaMensagens(conversas, aberta, mensagens = [], { erro = null
       .dm-lado { text-align: right; flex: none; }
       .dm-novas { display: inline-block; min-width: 20px; padding: 0 6px; border-radius: 10px; background: var(--alerta); color: #fff; font-size: .78rem; text-align: center; }
       .dm-topo { display: flex; gap: 10px; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--linha); }
-      .dm-historico { height: 52vh; overflow-y: auto; padding: 16px; }
+      .dm-historico { height: clamp(260px, calc(100vh - 500px), 640px); overflow-y: auto; padding: 16px; }
       .dm-rolagem { position: relative; }
       .dm-descer { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); min-height: 40px; padding: 8px 18px; border: 0; background: var(--verde); color: #0b0d0e; font: inherit; font-weight: 700; white-space: nowrap; cursor: pointer; clip-path: var(--degrau-p); }
       .dm-sino { min-height: 40px; padding: 4px 10px; border: 0; background: none; color: var(--latao-claro); font: inherit; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
@@ -3366,7 +3386,7 @@ export function paginaMensagens(conversas, aberta, mensagens = [], { erro = null
     </style>
     <a class="voltar" href="/admin/uso">← painel de uso</a>
     <h1>Mensagens</h1>
-    <p class="fraco"><span id="dm-resumo">${conversas.length} conversa${conversas.length === 1 ? "" : "s"} · ${responderam} com resposta</span>. <span id="dm-estado">Atualiza sozinho com a página aberta.</span> <button class="dm-sino" id="dm-sino" type="button" aria-pressed="false">🔕 Ligar avisos</button></p>
+    <p class="fraco"><span id="dm-resumo">${conversas.length} conversa${conversas.length === 1 ? "" : "s"} · ${responderam} com resposta</span>. <span id="dm-estado">Atualiza sozinho com a página aberta.</span> <button class="dm-sino" id="dm-sino" type="button" aria-pressed="false">🔕 Ligar avisos</button><span class="so-leitor" id="dm-anuncio" role="status"></span></p>
     <div class="dm${atual ? " aberta" : ""}">
       <nav class="dm-lista" aria-label="Conversas">${conversas.map(item).join("") || '<p class="dm-vazio">Nenhuma conversa ainda.</p>'}</nav>
       <section class="dm-conversa">
@@ -3455,10 +3475,13 @@ export function paginaMensagens(conversas, aberta, mensagens = [], { erro = null
         }
 
         // ---- som e notificação ----
-        var ligado = false, audio;
+        var ligado = false, semNotificacao = false, audio;
         try { ligado = localStorage.getItem("dm-avisos") === "1"; } catch (e) {}
         function pintarSino() {
-          sino.textContent = ligado ? "🔔 Avisos ligados" : "🔕 Ligar avisos";
+          // Bloqueada no navegador (ou no Chrome do Android, que não deixa página
+          // comum notificar): sobra o som, e o botão diz isso.
+          var soSom = semNotificacao || !window.Notification || Notification.permission === "denied";
+          sino.textContent = !ligado ? "🔕 Ligar avisos" : soSom ? "🔔 Só com som (notificação bloqueada no navegador)" : "🔔 Avisos ligados";
           sino.setAttribute("aria-pressed", ligado);
         }
         function tocar() {
@@ -3481,7 +3504,9 @@ export function paginaMensagens(conversas, aberta, mensagens = [], { erro = null
           pintarSino();
           if (!ligado) return;
           tocar();
-          if (window.Notification && Notification.permission === "default") Notification.requestPermission();
+          if (window.Notification && Notification.permission === "default") {
+            Promise.resolve(Notification.requestPermission()).then(pintarSino, pintarSino);
+          }
         });
         pintarSino();
         function avisar(de) {
@@ -3491,7 +3516,7 @@ export function paginaMensagens(conversas, aberta, mensagens = [], { erro = null
           try {
             var n = new Notification("Mensagem nova para o Ward", { body: de ? "De " + de : "", icon: "/favicon.webp", tag: "ward-dm" });
             n.onclick = function () { window.focus(); n.close(); };
-          } catch (e) {}
+          } catch (e) { semNotificacao = true; pintarSino(); }
         }
 
         // ---- atualizar sozinho ----
@@ -3550,6 +3575,7 @@ export function paginaMensagens(conversas, aberta, mensagens = [], { erro = null
                 var quem = document.querySelector(".dm-item:has(.dm-novas) strong");
                 avisar(quem ? quem.textContent : "");
               }
+              if (chegaram) document.getElementById("dm-anuncio").textContent = chegaram > 1 ? chegaram + " mensagens novas" : "Mensagem nova";
               antes = agora;
               falhas = 0;
               estado.textContent = "Atualizado às " + new Date().toLocaleTimeString("pt-BR") + ".";
@@ -3568,6 +3594,22 @@ export function paginaMensagens(conversas, aberta, mensagens = [], { erro = null
         agendar();
       })();
     </script>
+  `;
+}
+
+// Endereço que não existe: diz o que houve e oferece por onde seguir.
+export function paginaNaoEncontrada(texto = "O endereço pode ter mudado ou ter sido digitado errado.") {
+  return `
+    <div class="centro">
+      <h1>Não achei essa página</h1>
+      <div class="ornamento"><i></i></div>
+      <p class="aviso">${escapar(texto)}</p>
+      <div class="acoes">
+        <a class="botao" href="/build">Builds do LoL</a>
+        <a class="botao" href="/wild-rift">Builds do Wild Rift</a>
+        <a class="botao vazado" href="/">Página inicial</a>
+      </div>
+    </div>
   `;
 }
 
@@ -4202,7 +4244,7 @@ export function paginaConviteObrigado(guildId) {
       <div class="cartao" style="text-align:left">
         <h2>Já dá para usar no Discord</h2>
         <ul>
-          <li><code>/build Jinx</code> — a build que mais ganha no patch, com itens, runas e habilidades</li>
+          <li><code>/build Jinx</code> — a build do meta no patch, com itens, runas e habilidades</li>
           <li><code>/build-aram Jinx</code> — o mesmo para o ARAM</li>
           <li><code>/counter Fizz</code> — contra quem o campeão vai bem e contra quem sofre</li>
           <li><code>/patch</code> — o resumo do patch atual</li>
@@ -4421,7 +4463,7 @@ export function paginaListaBuilds(campeoes, versao, destaques = [], { jogo = "lo
   const link = (c) => (wr ? `/wild-rift/${encodeURIComponent(c.chave)}` : `/build/${encodeURIComponent(c.arquivoImagem)}`);
   const itens = ordenados
     .map(
-      (c) => `<a href="${link(c)}" data-nome="${escapar(c.nome.toLowerCase())}" data-classes="${escapar((c.classes ?? []).join(" "))}">
+      (c) => `<a href="${link(c)}" data-nome="${normalizarNome(c.nome)}" data-classes="${escapar((c.classes ?? []).join(" "))}">
         ${c.arquivoImagem ? `<img src="${icone(c)}" alt="" width="56" height="56" loading="lazy">` : `<b class="sem-icone" aria-hidden="true">${escapar(c.nome[0])}</b>`}
         ${escapar(c.nome)}</a>`
     )
@@ -4441,8 +4483,8 @@ export function paginaListaBuilds(campeoes, versao, destaques = [], { jogo = "lo
     .join("");
 
   const contar = (tag) => campeoes.filter((c) => (c.classes ?? []).includes(tag)).length;
-  const filtros = [`<button type="button" class="ativo" data-classe="">Todos <span>${campeoes.length}</span></button>`]
-    .concat(CLASSES.map(([tag, nome]) => `<button type="button" data-classe="${tag}">${nome} <span>${contar(tag)}</span></button>`))
+  const filtros = [`<button type="button" class="ativo" aria-pressed="true" data-classe="">Todos <span>${campeoes.length}</span></button>`]
+    .concat(CLASSES.map(([tag, nome]) => `<button type="button" aria-pressed="false" data-classe="${tag}">${nome} <span>${contar(tag)}</span></button>`))
     .join("");
 
   return `
@@ -4464,7 +4506,8 @@ export function paginaListaBuilds(campeoes, versao, destaques = [], { jogo = "lo
         var busca = document.getElementById("busca"), classe = "";
         var links = document.querySelectorAll("#grade a"), vazio = document.getElementById("vazio");
         function filtrar() {
-          var alvo = busca.value.trim().toLowerCase(), visiveis = 0;
+          // Sem acento, espaço, ponto nem apóstrofo, igual ao data-nome.
+          var alvo = busca.value.normalize("NFD").replace(/[^a-z0-9]/gi, "").toLowerCase(), visiveis = 0;
           links.forEach(function (a) {
             var ok = a.dataset.nome.indexOf(alvo) >= 0 && (!classe || (" " + a.dataset.classes + " ").indexOf(" " + classe + " ") >= 0);
             a.style.display = ok ? "" : "none";
@@ -4477,7 +4520,7 @@ export function paginaListaBuilds(campeoes, versao, destaques = [], { jogo = "lo
           var b = e.target.closest("button");
           if (!b) return;
           classe = b.dataset.classe;
-          document.querySelectorAll("#classes button").forEach(function (x) { x.classList.toggle("ativo", x === b); });
+          document.querySelectorAll("#classes button").forEach(function (x) { x.classList.toggle("ativo", x === b); x.setAttribute("aria-pressed", x === b); });
           filtrar();
         });
       })();
@@ -4597,6 +4640,9 @@ export function paginaBuildWR({ linha, dados, versao, modo, rota }) {
 
 // A build de um campeão em página, com os ícones grandes. É para onde o
 // título do embed do /build aponta.
+// Abaixo disto a taxa de vitória oscila demais para confiar nela.
+const POUCAS_PARTIDAS = 50;
+
 export function paginaBuild({ campeao, build, dados, versao, modo, chaveWR = null }) {
   const img = (url, alt) =>
     `<img src="${escapar(url)}" alt="${escapar(alt)}" title="${escapar(alt)}" width="50" height="50" loading="lazy">`;
@@ -4612,17 +4658,19 @@ export function paginaBuild({ campeao, build, dados, versao, modo, chaveWR = nul
     )}</span></div>`;
   };
   const estat = (op) =>
-    op ? `<p class="estat"><strong>${porcentagem(op.taxa)}</strong> de vitória em ${op.jogos.toLocaleString("pt-BR")} partidas</p>` : "";
+    op ? `<p class="estat"><strong>${porcentagem(op.taxa)}</strong> de vitória em ${op.jogos.toLocaleString("pt-BR")} partida${op.jogos === 1 ? "" : "s"}${
+      op.jogos < POUCAS_PARTIDAS ? ' <span class="poucas">Poucas partidas: use só como referência.</span>' : ""
+    }</p>` : "";
 
   const linkPara = (m, rota) =>
     `/build/${encodeURIComponent(campeao.arquivoImagem)}?modo=${m}${rota ? `&rota=${rota}` : ""}`;
-  const abaModo = (m, nome) => `<a href="${linkPara(m)}"><span class="tag${modo === m ? " ok" : ""}">${nome}</span></a>`;
+  const abaModo = (m, nome) => `<a href="${linkPara(m)}"${modo === m ? ' aria-current="page"' : ""}><span class="tag${modo === m ? " ok" : ""}">${nome}</span></a>`;
   const totalRotas = (build?.rotas ?? []).reduce((s, r) => s + r.jogos, 0);
   const abasRota = (build?.rotas ?? [])
     .filter((r) => NOMES_ROTA[r.rota] && (r.jogos >= totalRotas * 0.05 || r.rota === build.rota))
     .map(
       (r) =>
-        `<a href="${linkPara(modo, r.rota)}"><span class="tag${r.rota === build.rota ? " ok" : ""}">${escapar(
+        `<a href="${linkPara(modo, r.rota)}"${r.rota === build.rota ? ' aria-current="page"' : ""}><span class="tag${r.rota === build.rota ? " ok" : ""}">${escapar(
           NOMES_ROTA[r.rota]
         )}</span></a>`
     )

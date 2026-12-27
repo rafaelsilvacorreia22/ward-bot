@@ -35,6 +35,7 @@ import {
   formularioConfig,
   paginaHtml,
   paginaErro,
+  paginaNaoEncontrada,
   paginaPrivacidade,
   paginaTermos,
   paginaUso,
@@ -164,7 +165,7 @@ import {
   contarNaoLidas, pegarConversa, abrirConversa, enviarParaDonos,
 } from "./conversas.js";
 import { paginaBuildWR, paginaMensagens } from "./paginas.js";
-import { temWildRiftCompleto, comCargo, ehRobo, caminhoParaContar, origemDaVisita } from "./regras.js";
+import { temWildRiftCompleto, comCargo, ehRobo, caminhoParaContar, enderecoCerto, origemDaVisita } from "./regras.js";
 
 // Os dois crons do wrangler.jsonc. O texto tem que bater exatamente com o de
 // lá — é por ele que o scheduled sabe qual dos dois disparou.
@@ -1488,6 +1489,9 @@ async function checarSpotlight(env) {
   return { novos: novos.length, servidores: alvos.length };
 }
 
+const naoEncontrada = (texto) =>
+  paginaHtml("Página não encontrada — Ward", paginaNaoEncontrada(texto), { status: 404, indexar: false });
+
 // Pedaço de endereço digitado errado ("%E0%A4") vira null, não erro na página.
 function decodificarCaminho(texto) {
   try {
@@ -2328,9 +2332,9 @@ async function rotear(request, env, ctx) {
     // Google apontando para cá.
     if (url.pathname === "/sitemap.xml") {
       const campeoes = await todosOsCampeoes(env, await versaoAtual());
-      const hoje = new Date().toISOString().slice(0, 10);
+      // Sem lastmod: dizer que tudo mudou hoje, todo dia, faz o Google ignorar.
       const entrada = (caminho, prioridade) =>
-        `<url><loc>${origin}${caminho}</loc><lastmod>${hoje}</lastmod><priority>${prioridade}</priority></url>`;
+        `<url><loc>${origin}${caminho}</loc><priority>${prioridade}</priority></url>`;
       const urls = [
         entrada("/", "1.0"),
         entrada("/build", "0.9"),
@@ -2341,7 +2345,10 @@ async function rotear(request, env, ctx) {
           const base = `/build/${encodeURIComponent(c.arquivoImagem)}`;
           return [entrada(base, "0.8"), entrada(`${base}?modo=aram`, "0.6")];
         }),
-        ...(await elencoWR(env).catch(() => [])).map((c) => entrada(`/wild-rift/${encodeURIComponent(c.campeao)}`, "0.7")),
+        ...(await elencoWR(env).catch(() => [])).flatMap((c) => {
+          const base = `/wild-rift/${encodeURIComponent(c.campeao)}`;
+          return [entrada(base, "0.7"), entrada(`${base}?modo=aram`, "0.5")];
+        }),
         entrada("/privacidade", "0.2"),
         entrada("/termos", "0.2"),
       ];
@@ -2381,7 +2388,7 @@ async function rotear(request, env, ctx) {
       return paginaHtml("Builds do meta de todos os campeões — Ward", paginaListaBuilds(campeoes, versao, destaques), {
         caminho: "/build",
         descricao:
-          "A build que mais ganha de cada campeão do League of Legends no patch atual: itens, runas, feitiços " +
+          "A build do meta de cada campeão do League of Legends no patch atual: itens, runas, feitiços " +
           "e ordem de habilidades, em partida normal e ARAM. Também no Discord com /build.",
       });
     }
@@ -2408,7 +2415,7 @@ async function rotear(request, env, ctx) {
     if (wrMatch && request.method === "GET") {
       const chave = decodificarCaminho(wrMatch[1]);
       const linha = chave && (await buildWR(env, chave));
-      if (!linha) return new Response("Campeão não encontrado no Wild Rift.", { status: 404 });
+      if (!linha) return naoEncontrada("Não achei esse campeão no Wild Rift. Veja a lista completa.");
       const endereco = `/wild-rift/${encodeURIComponent(linha.campeao)}`;
       if (chave !== linha.campeao) return new Response(null, { status: 302, headers: { Location: `${endereco}${url.search}` } });
       const modo = url.searchParams.get("modo") === "aram" ? "aram" : "normal";
@@ -2432,7 +2439,7 @@ async function rotear(request, env, ctx) {
     if (buildMatch && request.method === "GET") {
       const nomePedido = decodificarCaminho(buildMatch[1]);
       const campeao = nomePedido && (await acharCampeao(env, nomePedido));
-      if (!campeao) return new Response("Campeão não encontrado.", { status: 404 });
+      if (!campeao) return naoEncontrada("Não achei esse campeão no League of Legends. Veja a lista completa.");
       // Links antigos (?modo=ranked, ?modo=flex) caem na partida normal.
       const modo = url.searchParams.get("modo") === "aram" ? "aram" : "normal";
       const rota = ROTAS[url.searchParams.get("rota")] ? url.searchParams.get("rota") : undefined;
@@ -2458,8 +2465,8 @@ async function rotear(request, env, ctx) {
           caminho: `/build/${encodeURIComponent(campeao.arquivoImagem)}${modo === "aram" ? "?modo=aram" : ""}`,
           imagem: `https://ddragon.leagueoflegends.com/cdn/img/champion/splash/${campeao.arquivoImagem}_0.jpg`,
           descricao: build?.jogos
-            ? `Build de ${campeao.nome}${nomeModo} que mais ganha no patch ${patchPub}: ${itensNucleo}. ` +
-              `${(build.taxa * 100).toFixed(1).replace(".", ",")}% de vitória em ${build.jogos.toLocaleString("pt-BR")} partidas, ` +
+            ? `Build do meta de ${campeao.nome}${nomeModo} no patch ${patchPub}: ${itensNucleo}. ` +
+              `O campeão tem ${(build.taxa * 100).toFixed(1).replace(".", ",")}% de vitória em ${build.jogos.toLocaleString("pt-BR")} partidas, ` +
               `com runas, feitiços e ordem de habilidades.`
             : `Build de ${campeao.nome}${nomeModo} no meta atual do League of Legends: itens, runas, feitiços e habilidades.`,
         }
@@ -2470,7 +2477,7 @@ async function rotear(request, env, ctx) {
       // cheio: a inicial é a única página sem a coluna estreita — o hero e as
       // faixas de seção ocupam a largura toda da tela.
       return paginaHtml(
-        "Ward",
+        "Ward: bot de Discord de LoL e Wild Rift em português",
         landing(env.DISCORD_CLIENT_ID, await montarVitrine(env)),
         { cheio: true, caminho: "/" }
       );
@@ -2486,11 +2493,17 @@ async function rotear(request, env, ctx) {
 
     // Páginas públicas exigidas pela Riot pra aprovar a Production API Key.
     if (url.pathname === "/privacidade" && request.method === "GET") {
-      return paginaHtml("Política de privacidade — Ward", paginaPrivacidade());
+      return paginaHtml("Política de privacidade — Ward", paginaPrivacidade(), {
+        caminho: "/privacidade",
+        descricao: "O que o Ward guarda, o que não guarda, por quanto tempo e como pedir para apagar.",
+      });
     }
 
     if (url.pathname === "/termos" && request.method === "GET") {
-      return paginaHtml("Termos de uso — Ward", paginaTermos());
+      return paginaHtml("Termos de uso — Ward", paginaTermos(), {
+        caminho: "/termos",
+        descricao: "As regras de uso do Ward, o bot gratuito de League of Legends e Wild Rift para o Discord.",
+      });
     }
 
     if (url.pathname === "/login" && request.method === "GET") {
@@ -2834,7 +2847,7 @@ async function rotear(request, env, ctx) {
     }
 
     if (request.method !== "POST") {
-      return new Response("Não encontrado.", { status: 404 });
+      return naoEncontrada();
     }
 
     // O corpo precisa ser lido cru: a assinatura é sobre os bytes exatos, e
@@ -2876,14 +2889,30 @@ export default {
       return Response.redirect(`${SITE}${url.pathname}${url.search}`, 301);
     }
 
+    // HEAD (monitores, verificadores de link) responde como a página, sem o
+    // corpo. Fora login, convite e admin, que fazem coisas ao serem abertos.
+    const soCabecalho = request.method === "HEAD" && !/^\/(admin|auth|convite|login|sair)/.test(url.pathname);
+    if (request.method === "GET" || soCabecalho) {
+      const certo = enderecoCerto(url);
+      if (certo) return Response.redirect(certo, 301);
+    }
+
     let resposta;
     try {
-      resposta = await rotear(request, env, ctx);
+      resposta = await rotear(soCabecalho ? new Request(request, { method: "GET" }) : request, env, ctx);
     } catch (err) {
       console.log("Erro não tratado:", err.stack ?? err.message);
-      return paginaHtml("Deu problema", paginaErro());
+      return paginaHtml("Deu problema", paginaErro(), { status: 500, indexar: false });
     }
-    return resposta;
+    if (!(resposta.headers.get("Content-Type") ?? "").startsWith("text/html")) {
+      return soCabecalho ? new Response(null, resposta) : resposta;
+    }
+    // Só HTTPS, e ninguém abre o painel escondido dentro de outro site.
+    const pagina = new Response(soCabecalho ? null : resposta.body, resposta);
+    if (url.hostname === oficial) pagina.headers.set("Strict-Transport-Security", "max-age=2592000");
+    pagina.headers.set("Content-Security-Policy", "frame-ancestors 'self'");
+    pagina.headers.set("X-Content-Type-Options", "nosniff");
+    return pagina;
   },
 
   async scheduled(evento, env, ctx) {

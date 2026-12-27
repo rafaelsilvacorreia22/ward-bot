@@ -1,0 +1,8 @@
+/fontes/*
+  Cache-Control: public, max-age=2592000
+/arte/*
+  Cache-Control: public, max-age=86400
+/wr/*
+  Cache-Control: public, max-age=604800
+/favicon.webp
+  Cache-Control: public, max-age=86400

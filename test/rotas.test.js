@@ -25,3 +25,23 @@ test("a tela de carregamento não liga em envio cancelado (chat, confirmação)"
   const html = await (await pedir("/termos")).text();
   assert.match(html, /"submit", function \(e\) \{ if \(!e\.defaultPrevented\) carregando/);
 });
+
+test("página inexistente tem saída, e endereço torto vai para o certo", async () => {
+  const r = await pedir("/nao-existe");
+  assert.equal(r.status, 404);
+  assert.match(await r.text(), /Não achei essa página[\s\S]*href="\/wild-rift"/);
+  for (const [de, para] of [["/build/?x=1", "/build?x=1"], ["/BUILD", "/build"], ["/favicon.ico", "/favicon.webp"], ["//outro.com/", "//outro.com"]]) {
+    const v = await pedir(de);
+    assert.equal(v.status, 301, de);
+    assert.equal(v.headers.get("Location"), `https://wardbot.com.br${para}`);
+  }
+  const http = await worker.fetch(new Request("http://wardbot.com.br/termos"), env, ctx);
+  assert.equal(http.headers.get("Location"), "https://wardbot.com.br/termos");
+});
+
+test("HEAD responde como a página, e as páginas não abrem dentro de outro site", async () => {
+  const r = await pedir("/termos", { method: "HEAD" });
+  assert.equal(r.status, 200);
+  assert.equal(await r.text(), "");
+  assert.match(r.headers.get("Content-Security-Policy"), /frame-ancestors 'self'/);
+});
