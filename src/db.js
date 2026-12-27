@@ -599,7 +599,7 @@ export async function estatisticasDoSite(env, periodo = null) {
          (SELECT COUNT(DISTINCT hash) FROM presencas WHERE dia BETWEEN ?1 AND ?2 AND ${humano}) AS pessoas,
          (SELECT COUNT(*) FROM pessoas WHERE primeiro_dia BETWEEN ?1 AND ?2 AND humano = 1) AS novas,
          (SELECT COUNT(*) FROM vistas WHERE dia BETWEEN ?1 AND ?2 AND ${humano}) AS vistas,
-         (SELECT COUNT(DISTINCT hash) FROM vistas WHERE dia BETWEEN ?1 AND ?2 AND caminho LIKE '/build%' AND ${humano}) AS viramBuild,
+         (SELECT COUNT(DISTINCT hash) FROM vistas WHERE dia BETWEEN ?1 AND ?2 AND (caminho LIKE '/build%' OR caminho LIKE '/wild-rift%') AND ${humano}) AS viramBuild,
          (SELECT COUNT(DISTINCT pr.hash) FROM presencas pr JOIN pessoas pe ON pe.hash = pr.hash
            WHERE pr.dia BETWEEN ?1 AND ?2 AND pe.humano = 1 AND pe.convidou = 1) AS convidaram,
          (SELECT COUNT(DISTINCT pr.hash) FROM presencas pr JOIN pessoas pe ON pe.hash = pr.hash
@@ -627,7 +627,7 @@ export async function estatisticasDoSite(env, periodo = null) {
     env.DB.prepare(
       `SELECT COUNT(DISTINCT pr.hash) AS total,
               (SELECT COUNT(DISTINCT v.hash) FROM vistas v JOIN pessoas pe ON pe.hash = v.hash
-                WHERE v.dia BETWEEN ?1 AND ?2 AND pe.humano = 0 AND v.caminho LIKE '/build/%') AS emBuilds
+                WHERE v.dia BETWEEN ?1 AND ?2 AND pe.humano = 0 AND (v.caminho LIKE '/build/%' OR v.caminho LIKE '/wild-rift/%')) AS emBuilds
        FROM presencas pr JOIN pessoas pe ON pe.hash = pr.hash WHERE pr.dia BETWEEN ?1 AND ?2 AND pe.humano = 0`
     ).bind(de, ate),
     env.DB.prepare(

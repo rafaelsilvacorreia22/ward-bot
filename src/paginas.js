@@ -5,7 +5,9 @@ import { FRAGMENTOS } from "./builds.js";
 import { faltaConfigurar } from "./db.js";
 import { temWildRiftCompleto } from "./regras.js";
 import { SITE } from "./discord.js";
-import { versaoPublica } from "./riot.js";
+import { normalizarNome, versaoPublica } from "./riot.js";
+import { ROTAS_WR } from "./wrbuilds.js";
+import { NOMES_WR } from "./wrnomes.js";
 
 function escapar(texto) {
   return String(texto).replace(/[&<>"']/g, (c) => ({
@@ -1293,7 +1295,7 @@ h2{font-size:clamp(1.7rem,3.4vw,2.5rem)}
 /* páginas internas */
 main.conteudo{max-width:1120px;padding-top:112px}main.conteudo.medio{max-width:1160px}
 main.conteudo h1{font-size:clamp(2.4rem,6vw,4.2rem)}
-.selo-patch{border-radius:0;clip-path:var(--degrau-p);font-size:1.05rem;padding:6px 16px}
+.selo-patch{text-transform:none;border-radius:0;clip-path:var(--degrau-p);font-size:1.05rem;padding:6px 16px}
 .sub-builds{font-size:1.25rem}
 .destaques-rota{gap:14px;margin-bottom:30px}
 .destaque-rota{padding:1.5px;display:block;aspect-ratio:3/4;text-align:left}
@@ -1309,7 +1311,7 @@ main.conteudo h1{font-size:clamp(2.4rem,6vw,4.2rem)}
 .grade-campeoes img{width:70px;height:70px;outline:1px solid var(--latao-escuro);outline-offset:3px;border:0;transition:outline-color .15s}
 .grade-campeoes a:hover img{outline-color:var(--verde)}
 /* campeão */
-.build-topo{min-height:300px;align-items:flex-end;padding:30px 34px;margin-bottom:20px}
+.build-topo{--arte:linear-gradient(#0b0d0e,#0b0d0e);min-height:300px;align-items:flex-end;padding:30px 34px;margin-bottom:20px}
 .build-topo::after{content:"";position:absolute;inset:1.5px;z-index:-1;clip-path:var(--degrau);background:linear-gradient(90deg,#0b0d0ef5 0,#0b0d0e99 45%,#0b0d0e33 80%),linear-gradient(0deg,#0b0d0ecc,transparent 60%),var(--arte) 50% 4%/cover}
 .build-topo h1{font-size:clamp(3rem,8vw,5.6rem)!important;background:linear-gradient(176deg,#f6e8bf,#c8a24a 60%,#8a6a26);-webkit-background-clip:text;background-clip:text;color:transparent}
 .build-topo .fraco{color:#e9e2d4;font-size:1.12rem}.build-topo .verde{color:#4fd3b9}
@@ -1373,11 +1375,145 @@ main.conteudo h1{font-size:clamp(2.4rem,6vw,4.2rem)}
 .com-revelar .escalonar.visivel>*{transition-delay:0s!important}
 /* lista de servidores e textos corridos */
 .lista-servidores{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px;margin:26px 0}
-main.conteudo .lista-servidores .cartao{margin:0;display:flex;align-items:center;gap:16px;text-align:left}
+main.conteudo .lista-servidores .cartao{margin:0;display:flex;flex-wrap:wrap;align-items:center;gap:16px;text-align:left}
 .lista-servidores .servidor-icone{width:64px;height:64px;border-radius:0;clip-path:var(--degrau-p)}
-.lista-servidores h3{flex:1;margin:0;font-size:1.45rem;overflow-wrap:anywhere}
-.lista-servidores .botao{margin:0}
-
+.lista-servidores h3{flex:1 1 0;min-width:0;margin:0;font-size:1.45rem;line-height:1.1;overflow-wrap:break-word}
+.lista-servidores .botao{flex:1 0 100%;margin:auto 0 0;text-align:center}
+/* builds: qual jogo */
+.abas-jogo{margin:18px 0 14px}.abas-jogo small{opacity:.75;font-size:.85em}
+.build-jogo{margin:0 0 4px;color:#c8a24a;font-size:1rem}.build-jogo a{color:#e9e2d4}
+.build-wr{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;margin-bottom:18px}main.conteudo .build-wr .cartao{margin:0}.build-wr .ordem-compra{justify-content:flex-start;gap:8px 14px}
+.sem-icone{display:grid;place-items:center;width:62px;height:62px;background:var(--fundo);border:1px solid var(--latao-escuro);color:var(--latao-claro);font-size:1.6rem}
+/* celular: tamanhos finais. Vem por último porque as regras acima, feitas
+   para o PC, anulavam os tamanhos menores do ESTILO. */
+@media(max-width:620px){
+ /* barra do topo e links pequenos */
+ .topo{height:52px}.progresso{top:52px}
+ .marca{min-height:40px;font-size:1.05rem}.marca img{width:28px;height:28px}
+ .topo .tema{width:40px;height:40px;margin-left:2px}
+ .voltar{display:inline-flex;align-items:center;min-height:40px;margin-bottom:4px}
+ main.conteudo{padding-top:62px}
+ main.conteudo>.centro:first-child{padding-top:16px}
+ main.conteudo h1{font-size:2rem}
+ h2{font-size:1.5rem}.cartao h2{font-size:1.35rem}
+ /* botões: um tamanho só no celular */
+ .botao,.botao.discreto{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:8px 18px;font-size:.94rem;letter-spacing:.07em;line-height:1.15}
+ .heroi .botao{width:min(100%,290px);min-height:48px;margin:4px 0;padding:10px 18px;font-size:1.04rem;letter-spacing:.09em}
+ /* capa */
+ .heroi{padding:72px 16px 60px}
+ .heroi h1{font-size:2.4rem}
+ .sobrancelha{font-size:.86rem;letter-spacing:.1em;padding:5px 8px}
+ .selos{gap:6px;margin-bottom:18px}.selos li{font-size:.86rem;padding:5px 11px}
+ /* inicial */
+ .faixa{padding:28px 14px}
+ .funcoes{gap:12px}
+ .funcao-arte{aspect-ratio:21/9}
+ .funcao-corpo{padding:12px 16px 16px}
+ .funcao h3{font-size:1.25rem;margin-bottom:4px}
+ .funcao p{font-size:.95rem;line-height:1.45}
+ .funcao-arte .rotulo-vivo{left:16px;right:16px;bottom:9px;font-size:1rem}
+ .funcao-arte .itens-b img{width:30px;height:30px}
+ .link-vivo{display:inline-flex;align-items:center;min-height:40px;margin-top:4px}
+ .comando{grid-template-columns:106px 1fr;padding:11px 0}
+ .comando code{font-size:.96rem}.comando span{font-size:.95rem;line-height:1.4}
+ .previa-barra{padding:11px 16px;font-size:.95rem}.previa-msg{padding:14px 14px 20px}
+ .previa-embed{padding:13px}.previa-embed strong{font-size:1rem}
+ .previa-campeoes img{width:42px;height:42px}
+ .numero-ward{padding:13px 6px}.numero-ward strong{font-size:1.65rem}
+ .comunidades-titulo{font-size:.9rem;letter-spacing:.1em}
+ .comunidade img,.comunidade-sigla{width:60px;height:60px}
+ /* builds: lista */
+ .sub-builds{font-size:1.12rem}.selo-patch{font-size:.92rem;padding:4px 12px}
+ .destaques-rota{gap:10px;margin-bottom:18px}
+ .destaque-rota{flex:0 0 132px;aspect-ratio:4/5}
+ .destaque-rota span{padding:44px 13px 12px}
+ .destaque-rota b{font-size:1.2rem}.destaque-rota small,.destaque-rota em{font-size:.86rem}
+ .busca{padding:11px 14px;font-size:16px}
+ .filtro-classes{flex-wrap:nowrap;overflow-x:auto;margin:0 -16px 18px;padding:0 16px;scrollbar-width:none}
+ .filtro-classes button{flex:none;min-height:40px;padding:8px 14px;font-size:.95rem}
+ .grade-campeoes{gap:14px 8px}.grade-campeoes img,.grade-campeoes .sem-icone{width:54px;height:54px}
+ .abas-jogo a{flex:1 1 auto;justify-content:center;gap:5px;padding:8px 10px}
+ /* builds: campeão */
+ .build-topo{min-height:0;padding:64px 18px 16px;gap:10px;margin-bottom:14px}
+ .build-topo h1{font-size:2.4rem!important}.build-topo .fraco{font-size:1rem}
+ .build-topo .build-nome{flex:1 1 100%}
+ .abas a{display:inline-flex}.abas .tag{display:inline-flex;align-items:center;min-height:40px;padding:6px 15px;font-size:.94rem}
+ .build-esq .cartao{padding:16px 14px}
+ .ordem-compra{gap:12px 4px}
+ .ordem-compra .item{width:auto;max-width:88px}.ordem-compra .item img{width:46px;height:46px}
+ .runas-linha.runas-wr:has(.chave){grid-template-columns:repeat(5,minmax(0,1fr))}.runas-wr .item{font-size:.74rem!important}
+ .build-wr{gap:14px}main.conteudo .build-wr .cartao{margin:0}.build-wr .ordem-compra .passo:first-child{grid-column:auto}
+ .item .sem-icone{width:46px;height:46px;font-size:1.3rem}
+ .build-jogo{font-size:.9rem}.build-jogo a{display:inline-block;padding:11px 0}
+ .depois-slot .item img,.linha-itens .item img{width:46px;height:46px}
+ .runas-linha .item{width:88px}.runas-linha .item img{width:42px;height:42px}
+ .runas-linha .item.runa.chave img{width:52px;height:52px}
+ .runas-linha:has(.chave){display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:end;gap:4px}
+ .runas-linha:has(.chave) .item{width:auto;align-self:start;font-size:.8rem;hyphens:auto}
+ .tabela-niveis{table-layout:fixed;border-spacing:1px;font-size:.74rem}
+ .tabela-niveis th,.tabela-niveis td{min-width:0;padding:0}.tabela-niveis td{width:auto;height:26px}
+ .tabela-niveis th:first-child{width:18px}
+ /* promoções */
+ .promo-arte{aspect-ratio:1/1.08}
+ .promo-corpo{padding:10px 12px 14px}.promo-corpo h3{font-size:1.05rem}
+ .promo-preco strong{font-size:1.4rem}.promo-preco s{font-size:.94rem}
+ .promo-corpo .botao{white-space:nowrap;padding:8px 4px;font-size:.84rem;letter-spacing:.02em}
+ .promo-desconto{top:12px;left:12px;font-size:1rem}
+ /* painel do servidor */
+ .periodos,.abas-avisos{flex-wrap:nowrap;overflow-x:auto;margin:14px -16px;padding:0 16px;scrollbar-width:none}
+ .periodos a{flex:none;display:inline-flex;align-items:center;min-height:40px;padding:8px 13px;white-space:nowrap}
+ #form-config>.cartao{padding:18px 16px;gap:12px;margin-bottom:14px}
+ #form-config>.cartao>.interruptor{min-height:44px;gap:12px;font-size:1rem;line-height:1.35}
+ .interruptor>input[type=checkbox]{width:48px;height:26px;flex:none}
+ .interruptor>input[type=checkbox]::before{left:9px;top:6.5px}
+ .interruptor>input[type=checkbox]:checked::before{left:26px}
+ .campo select{min-height:44px;font-size:16px}
+ .fp-opcao{padding:10px 12px}
+ .fp-ajustes{gap:0}.fp-ajuste{min-height:40px;font-size:.95rem}
+ .fp-ver summary{min-height:40px;margin-bottom:4px;line-height:40px}
+ /* lista de servidores */
+ .lista-servidores{gap:12px;margin:18px 0}.lista-servidores h3{font-size:1.2rem}
+ main.conteudo .lista-servidores .cartao{flex-wrap:nowrap;gap:12px}.lista-servidores .botao{flex:none;margin:0}
+ .lista-servidores .servidor-icone{width:48px;height:48px}
+ /* painel de uso */
+ .kpis:not(.graficos){grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .kpis:not(.graficos) .kpi{padding:12px 12px 36px;min-height:0}
+ .kpis:not(.graficos) .kpi:last-child:nth-child(odd){grid-column:1/-1}
+ .kpi-valor{font-size:1.85rem}.kpi-rotulo,.kpi-detalhe,.kpi .delta{font-size:.87rem}
+ .servidores,.graficos{grid-template-columns:minmax(0,1fr)}
+ .servidor{padding:16px}.chip{font-size:.8rem}.dono .fraco{font-size:.87rem}
+ .grafico-svg{width:calc(100% - 12px);margin-left:12px}.grafico-svg .eixo{font-size:20px}.grafico-svg .rotulo-fim{font-size:21px}
+ /* mensagens: o style da página vem depois, por isso o main.conteudo */
+ main.conteudo p.fraco:has(+ .dm.aberta){margin:0 0 8px;font-size:.87rem;line-height:1.4}
+ main.conteudo .dm-voltar{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;margin-left:-10px;border:0;font-size:1.3rem}
+ main.conteudo .dm-topo{padding:8px 14px}
+ main.conteudo .dm-historico{height:calc(100vh - 350px);height:calc(100dvh - 350px);min-height:220px;padding:12px}
+ main.conteudo .dm-form{padding:10px 12px;gap:8px}
+ main.conteudo .dm-form textarea{min-height:46px;height:46px;resize:none;font-size:16px}
+ main.conteudo .dm-form .botao{margin:0;min-height:46px}
+ main.conteudo .dm small{font-size:.82rem}main.conteudo .dm-topo small a{display:inline-block;padding:13px 4px;margin:-13px -4px}
+ /* quem somos: idem */
+ main.conteudo .sobre-topo{margin-bottom:18px}
+ main.conteudo .sobre-topo p{font-size:1rem;line-height:1.55}
+ main.conteudo .sobre-numeros{padding:4px 18px}
+ main.conteudo .sobre-numero{padding:9px 0}
+ main.conteudo .sobre-numero strong{font-size:1.65rem}
+ main.conteudo .sobre-numero span{font-size:.87rem;line-height:1.3}
+ main.conteudo .sobre-pilares .sobre-pilar{padding:13px 0;text-align:left}
+ main.conteudo .sobre-pilar h2{font-size:1.2rem}
+ main.conteudo .sobre-pilar p{font-size:.95rem;line-height:1.45}
+ main.conteudo .sobre-abre,main.conteudo .sobre-pilares,main.conteudo .perfil{margin-bottom:24px}
+ main.conteudo .sobre-titulo{margin:0 0 14px}
+ main.conteudo .perfil{padding:20px 16px;gap:12px}
+ main.conteudo .perfil-avatar{width:104px;height:104px}
+ main.conteudo .perfil-nome{font-size:1.7rem}
+ main.conteudo .perfil-cargo,main.conteudo .perfil-texto{font-size:1rem;line-height:1.5}
+ main.conteudo .perfil-selos li{font-size:.87rem;padding:3px 9px}
+ main.conteudo .perfil-links a{display:inline-flex;align-items:center;min-height:40px}
+ /* rodapé */
+ .rodape{padding:18px 16px 24px}.rodape a{display:inline-block;padding:10px 1px;font-size:.87rem}
+ .rodape .legal{font-size:.84rem}
+}
 `;
 
 const DESCRICAO_PADRAO =
@@ -2238,7 +2374,7 @@ export function paginaPrivacidade() {
   return `
     <a class="voltar" href="/">← início</a>
     <h1>Política de privacidade</h1>
-    <p class="aviso">Atualizada em 24 de dezembro de 2026.</p>
+    <p class="aviso">Atualizada em 27 de dezembro de 2026.</p>
 
     <div class="cartao">
       <h2>O que o Ward guarda</h2>
@@ -2311,6 +2447,7 @@ export function paginaPrivacidade() {
         <li><strong>Discord</strong>: para entrar no painel e enviar as mensagens;</li>
         <li><strong>Riot Games (Data Dragon)</strong>: versão do jogo, nomes e ícones;</li>
         <li><strong>OP.GG</strong>: estatísticas de build e skins em promoção na loja;</li>
+        <li><strong>WR-META</strong> e <strong>Wild Rift Tools</strong>: builds do Wild Rift;</li>
         <li><strong>YouTube</strong>: vídeos novos do canal oficial do League of Legends;</li>
         <li><strong>CommunityDragon</strong>: arquivos do PBE (servidor de testes), para o aviso de spoilers (novidades do PBE);</li>
         <li><strong>leagueoflegends.com</strong>: resumo das notas do patch e as notícias oficiais em português;</li>
@@ -2576,12 +2713,13 @@ function numeroDestaque(rotulo, valor, { variacao = null, periodo = "vs. 7 dias 
 // do site ou "fora do site" — botão da lista de bots, perfil do bot no
 // Discord) e quais servidores entraram e saíram.
 // "criado" vem do SQLite em UTC ("2026-12-09 22:45:04"): mostra dia e hora de Brasília.
+// Um formatador só: criar um por mensagem custa caro, e o chat se atualiza a
+// cada 10 s (o plano free dá 10 ms de CPU por pedido).
+const FORMATO_QUANDO = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
 function quandoBrasil(iso) {
   const d = new Date(String(iso).replace(" ", "T") + (/[zZ]|[+-]\d\d:?\d\d$/.test(String(iso)) ? "" : "Z"));
   if (isNaN(d)) return dataCurtaPainel(String(iso).slice(0, 10));
-  return new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })
-    .format(d)
-    .replace(",", " ·");
+  return FORMATO_QUANDO.format(d).replace(",", " ·");
 }
 
 // Quem ligou, desligou ou trocou o canal de algum aviso (pelo site ou pelo /avisos).
@@ -3205,7 +3343,7 @@ export function paginaMensagens(conversas, aberta, mensagens = [], { erro = null
     </style>
     <a class="voltar" href="/admin/uso">← painel de uso</a>
     <h1>Mensagens</h1>
-    <p class="fraco">${conversas.length} conversa${conversas.length === 1 ? "" : "s"} · ${responderam} com resposta. O Ward confere respostas novas a cada poucos minutos; ao abrir uma conversa, confere na hora.</p>
+    <p class="fraco"><span id="dm-resumo">${conversas.length} conversa${conversas.length === 1 ? "" : "s"} · ${responderam} com resposta</span>. <span id="dm-estado" role="status">Atualiza sozinho com a página aberta.</span></p>
     <div class="dm${atual ? " aberta" : ""}">
       <nav class="dm-lista" aria-label="Conversas">${conversas.map(item).join("") || '<p class="dm-vazio">Nenhuma conversa ainda.</p>'}</nav>
       <section class="dm-conversa">
@@ -3234,13 +3372,61 @@ export function paginaMensagens(conversas, aberta, mensagens = [], { erro = null
           if (enviando) return e.preventDefault();
           enviando = true;
           f.querySelector("button").disabled = true;
+          try { sessionStorage.setItem(rascunho, f.querySelector("textarea").value); } catch (e) {}
         });
-        // Atualiza sozinha, sem apagar o que estiver sendo escrito.
-        setInterval(function () {
-          var t = f && f.querySelector("textarea");
-          if (document.hidden || enviando || (t && (t.value || document.activeElement === t))) return;
-          location.replace(location.pathname);
-        }, 45000);
+        // Se o envio falhou, devolve ao campo o texto que não saiu.
+        var rascunho = "dm:" + location.pathname;
+        try {
+          if (f && /[?&]erro=/.test(location.search)) f.querySelector("textarea").value = sessionStorage.getItem(rascunho) || "";
+          sessionStorage.removeItem(rascunho);
+        } catch (e) {}
+        // Busca só o miolo da página e troca a lista e o histórico no lugar: o
+        // que estiver sendo escrito no campo não é tocado.
+        var estado = document.getElementById("dm-estado"), titulo = document.title;
+        var buscando = false, falhas = 0, timer;
+        function trocar(nova, seletor) {
+          var de = nova.querySelector(seletor), para = document.querySelector(seletor);
+          if (!de || !para || de.innerHTML === para.innerHTML) return false;
+          para.innerHTML = de.innerHTML;
+          return true;
+        }
+        function avisarTitulo() {
+          var n = 0;
+          document.querySelectorAll(".dm-novas").forEach(function (b) { n += Number(b.textContent) || 0; });
+          document.title = (n ? "(" + n + ") " : "") + titulo;
+        }
+        function agendar() {
+          clearTimeout(timer);
+          if (!document.hidden) timer = setTimeout(atualizar, Math.min(10000 * (falhas + 1), 60000));
+        }
+        function atualizar() {
+          if (buscando || enviando || document.hidden) return agendar();
+          buscando = true;
+          fetch(location.pathname + "?parte=1", { cache: "no-store", credentials: "same-origin" })
+            .then(function (r) {
+              if (!r.ok || r.redirected) throw new Error(r.status);
+              return r.text();
+            })
+            .then(function (html) {
+              if (enviando) return;
+              var nova = new DOMParser().parseFromString(html, "text/html");
+              var noFim = h && h.scrollHeight - h.scrollTop - h.clientHeight < 60;
+              trocar(nova, ".dm-lista");
+              trocar(nova, "#dm-resumo");
+              if (trocar(nova, "#historico") && noFim) h.scrollTop = h.scrollHeight;
+              avisarTitulo();
+              falhas = 0;
+              estado.textContent = "Atualizado às " + new Date().toLocaleTimeString("pt-BR") + ".";
+            })
+            .catch(function () {
+              falhas++;
+              estado.textContent = "Não consegui atualizar agora, vou tentar de novo. Se continuar, recarregue a página.";
+            })
+            .then(function () { buscando = false; agendar(); });
+        }
+        document.addEventListener("visibilitychange", function () { if (!document.hidden) atualizar(); });
+        avisarTitulo();
+        agendar();
       })();
     </script>
   `;
@@ -3895,7 +4081,7 @@ export const SUPORTE = "https://discord.gg/RcTKhsbpRC";
 
 export function paginaQuemSomos(vitrine) {
   const pilar = (titulo, texto) => `
-      <div class="cartao sobre-pilar">
+      <div class="sobre-pilar">
         <h2>${titulo}</h2>
         <p>${texto}</p>
       </div>`;
@@ -3925,7 +4111,6 @@ export function paginaQuemSomos(vitrine) {
       .sobre-numero span { display: block; margin-top: 4px; font-size: .85rem; color: var(--texto-fraco); }
 
       .sobre-pilares { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin: 0 0 44px; }
-      main.conteudo .sobre-pilares .cartao { margin: 0; }
       .sobre-pilar h2 { font-size: 1.1rem; margin-bottom: 6px; }
       .sobre-pilar p { margin: 0; color: var(--texto-fraco); line-height: 1.55; font-size: .92rem; }
       .sobre-titulo { text-align: center; margin: 0 0 16px; }
@@ -3954,7 +4139,7 @@ export function paginaQuemSomos(vitrine) {
       .perfil-links a { font-size: .9rem; color: var(--latao-claro); text-decoration: none; }
       .perfil-links a:hover { text-decoration: underline; }
 
-      .sobre-fins { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+      .sobre-fins { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-bottom: 40px; }
       main.conteudo .sobre-fins .cartao { margin: 0; display: flex; flex-direction: column; align-items: center; text-align: center; }
       main.conteudo .sobre-fins .cartao p { flex: 1; }
 
@@ -3974,32 +4159,43 @@ export function paginaQuemSomos(vitrine) {
         .perfil-selos { justify-content: center; }
         .perfil-links { margin-left: 0; }
       }
-      .sobre-topo{max-width:760px}.sobre-topo p{font-size:1.15rem}
+      .sobre-abre { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: clamp(28px, 5vw, 64px); align-items: center; margin: 8px 0 44px; }
+      .sobre-abre.so { grid-template-columns: minmax(0, 1fr); }
+      .sobre-abre .sobre-topo { text-align: left; margin: 0; max-width: 620px; }
+      .sobre-abre .ornamento { justify-content: flex-start; }
+      .sobre-abre .ornamento::before { display: none; }
+      .sobre-abre .sobre-topo p { font-size: 1.15rem; }
+      .sobre-abre .sobre-numeros { grid-template-columns: minmax(0, 1fr); margin: 0; padding: 6px 28px; }
+      .sobre-abre .sobre-numero { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 16px 0; text-align: right; }
+      .sobre-abre .sobre-numero + .sobre-numero { border-left: 0; border-top: 1px solid var(--latao-escuro); }
+      .sobre-abre .sobre-numero strong { font-size: clamp(1.9rem, 4vw, 3rem); }
+      .sobre-abre .sobre-numero span { margin: 0; }
+      .sobre-pilares .sobre-pilar { padding: 4px 26px; border-left: 1px solid var(--latao-escuro); }
+      .sobre-pilares .sobre-pilar:first-child { padding-left: 0; border-left: 0; }
+      @media (max-width: 760px) {
+        .sobre-abre { grid-template-columns: minmax(0, 1fr); gap: 20px; margin-bottom: 28px; }
+        .sobre-pilares .sobre-pilar, .sobre-pilares .sobre-pilar:first-child { padding: 14px 0 0; border-left: 0; border-top: 1px solid var(--latao-escuro); }
+      }
       .sobre-numeros{gap:0;padding:4px 0}.sobre-numero{background:none;border:0;border-radius:0;padding:26px 10px}.sobre-numero+.sobre-numero{border-left:1px solid var(--latao-escuro)}
       .sobre-numero strong{font-size:clamp(1.9rem,5vw,3.8rem)}.sobre-numero span{font-size:1rem}
       .sobre-pilar h2{font-size:1.4rem;color:var(--latao-claro)}.sobre-pilar p{font-size:1rem}
       .perfil{padding:40px 44px;gap:44px;border:0;background:linear-gradient(160deg,var(--latao) 0,var(--latao-escuro) 26%,var(--latao-escuro) 74%,var(--latao) 100%)}.perfil::before{background:radial-gradient(70% 130% at 0 0,color-mix(in srgb,var(--verde) 22%,transparent),transparent 62%),var(--superficie-2)}
       .perfil-avatar{width:210px;height:210px}.perfil-nome{font-size:2.6rem}.perfil-cargo,.perfil-texto{font-size:1.08rem}
       .perfil-selos li{border-radius:0;font-size:.95rem;padding:6px 14px}.perfil-links a{font-size:1.05rem}
-      .sobre-numeros,.sobre-pilares{margin-bottom:22px}.sobre-titulo{margin:44px 0 20px}
+      .perfil{margin-bottom:36px}.sobre-pilares{gap:0;margin-bottom:36px}.sobre-titulo{margin:0 0 20px;text-align:left}
       @media (max-width: 620px) {
         .perfil{padding:28px 20px;gap:20px}.perfil-avatar{width:150px;height:150px}
       }
     </style>
 
     <a class="voltar" href="/">← início</a>
-    <div class="sobre-topo">
-      <h1>Quem somos</h1>
-      <div class="ornamento"><i></i></div>
-      <p class="fraco">O Ward leva o League of Legends para dentro do seu Discord: patch, notícias, promoções, builds e counters, em português e sem sair da call.</p>
-    </div>
-
-    ${numeros}
-
-    <div class="sobre-pilares">
-      ${pilar("Feito no Brasil", "Projeto brasileiro e independente, pensado para as comunidades daqui.")}
-      ${pilar("Sem vínculo com a Riot", "Usa as fontes públicas do jogo, organizadas para chegar mais rápido.")}
-      ${pilar("Gratuito e aberto", "Não custa nada, e o código é aberto no <a href=\"https://github.com/rafaelsilvacorreia22/ward-bot\" target=\"_blank\" rel=\"noopener\">GitHub</a>.")}
+    <div class="sobre-abre${numeros ? "" : " so"}">
+      <div class="sobre-topo">
+        <h1>Quem somos</h1>
+        <div class="ornamento"><i></i></div>
+        <p>O Ward leva o League of Legends e o Wild Rift para dentro do seu Discord: patch, notícias, promoções, builds e counters, em português e sem sair da call.</p>
+      </div>
+      ${numeros}
     </div>
 
     <h2 class="sobre-titulo">Quem cuida do Ward</h2>
@@ -4025,6 +4221,12 @@ export function paginaQuemSomos(vitrine) {
         </div>
       </div>
     </article>
+
+    <div class="sobre-pilares">
+      ${pilar("Feito no Brasil", "Projeto brasileiro e independente, pensado para as comunidades daqui.")}
+      ${pilar("Sem vínculo com a Riot", "Usa as fontes públicas do jogo, organizadas para chegar mais rápido.")}
+      ${pilar("Gratuito e aberto", "Não custa nada, e o código é aberto no <a href=\"https://github.com/rafaelsilvacorreia22/ward-bot\" target=\"_blank\" rel=\"noopener\">GitHub</a>.")}
+    </div>
 
     <div class="sobre-fins">
       <div class="cartao">
@@ -4064,14 +4266,24 @@ const CLASSES = [
   ["Tank", "Tanque"],
 ];
 
-export function paginaListaBuilds(campeoes, versao, destaques = []) {
+// Troca entre os dois jogos: as builds de um não valem no outro.
+const abasDeJogo = (atual) => `
+    <nav class="periodos abas-jogo" aria-label="Escolher o jogo">
+      <a href="/build"${atual === "lol" ? ' class="ativo" aria-current="page"' : ""}>League of Legends <small>PC</small></a>
+      <a href="/wild-rift"${atual === "wr" ? ' class="ativo" aria-current="page"' : ""}>Wild Rift <small>celular</small></a>
+    </nav>`;
+
+// "jogo" é "lol" ou "wr"; no Wild Rift cada campeão traz a "chave" dele no
+// banco, e quem não existe no LoL (Norra) vem sem arquivoImagem.
+export function paginaListaBuilds(campeoes, versao, destaques = [], { jogo = "lol", patch = versaoPublica(versao).split(".").slice(0, 2).join(".") } = {}) {
+  const wr = jogo === "wr";
   const ordenados = campeoes.slice().sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
   const icone = (c) => `${DDRAGON}/cdn/${escapar(versao)}/img/champion/${escapar(c.arquivoImagem)}.png`;
-  const link = (c) => `/build/${encodeURIComponent(c.arquivoImagem)}`;
+  const link = (c) => (wr ? `/wild-rift/${encodeURIComponent(c.chave)}` : `/build/${encodeURIComponent(c.arquivoImagem)}`);
   const itens = ordenados
     .map(
       (c) => `<a href="${link(c)}" data-nome="${escapar(c.nome.toLowerCase())}" data-classes="${escapar((c.classes ?? []).join(" "))}">
-        <img src="${icone(c)}" alt="" width="56" height="56" loading="lazy">
+        ${c.arquivoImagem ? `<img src="${icone(c)}" alt="" width="56" height="56" loading="lazy">` : `<b class="sem-icone" aria-hidden="true">${escapar(c.nome[0])}</b>`}
         ${escapar(c.nome)}</a>`
     )
     .join("");
@@ -4079,7 +4291,7 @@ export function paginaListaBuilds(campeoes, versao, destaques = []) {
   const porNome = new Map(campeoes.map((c) => [c.nome.toLowerCase(), c]));
   const cartoes = destaques
     .map((d) => ({ ...d, campeao: porNome.get(String(d.nome).toLowerCase()) }))
-    .filter((d) => d.campeao)
+    .filter((d) => d.campeao?.arquivoImagem)
     .map(
       (d) => `<a class="destaque-rota" href="${link(d.campeao)}">
         <img src="${DDRAGON}/cdn/img/champion/centered/${escapar(d.campeao.arquivoImagem)}_0.jpg" alt="" loading="lazy">
@@ -4096,8 +4308,13 @@ export function paginaListaBuilds(campeoes, versao, destaques = []) {
 
   return `
     <a class="voltar" href="/">← início</a>
-    <h1 class="titulo-builds">Builds do meta <span class="selo-patch">Patch ${escapar(versaoPublica(versao).split(".").slice(0, 2).join("."))}</span></h1>
-    <p class="aviso">Escolha um campeão para ver itens, runas e habilidades.</p>
+    <h1 class="titulo-builds">Builds do ${wr ? "Wild Rift" : "League of Legends"}${patch ? ` <span class="selo-patch">Patch ${escapar(patch)}</span>` : ""}</h1>
+    ${abasDeJogo(jogo)}
+    <p class="aviso">${
+      wr
+        ? "Só para o Wild Rift, o jogo de celular. Escolha um campeão para ver itens, runas e habilidades."
+        : "Só para o League of Legends do PC. Escolha um campeão para ver itens, runas e habilidades."
+    }</p>
     ${cartoes ? `<h2 class="sub-builds">Em alta neste patch</h2><div class="destaques-rota">${cartoes}</div>` : ""}
     <input class="busca" id="busca" type="search" placeholder="Buscar campeão..." aria-label="Buscar campeão" autocomplete="off">
     <div class="filtro-classes" id="classes" role="group" aria-label="Filtrar por classe">${filtros}</div>
@@ -4129,9 +4346,119 @@ export function paginaListaBuilds(campeoes, versao, destaques = []) {
   `;
 }
 
+// Tabela "habilidade por nível". No Wild Rift as teclas viram 1, 2, 3 e 4.
+function tabelaDeNiveis(seq, nomes = {}) {
+  if (!seq.length) return "";
+  return `<div class="tabela-niveis-rolagem"><table class="tabela-niveis">
+        <thead><tr><th></th>${seq.map((_, i) => `<th>${i + 1}</th>`).join("")}</tr></thead>
+        <tbody>${["Q", "W", "E", "R"]
+          .map(
+            (tecla) =>
+              `<tr><th>${nomes[tecla] ?? tecla}</th>${seq
+                .map((c, i) => (c === tecla ? `<td class="n-${tecla.toLowerCase()}">${i + 1}</td>` : "<td></td>"))
+                .join("")}</tr>`
+          )
+          .join("")}</tbody></table></div>`;
+}
+
+// A build de um campeão do Wild Rift. "linha" é o que buildWR devolve; os
+// ícones vêm do Data Dragon quando o item existe no LoL e de /wr quando não.
+export function paginaBuildWR({ linha, dados, versao, modo, rota }) {
+  const aram = modo === "aram";
+  const b = aram ? null : linha.normal?.rotas.find((r) => r.rota === rota) ?? linha.normal?.rotas[0];
+  const patch = (aram ? linha.aram : linha.normal)?.patch;
+  const peca = (nome, chave = false) => {
+    const [pt, icone] = NOMES_WR[normalizarNome(nome)] ?? [nome, ""];
+    const id = icone.slice(1);
+    const runa = /^r\d/.test(icone) ? dados.runas[id]?.icone : null;
+    const url = icone.startsWith("wr_")
+      ? `/wr/${icone}.png`
+      : /^i\d/.test(icone)
+        ? `${DDRAGON}/cdn/${versao}/img/item/${id}.png`
+        : runa
+          ? `${DDRAGON}/cdn/img/${runa}`
+          : /^s\d/.test(icone) && dados.feiticos[id]?.imagem
+            ? `${DDRAGON}/cdn/${versao}/img/spell/${dados.feiticos[id].imagem}`
+            : null;
+    return `<div class="item${chave ? " chave" : ""}">${
+      url
+        ? `<img src="${escapar(url)}" alt="" title="${escapar(pt)}" width="50" height="50" loading="lazy">`
+        : `<b class="sem-icone" aria-hidden="true">${escapar(pt[0])}</b>`
+    }<span>${escapar(pt)}</span></div>`;
+  };
+  const link = (m, r) => `/wild-rift/${encodeURIComponent(linha.campeao)}${m === "aram" ? "?modo=aram" : r ? `?rota=${r}` : ""}`;
+  const aba = (href, nome, ativa) => `<a href="${href}"${ativa ? ' aria-current="page"' : ""}><span class="tag${ativa ? " ok" : ""}">${escapar(nome)}</span></a>`;
+  const arte = linha.arquivo ? ` style="--arte:url(${DDRAGON}/cdn/img/champion/splash/${encodeURIComponent(linha.arquivo)}_0.jpg)"` : "";
+  const topo = `
+    <a class="voltar" href="/wild-rift">← builds do Wild Rift</a>
+    <div class="build-topo"${arte}>
+      ${linha.arquivo ? `<img src="${DDRAGON}/cdn/${escapar(versao)}/img/champion/${escapar(linha.arquivo)}.png" alt="" width="72" height="72">` : ""}
+      <div class="build-nome">
+        <p class="build-jogo">Wild Rift${linha.arquivo ? ` · <a href="/build/${encodeURIComponent(linha.arquivo)}">ver no League of Legends</a>` : ""}</p>
+        <h1>${escapar(linha.nome)}</h1>
+        <p class="fraco">${
+          b?.vitoria != null
+            ? `${escapar(ROTAS_WR[b.rota] ?? "")} · <strong class="verde">${porcentagem(b.vitoria / 100)}</strong> de vitória${b.tier ? ` · Tier ${escapar(b.tier)}` : ""} · Diamante ou acima`
+            : aram ? "ARAM" : escapar(ROTAS_WR[b?.rota] ?? "Build do meta")
+        }</p>
+      </div>
+      <div class="build-abas">
+        <div class="abas">${aba(link("normal"), "Normal", !aram)}${aba(link("aram"), "ARAM", aram)}</div>
+        ${b && linha.normal.rotas.length > 1 ? `<div class="abas">${linha.normal.rotas.map((r) => aba(link("normal", r.rota), ROTAS_WR[r.rota] ?? r.rota, r === b)).join("")}</div>` : ""}
+      </div>
+    </div>`;
+  const cartao = (titulo, corpo) => (corpo ? `<div class="cartao"><h2>${titulo}</h2>${corpo}</div>` : "");
+  const passo = (rotulo, nomes) => `<div class="passo"><small>${rotulo}</small><div class="passo-itens">${nomes.map((n) => peca(n)).join("")}</div></div>`;
+  const seta = '<span class="seta" aria-hidden="true">›</span>';
+  // A bota entra na posição em que é comprada, sem gastar número de item.
+  const ordem = (nomes, botas = []) => {
+    let n = 0;
+    return nomes.map((i) => (botas.includes(i) ? passo("Botas", [i]) : passo(`${++n}º item`, [i])));
+  };
+  const linhaDeCompra = (passos) => (passos.length ? `<div class="ordem-compra">${passos.join(seta)}</div>` : "");
+  const runas = (nomes) =>
+    nomes?.length ? `<div class="linha-itens runas-linha runas-wr">${nomes.map((n, i) => peca(n, i === 0).replace('class="item', 'class="item runa')).join("")}</div>` : "";
+  const fim = (fonte) => `<p class="aviso">Só para o Wild Rift${patch ? `, patch ${escapar(patch)}` : ""}. Dados do ${fonte}. É sugestão, não garantia de vitória.</p>
+    ${rodape()}`;
+
+  if (aram ? !linha.aram : !b) {
+    return `${topo}<div class="cartao"><p>Ainda não tenho a build de ${escapar(linha.nome)}${aram ? " no ARAM" : ""} do Wild Rift. Ela entra sozinha quando sair.</p></div>${rodape()}`;
+  }
+  if (aram) {
+    return `${topo}
+    <div class="build-wr">
+      ${cartao("Build do ARAM, na ordem", linhaDeCompra(ordem(linha.aram.itens)))}
+      ${cartao("Build do AAA ARAM, na ordem", linhaDeCompra(ordem(linha.aram.aaa ?? [])))}
+      ${cartao("Runas", runas(linha.aram.runas))}
+    </div>
+    ${fim("Wild Rift Tools")}`;
+  }
+  const NUMERO = { Q: "1", W: "2", E: "3", R: "4" };
+  const seq = [...(b.sequencia ?? "")].filter((c) => NUMERO[c]);
+  const outrasBotas = b.botas.slice(0, 2).filter((n) => !b.final.includes(n));
+  const habilidades = b.ordem?.length
+    ? `<div class="maximizar"><span class="fraco">Maximizar</span><div class="teclas">${b.ordem
+        .map((c) => `<span class="tecla">${escapar(NUMERO[c] ?? c)}</span>`)
+        .join("›")}</div></div>${tabelaDeNiveis(seq, NUMERO)}<p class="fraco">1, 2 e 3 são as habilidades na ordem da tela; 4 é a ultimate.</p>`
+    : "";
+  return `${topo}
+    <div class="build-grade">
+      <div class="build-esq">
+        ${cartao("O que comprar, na ordem", linhaDeCompra([...(b.inicio.length ? [passo("Início", b.inicio)] : []), ...ordem(b.final, b.botas)]))}
+        ${cartao("Outra bota", outrasBotas.length ? `<div class="linha-itens">${outrasBotas.map((n) => peca(n)).join("")}</div>` : "")}
+      </div>
+      <div class="build-dir">
+        ${cartao("Runas", runas(b.runas))}
+        ${cartao("Feitiços", b.feiticos.length ? `<div class="linha-itens">${b.feiticos.map((n) => peca(n)).join("")}</div>` : "")}
+      </div>
+      <div class="build-hab">${cartao("Habilidades por nível", habilidades)}</div>
+    </div>
+    ${fim("WR-META")}`;
+}
+
 // A build de um campeão em página, com os ícones grandes. É para onde o
 // título do embed do /build aponta.
-export function paginaBuild({ campeao, build, dados, versao, modo }) {
+export function paginaBuild({ campeao, build, dados, versao, modo, chaveWR = null }) {
   const img = (url, alt) =>
     `<img src="${escapar(url)}" alt="${escapar(alt)}" title="${escapar(alt)}" width="50" height="50" loading="lazy">`;
   const nomeItem = (id) => dados.itens[id]?.nome ?? `Item ${id}`;
@@ -4164,10 +4491,11 @@ export function paginaBuild({ campeao, build, dados, versao, modo }) {
 
   const rotaAtual = modo === "aram" ? "ARAM" : NOMES_ROTA[build?.rota] ?? "";
   const topo = `
-    <a class="voltar" href="/build">← todas as builds</a>
+    <a class="voltar" href="/build">← builds do League of Legends</a>
     <div class="build-topo" style="--arte:url(${DDRAGON}/cdn/img/champion/splash/${encodeURIComponent(campeao.arquivoImagem)}_0.jpg)">
       <img src="${DDRAGON}/cdn/${escapar(versao)}/img/champion/${escapar(campeao.arquivoImagem)}.png" alt="" width="72" height="72">
       <div class="build-nome">
+        <p class="build-jogo">League of Legends${chaveWR ? ` · <a href="/wild-rift/${encodeURIComponent(chaveWR)}">ver no Wild Rift</a>` : ""}</p>
         <h1>${escapar(campeao.nome)}</h1>
         <p class="fraco">${
           build?.jogos
@@ -4240,18 +4568,7 @@ export function paginaBuild({ campeao, build, dados, versao, modo }) {
   // Habilidades: o que maximizar e a tabela do nível 1 ao 18.
   const h = build.habilidades;
   const seq = (h?.sequencia ?? "").toUpperCase().split("").filter((c) => "QWER".includes(c));
-  const tabela = seq.length
-    ? `<div class="tabela-niveis-rolagem"><table class="tabela-niveis">
-        <thead><tr><th></th>${seq.map((_, i) => `<th>${i + 1}</th>`).join("")}</tr></thead>
-        <tbody>${["Q", "W", "E", "R"]
-          .map(
-            (tecla) =>
-              `<tr><th>${tecla}</th>${seq
-                .map((c, i) => (c === tecla ? `<td class="n-${tecla.toLowerCase()}">${i + 1}</td>` : "<td></td>"))
-                .join("")}</tr>`
-          )
-          .join("")}</tbody></table></div>`
-    : "";
+  const tabela = tabelaDeNiveis(seq);
   const habilidades = h
     ? `<div class="maximizar"><span class="fraco">Maximizar</span><div class="teclas">${h.ordem
         .split(">")

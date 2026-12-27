@@ -230,3 +230,36 @@ export async function buildWR(env, texto) {
   };
   return linha && { ...linha, normal: ler(linha.normal), aram: ler(linha.aram) };
 }
+
+// ---------- para o site ----------
+
+// Todos os campeões com as builds normais, para a lista /wild-rift.
+export async function resumoWR(env) {
+  const { results } = await env.DB.prepare("SELECT campeao, nome, arquivo, normal FROM wr_builds").all();
+  return (results ?? []).map((l) => {
+    let normal = null;
+    try {
+      normal = JSON.parse(l.normal ?? "null");
+    } catch {}
+    return { ...l, normal };
+  });
+}
+
+// O patch da maioria: na virada, os campeões são relidos aos poucos.
+export function patchWR(linhas) {
+  const contagem = new Map();
+  for (const l of linhas) if (l.normal?.patch) contagem.set(l.normal.patch, (contagem.get(l.normal.patch) ?? 0) + 1);
+  return [...contagem].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
+}
+
+// Quem mais ganha em cada rota, entre os bastante escolhidos (taxa de vitória
+// alta com pouca gente jogando não diz nada).
+const ESCOLHA_MINIMA = 3;
+export function melhoresWR(linhas) {
+  return Object.entries(ROTAS_WR).flatMap(([rota, nomeRota]) => {
+    const melhor = linhas
+      .flatMap((l) => (l.normal?.rotas ?? []).filter((r) => r.rota === rota && r.vitoria != null && r.escolha >= ESCOLHA_MINIMA).map((r) => ({ nome: l.nome, taxa: r.vitoria / 100 })))
+      .sort((a, b) => b.taxa - a.taxa)[0];
+    return melhor ? [{ rota: nomeRota, ...melhor }] : [];
+  });
+}

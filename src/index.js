@@ -139,7 +139,7 @@ import { buscarNotas, mensagensDoPatch, camadasDaArte, FUNDO_PERMITIDO, opcoesDo
 import { varrerPbe, mensagensDoPbe, novidadesAgora, corrigirPostsSemNome, traducoesQueChegaram, mensagemTraduzida } from "./pbe.js";
 import { COMANDOS_WR, ASSINATURA_WR, aplicarComandosWR, comandosWRPendentes } from "./wrcomandos.js";
 import { ICONES_WR } from "./wrnomes.js";
-import { atualizarElenco, atualizarProximaBuild } from "./wrbuilds.js";
+import { atualizarElenco, atualizarProximaBuild, buildWR, chaveDoCampeao, elencoWR, melhoresWR, patchWR, resumoWR } from "./wrbuilds.js";
 import { CANAL_WR, videosWR, spotlightsWR, novidadesWR, ehRecente, mensagemVideoWR, mensagemNovidadeWR, mensagemSkinWR, skinEmPortugues } from "./wrredes.js";
 import { montarServidorDeSuporte } from "./suporte.js";
 
@@ -163,7 +163,7 @@ import {
   mandarNaConversa, buscarConversa, buscarRespostas, limparConversasAntigas, listarConversas,
   contarNaoLidas, pegarConversa, abrirConversa, enviarParaDonos,
 } from "./conversas.js";
-import { paginaMensagens } from "./paginas.js";
+import { paginaBuildWR, paginaMensagens } from "./paginas.js";
 import { temWildRiftCompleto, comCargo, ehRobo, caminhoParaContar, origemDaVisita } from "./regras.js";
 
 // Os dois crons do wrangler.jsonc. O texto tem que bater exatamente com o de
@@ -1488,6 +1488,15 @@ async function checarSpotlight(env) {
   return { novos: novos.length, servidores: alvos.length };
 }
 
+// Pedaço de endereço digitado errado ("%E0%A4") vira null, não erro na página.
+function decodificarCaminho(texto) {
+  try {
+    return decodeURIComponent(texto);
+  } catch {
+    return null;
+  }
+}
+
 // Dados que a página inicial usa como vitrine (patch atual, a build do dia e
 // últimas notícias). Vem tudo do que o cron já guardou no banco: a inicial
 // nunca chama a Riot nem o site do LoL. É decoração — se faltar, a página sai
@@ -2007,14 +2016,20 @@ async function rotear(request, env, ctx) {
       }
 
       // Abrir a conversa já busca o que chegou agora, sem esperar o cron.
-      if (conversa) await buscarConversa(env, conversa);
+      // Com a página aberta, ela mesma pede o miolo (?parte=1) a cada 10 s; aí
+      // confere também as outras conversas, duas por vez, para a lista andar.
+      const soMiolo = url.searchParams.has("parte");
+      await Promise.all([conversa ? buscarConversa(env, conversa) : null, soMiolo ? buscarRespostas(env, 2) : null]);
       const mensagens = conversa ? await abrirConversa(env, usuarioId) : [];
       const conversas = await listarConversas(env);
-      const pagina = paginaHtml(
-        "Mensagens do Ward",
-        paginaMensagens(conversas, usuarioId, mensagens, { erro: url.searchParams.get("erro"), nonce: crypto.randomUUID().replace(/-/g, "").slice(0, 25) }),
-        { indexar: false, largo: true }
-      );
+      const miolo = paginaMensagens(conversas, usuarioId, mensagens, {
+        erro: url.searchParams.get("erro"),
+        nonce: crypto.randomUUID().replace(/-/g, "").slice(0, 25),
+      });
+      if (soMiolo) {
+        return new Response(miolo, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
+      }
+      const pagina = paginaHtml("Mensagens do Ward", miolo, { indexar: false, largo: true });
       pagina.headers.set("Cache-Control", "no-store");
       return pagina;
     }
@@ -2313,12 +2328,14 @@ async function rotear(request, env, ctx) {
       const urls = [
         entrada("/", "1.0"),
         entrada("/build", "0.9"),
+        entrada("/wild-rift", "0.9"),
         entrada("/promocoes", "0.8"),
         entrada("/quem-somos", "0.6"),
         ...campeoes.flatMap((c) => {
           const base = `/build/${encodeURIComponent(c.arquivoImagem)}`;
           return [entrada(base, "0.8"), entrada(`${base}?modo=aram`, "0.6")];
         }),
+        ...(await elencoWR(env).catch(() => [])).map((c) => entrada(`/wild-rift/${encodeURIComponent(c.campeao)}`, "0.7")),
         entrada("/privacidade", "0.2"),
         entrada("/termos", "0.2"),
       ];
@@ -2363,20 +2380,64 @@ async function rotear(request, env, ctx) {
       });
     }
 
+    // As builds do Wild Rift: a lista e a página de cada campeão. Tudo do banco
+    // (o cron lê os sites de build aos poucos); a página não chama ninguém.
+    if (url.pathname === "/wild-rift" && request.method === "GET") {
+      const versao = await versaoAtual();
+      const [linhas, doLol] = await Promise.all([resumoWR(env), todosOsCampeoes(env, versao)]);
+      const classes = new Map(doLol.map((c) => [c.arquivoImagem, c.classes]));
+      const campeoes = linhas.map((l) => ({ chave: l.campeao, nome: l.nome, arquivoImagem: l.arquivo, classes: classes.get(l.arquivo) ?? [] }));
+      return paginaHtml(
+        "Builds do Wild Rift de todos os campeões — Ward",
+        paginaListaBuilds(campeoes, versao, melhoresWR(linhas), { jogo: "wr", patch: patchWR(linhas) }),
+        {
+          caminho: "/wild-rift",
+          descricao:
+            "A build de cada campeão do Wild Rift no patch atual: itens na ordem, runas, feitiços e habilidades, " +
+            "em partida normal, ARAM e AAA ARAM. Também no Discord com /wr-build.",
+        }
+      );
+    }
+    const wrMatch = url.pathname.match(/^\/wild-rift\/([^/]+)$/);
+    if (wrMatch && request.method === "GET") {
+      const chave = decodificarCaminho(wrMatch[1]);
+      const linha = chave && (await buildWR(env, chave));
+      if (!linha) return new Response("Campeão não encontrado no Wild Rift.", { status: 404 });
+      const endereco = `/wild-rift/${encodeURIComponent(linha.campeao)}`;
+      if (chave !== linha.campeao) return new Response(null, { status: 302, headers: { Location: `${endereco}${url.search}` } });
+      const modo = url.searchParams.get("modo") === "aram" ? "aram" : "normal";
+      const versao = await versaoAtual();
+      const dados = await dadosDoJogo(env, versao);
+      return paginaHtml(
+        `Build ${linha.nome}${modo === "aram" ? " ARAM" : ""} no Wild Rift | Ward`,
+        paginaBuildWR({ linha, dados, versao, modo, rota: url.searchParams.get("rota") }),
+        {
+          medio: true,
+          caminho: `${endereco}${modo === "aram" ? "?modo=aram" : ""}`,
+          descricao: `Build de ${linha.nome} no Wild Rift${modo === "aram" ? " para o ARAM e o AAA ARAM" : ""}: itens na ordem, runas${modo === "aram" ? "" : ", feitiços e habilidades"}, em português.`,
+          ...(linha.arquivo ? { imagem: `https://ddragon.leagueoflegends.com/cdn/img/champion/splash/${linha.arquivo}_0.jpg` } : {}),
+        }
+      );
+    }
+
     // A mesma build do /build, em página: ícones grandes e o link que o
     // embed do Discord aponta.
     const buildMatch = url.pathname.match(/^\/build\/([^/]+)$/);
     if (buildMatch && request.method === "GET") {
-      const campeao = await acharCampeao(env, decodeURIComponent(buildMatch[1]));
+      const nomePedido = decodificarCaminho(buildMatch[1]);
+      const campeao = nomePedido && (await acharCampeao(env, nomePedido));
       if (!campeao) return new Response("Campeão não encontrado.", { status: 404 });
       // Links antigos (?modo=ranked, ?modo=flex) caem na partida normal.
       const modo = url.searchParams.get("modo") === "aram" ? "aram" : "normal";
       const rota = ROTAS[url.searchParams.get("rota")] ? url.searchParams.get("rota") : undefined;
       const versao = await versaoAtual();
-      const [build, dados] = await Promise.all([
+      const [build, dados, elenco] = await Promise.all([
         buscarBuild(env, campeao, modo, rota).catch(() => null),
         dadosDoJogo(env, versao),
+        elencoWR(env).catch(() => []),
       ]);
+      const chaves = [chaveDoCampeao(campeao.arquivoImagem), chaveDoCampeao(campeao.nome)];
+      const chaveWR = elenco.find((c) => chaves.includes(c.campeao))?.campeao ?? null;
       // Título e descrição no formato que as pessoas pesquisam ("build fizz
       // meio", "build jinx aram"), com o patch para o Google ver que é atual.
       const nomeRota = build?.rota ? ` ${ROTAS[build.rota] ?? ""}` : "";
@@ -2385,7 +2446,7 @@ async function rotear(request, env, ctx) {
       const itensNucleo = (build?.nucleo?.ids ?? []).map((id) => dados.itens[id]?.nome).filter(Boolean).join(", ");
       return paginaHtml(
         `Build ${campeao.nome}${nomeModo} — patch ${patchPub} | Ward`,
-        paginaBuild({ campeao, build, dados, versao, modo }),
+        paginaBuild({ campeao, build, dados, versao, modo, chaveWR }),
         {
           medio: true,
           caminho: `/build/${encodeURIComponent(campeao.arquivoImagem)}${modo === "aram" ? "?modo=aram" : ""}`,

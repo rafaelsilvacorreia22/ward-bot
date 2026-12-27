@@ -39,6 +39,9 @@ test("só páginas que existem entram na conta", () => {
   assert.equal(caminhoParaContar("/promocoes"), "/promocoes");
   assert.equal(caminhoParaContar("/quem-somos"), "/quem-somos");
   assert.equal(caminhoParaContar("/build/Fizz"), "/build/Fizz");
+  assert.equal(caminhoParaContar("/wild-rift"), "/wild-rift");
+  assert.equal(caminhoParaContar("/wild-rift/ahri"), "/wild-rift/ahri");
+  assert.equal(caminhoParaContar("/wild-rift/<x>"), null);
   assert.equal(caminhoParaContar("/dashboard/1049008778588201111"), "/dashboard/servidor");
   assert.equal(caminhoParaContar("/admin/uso"), null);
   assert.equal(caminhoParaContar("/qualquer-coisa"), null);
