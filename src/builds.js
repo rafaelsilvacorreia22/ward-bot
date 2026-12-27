@@ -212,6 +212,7 @@ const CAMPOS_PEDIDOS = [
   "data.summary.average_stats.{play,win_rate,pick_rate,ban_rate,tier,rank}",
   "data.summary.positions[].name",
   "data.summary.positions[].stats.{play,win_rate,role_rate}",
+  "data.summary.positions[].stats.tier_data.tier",
   "data.starter_items.{ids[],play,win,pick_rate}",
   "data.core_items.{ids[],play,win,pick_rate}",
   "data.boots.{ids[],play,win,pick_rate}",
@@ -282,9 +283,12 @@ function complementosDaBuild(dados) {
   return lista.slice(0, 5);
 }
 
+// O OP.GG numera de 0 (o mais forte, que o site deles chama de OP) a 5.
+const nomeDoTier = (t) => (t == null ? null : Number(t) === 0 ? "OP" : String(t));
+
 function normalizar(dados, modo, rota) {
   const rotas = (dados.summary?.positions ?? [])
-    .map((p) => ({ rota: ROTA_DO_OPGG[p.name] ?? p.name, jogos: p.stats?.play ?? 0, taxa: p.stats?.win_rate ?? 0 }))
+    .map((p) => ({ rota: ROTA_DO_OPGG[p.name] ?? p.name, jogos: p.stats?.play ?? 0, taxa: p.stats?.win_rate ?? 0, tier: nomeDoTier(p.stats?.tier_data?.tier) }))
     .sort((a, b) => b.jogos - a.jogos);
   const media = dados.summary?.average_stats ?? {};
   // Os números do topo são os da rota escolhida; o average_stats é do
@@ -298,7 +302,9 @@ function normalizar(dados, modo, rota) {
     rotas: modo === "aram" ? [] : rotas,
     jogos: daRota?.jogos || media.play || 0,
     taxa: daRota?.taxa || media.win_rate || 0,
-    tier: media.tier ?? null,
+    // Da rota aberta. O do campeão inteiro (average_stats) só vale no ARAM:
+    // o Darius é 2 no Topo e 3 na média.
+    tierRota: modo === "aram" ? nomeDoTier(media.tier) : daRota?.tier ?? null,
     inicio: opcao(dados.starter_items),
     nucleo: opcao(dados.core_items),
     botas: opcao(dados.boots),

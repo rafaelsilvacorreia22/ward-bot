@@ -226,7 +226,7 @@ export function embedDaBuild({ campeao, build, dados, emojis, versao, origin }) 
     thumbnail: { url: urlIconeCampeao(versao, campeao.arquivoImagem) },
     description:
       `**${porcentagem(build.taxa)}** de vitória em **${milhar(build.jogos)}** partidas` +
-      (build.tier ? ` · Tier ${build.tier}` : "") +
+      (build.tierRota ? ` · Tier ${build.tierRota}` : "") +
       (outras.length ? `\nTambém jogado em: ${outras.join(", ")} — use a opção \`rota\`.` : ""),
     fields: campos,
     footer: { text: `Patch ${versaoPublica(versao)} · atualiza sozinho conforme o meta` },
@@ -400,7 +400,7 @@ export function embedDosCounters({ campeao, counters, emojis, versao, porId, ori
 
   return {
     title: `${campeao.nome}${rota} · counters`,
-    url: `${origin}/build/${encodeURIComponent(campeao.arquivoImagem)}${counters.rota ? `?rota=${counters.rota}` : ""}`,
+    url: `${origin}/counter/${encodeURIComponent(campeao.arquivoImagem)}${counters.rota ? `?rota=${counters.rota}` : ""}`,
     color: 0xc8a24a,
     thumbnail: { url: urlIconeCampeao(versao, campeao.arquivoImagem) },
     description:

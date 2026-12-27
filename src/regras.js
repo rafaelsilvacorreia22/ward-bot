@@ -39,9 +39,9 @@ export function ehRobo(request) {
 export function caminhoParaContar(caminho) {
   if (typeof caminho !== "string") return null;
   if (/^\/dashboard\/\d+/.test(caminho)) return "/dashboard/servidor";
-  if (/^\/build\/[A-Za-z]{2,20}$/.test(caminho)) return caminho;
+  if (/^\/(build|counter)\/[A-Za-z]{2,20}$/.test(caminho)) return caminho;
   if (/^\/wild-rift\/[a-z]{2,20}$/.test(caminho)) return caminho;
-  return ["/", "/build", "/wild-rift", "/promocoes", "/quem-somos", "/dashboard", "/privacidade", "/termos"].includes(caminho) ? caminho : null;
+  return ["/", "/build", "/counter", "/comandos", "/wild-rift", "/promocoes", "/quem-somos", "/dashboard", "/privacidade", "/termos"].includes(caminho) ? caminho : null;
 }
 
 // Por onde a pessoa chegou. Primeiro vale a etiqueta do link
@@ -74,10 +74,11 @@ export function origemDaVisita(busca, referer) {
 // Endereço escrito de outro jeito que leva à mesma página: http, barra no fim,
 // "/BUILD" e o /favicon.ico que os navegadores pedem sozinhos. Devolve para onde
 // mandar, ou null se já está certo.
-const PAGINAS = ["/build", "/wild-rift", "/promocoes", "/quem-somos", "/dashboard", "/privacidade", "/termos"];
+const PAGINAS = ["/build", "/counter", "/comandos", "/wild-rift", "/promocoes", "/quem-somos", "/dashboard", "/privacidade", "/termos"];
 export function enderecoCerto(url) {
   let caminho = url.pathname.replace(/\/+$/, "") || "/";
   if (PAGINAS.includes(caminho.toLowerCase())) caminho = caminho.toLowerCase();
+  if (caminho === "/ajuda") caminho = "/comandos";
   if (caminho === "/favicon.ico") caminho = "/favicon.webp";
   const oficial = url.hostname === new URL(SITE).hostname;
   if (caminho === url.pathname && !(oficial && url.protocol === "http:")) return null;

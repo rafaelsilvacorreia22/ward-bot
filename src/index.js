@@ -36,6 +36,8 @@ import {
   paginaHtml,
   paginaErro,
   paginaNaoEncontrada,
+  paginaCounter,
+  paginaComandos,
   paginaPrivacidade,
   paginaTermos,
   paginaUso,
@@ -111,7 +113,7 @@ import {
 import {
   MODOS,
   ROTAS,
-  buscarBuild,
+  buscarBuild, buscarCounters,
   dadosDoJogo,
   urlIconeItem,
   urlIconeRuna,
@@ -2339,11 +2341,13 @@ async function rotear(request, env, ctx) {
         entrada("/", "1.0"),
         entrada("/build", "0.9"),
         entrada("/wild-rift", "0.9"),
+        entrada("/counter", "0.9"),
+        entrada("/comandos", "0.7"),
         entrada("/promocoes", "0.8"),
         entrada("/quem-somos", "0.6"),
         ...campeoes.flatMap((c) => {
           const base = `/build/${encodeURIComponent(c.arquivoImagem)}`;
-          return [entrada(base, "0.8"), entrada(`${base}?modo=aram`, "0.6")];
+          return [entrada(base, "0.8"), entrada(`${base}?modo=aram`, "0.6"), entrada(`/counter/${encodeURIComponent(c.arquivoImagem)}`, "0.7")];
         }),
         ...(await elencoWR(env).catch(() => [])).flatMap((c) => {
           const base = `/wild-rift/${encodeURIComponent(c.campeao)}`;
@@ -2390,6 +2394,46 @@ async function rotear(request, env, ctx) {
         descricao:
           "A build do meta de cada campeão do League of Legends no patch atual: itens, runas, feitiços " +
           "e ordem de habilidades, em partida normal e ARAM. Também no Discord com /build.",
+      });
+    }
+
+    // Counters: a lista de campeões e a página de cada um (a mesma consulta do
+    // /counter, com o mesmo cache de 6 horas).
+    if (url.pathname === "/counter" && request.method === "GET") {
+      const versao = await versaoAtual();
+      return paginaHtml("Counters de todos os campeões do LoL — Ward", paginaListaBuilds(await todosOsCampeoes(env, versao), versao, [], { jogo: "counter" }), {
+        caminho: "/counter",
+        descricao: "Quem ganha de quem no League of Legends: os counters de cada campeão por rota no patch atual, com a taxa de vitória. Também no Discord com /counter.",
+      });
+    }
+    const counterMatch = url.pathname.match(/^\/counter\/([^/]+)$/);
+    if (counterMatch && request.method === "GET") {
+      const nomePedido = decodificarCaminho(counterMatch[1]);
+      const campeao = nomePedido && (await acharCampeao(env, nomePedido));
+      if (!campeao) return naoEncontrada("Não achei esse campeão no League of Legends. Veja a lista completa.");
+      const rota = ROTAS[url.searchParams.get("rota")] ? url.searchParams.get("rota") : undefined;
+      const versao = await versaoAtual();
+      const [counters, todos] = await Promise.all([buscarCounters(env, campeao, rota).catch(() => null), todosOsCampeoes(env, versao)]);
+      const nomeRota = counters?.rota ? ` ${ROTAS[counters.rota] ?? ""}` : "";
+      const piores = (counters?.fracos ?? []).map((c) => c.nome).join(", ");
+      return paginaHtml(
+        `Counter de ${campeao.nome}${nomeRota} — patch ${versaoPublica(versao)} | Ward`,
+        paginaCounter({ campeao, counters, versao, porId: new Map(todos.map((c) => [c.id, c])) }),
+        {
+          medio: true,
+          caminho: `/counter/${encodeURIComponent(campeao.arquivoImagem)}`,
+          imagem: `https://ddragon.leagueoflegends.com/cdn/img/champion/splash/${campeao.arquivoImagem}_0.jpg`,
+          descricao: piores
+            ? `Quem ganha de ${campeao.nome}${nomeRota} no patch ${versaoPublica(versao)}: ${piores}. Veja também contra quem ${campeao.nome} vai bem.`
+            : `Contra quem ${campeao.nome} vai bem e contra quem sofre no League of Legends, por rota.`,
+        }
+      );
+    }
+
+    if (url.pathname === "/comandos" && request.method === "GET") {
+      return paginaHtml("Comandos e ajuda — Ward", paginaComandos(), {
+        caminho: "/comandos",
+        descricao: "Todos os comandos do Ward no Discord, como ligar os avisos e os comandos do Wild Rift, e respostas para as dúvidas mais comuns.",
       });
     }
 

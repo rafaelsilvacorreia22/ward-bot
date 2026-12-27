@@ -1395,6 +1395,28 @@ main .botao:focus-visible,.periodos a:focus-visible,.filtro-classes button:focus
 .promo-preco s,.promo-preco strong{white-space:nowrap}
 :root[data-tema="claro"] .promo-desconto{background:#0b0d0e;color:#5fe0c2}
 @media(max-width:350px){.topo-link{font-size:.76rem;letter-spacing:.02em;padding:10px 3px;white-space:nowrap}.promo-preco strong{margin-left:0}.promo-corpo .botao{font-size:.74rem;letter-spacing:0;padding:8px 2px}}
+/* build: copiar link e Tier */
+.barra-build{display:flex;flex-wrap:wrap;align-items:flex-start;gap:10px 14px;margin:0 0 18px}
+.copiar,.tier summary{min-height:44px;display:inline-flex;align-items:center;padding:8px 16px;border:0;background:var(--superficie-2);color:var(--texto);font:inherit;font-size:1rem;cursor:pointer;clip-path:var(--degrau-p)}
+.copiar{min-width:9.5em;justify-content:center}.copiar:disabled{color:var(--verde);opacity:1}
+.copiar:hover,.tier summary:hover{color:var(--latao)}
+.copiar:focus-visible,.tier summary:focus-visible{outline:2px solid currentColor;outline-offset:-6px}
+.tier{flex:0 1 auto;min-width:0}.tier[open]{flex:1 1 420px}.tier summary{list-style:none}.tier summary::-webkit-details-marker{display:none}
+.tier p{margin:10px 0 0;color:var(--texto-fraco);line-height:1.55}.tier strong{color:var(--texto)}
+/* counters */
+.counters{display:grid;grid-template-columns:1fr 1fr;gap:18px}main.conteudo .counters .cartao{margin:0}
+.counter-lista{list-style:none;margin:14px 0 0;padding:0}
+.counter-lista a{display:grid;grid-template-columns:56px minmax(0,1fr) auto;align-items:center;gap:4px 14px;padding:12px 0;border-top:1px solid var(--linha);color:var(--texto);text-decoration:none}
+.counter-lista a:hover b{color:var(--latao)}.counter-lista img{width:56px;height:56px;border:1px solid var(--latao-escuro)}
+.counter-lista b{display:block;font-size:1.15rem}.counter-lista small{color:var(--texto-fraco);font-size:.92rem}
+.counter-lista em{font-style:normal;font-weight:700;font-size:1.3rem}.counter-lista .bem{color:var(--verde)}.counter-lista .mal{color:#e0826f}
+:root[data-tema="claro"] .counter-lista .mal{color:#a33a26}
+/* comandos e ajuda */
+.lista-comandos{margin:14px 0 0}.lista-comandos>div{padding:14px 0;border-top:1px solid var(--linha)}
+.lista-comandos dt code{font-size:1.1rem;font-weight:600;color:var(--latao-claro);background:none;border:0;padding:0}.lista-comandos dd{margin:4px 0 0;line-height:1.55}
+.duvida{border-top:1px solid var(--linha)}.duvida summary{min-height:48px;display:flex;align-items:center;padding:8px 0;font-weight:600;cursor:pointer}.duvida summary::before{content:"+";width:1.4em;flex:none;color:var(--latao)}.duvida[open] summary::before{content:"−"}
+.duvida p{margin:0 0 16px 1.4em;line-height:1.6}
+@media(max-width:620px){.so-pc{display:none}.counters{grid-template-columns:minmax(0,1fr);gap:14px}.copiar,.tier summary{font-size:.94rem;padding:8px 13px}.barra-build{gap:8px;margin-bottom:14px}.counter-lista a{grid-template-columns:48px minmax(0,1fr) auto;gap:4px 12px;padding:10px 0}.counter-lista img{width:48px;height:48px}}
 /* builds: qual jogo */
 .abas-jogo{margin:18px 0 14px}.abas-jogo small{opacity:.75;font-size:.85em}
 .build-jogo{margin:0 0 4px;color:#c8a24a;font-size:1rem}.build-jogo a{color:#e9e2d4}
@@ -1588,6 +1610,7 @@ ${opcoes.caminho ? `<meta property="og:url" content="${SITE}${escapar(opcoes.cam
   <a class="marca" href="/"><img src="/favicon.webp" alt=""> Ward</a>
   <div class="topo-dir">
     <a class="topo-link" href="/build">Builds</a>
+    <a class="topo-link so-pc" href="/comandos">Comandos</a>
     <a class="topo-link" href="/quem-somos">Quem somos</a>
     <a class="topo-link" href="/dashboard">Painel</a>
     <button class="tema" type="button" id="alternar-tema" aria-label="Alternar tema claro e escuro">
@@ -1726,6 +1749,20 @@ ${corpo}
       if (destino.origin !== location.origin) return;
       if (destino.pathname === location.pathname && destino.hash) return;
       carregando.classList.add("ativo");
+    });
+    // Copiar link: sem permissão para a área de transferência, mostra o
+    // endereço para a pessoa copiar.
+    document.addEventListener("click", function (e) {
+      var b = e.target.closest && e.target.closest("[data-copiar]");
+      if (!b) return;
+      var texto = b.textContent;
+      Promise.resolve()
+        .then(function () { return navigator.clipboard.writeText(b.dataset.copiar); })
+        .then(function () {
+          b.textContent = "✓ Link copiado";
+          b.disabled = true;
+          setTimeout(function () { b.textContent = texto; b.disabled = false; }, 1800);
+        }, function () { window.prompt("Copie o link:", b.dataset.copiar); });
     });
     document.addEventListener("submit", function (e) { if (!e.defaultPrevented) carregando.classList.add("ativo"); });
     // Voltar pelo navegador reaproveita a página da memória: sem isto ela
@@ -1947,7 +1984,7 @@ Games, Inc.`;
 function rodape() {
   return `
     <footer class="rodape">
-      <a href="/quem-somos">Quem somos</a> · <a href="/privacidade">Política de privacidade</a> · <a href="/termos">Termos de uso</a>
+      <a href="/comandos">Comandos e ajuda</a> · <a href="/counter">Counters</a> · <a href="/quem-somos">Quem somos</a> · <a href="/privacidade">Política de privacidade</a> · <a href="/termos">Termos de uso</a>
       <p class="legal">${RODAPE_LEGAL}</p>
     </footer>
   `;
@@ -2223,6 +2260,7 @@ export function landing(clientId, vitrine) {
           <div class="comando"><code>/wr-build</code><span>a build no Wild Rift (ligue no painel)</span></div>
           <div class="comando"><code>/dashboard</code><span>o link de configuração</span></div>
         </div>
+        <p><a href="/comandos">Ver todos os comandos e a ajuda →</a></p>
         </div>
         <div class="previa revelar">
           <div class="previa-barra">
@@ -4449,18 +4487,20 @@ const CLASSES = [
 
 // Troca entre os dois jogos: as builds de um não valem no outro.
 const abasDeJogo = (atual) => `
-    <nav class="periodos abas-jogo" aria-label="Escolher o jogo">
+    <nav class="periodos abas-jogo" aria-label="Builds e counters">
       <a href="/build"${atual === "lol" ? ' class="ativo" aria-current="page"' : ""}>League of Legends <small>PC</small></a>
       <a href="/wild-rift"${atual === "wr" ? ' class="ativo" aria-current="page"' : ""}>Wild Rift <small>celular</small></a>
+      <a href="/counter"${atual === "counter" ? ' class="ativo" aria-current="page"' : ""}>Counters <small>PC</small></a>
     </nav>`;
 
 // "jogo" é "lol" ou "wr"; no Wild Rift cada campeão traz a "chave" dele no
 // banco, e quem não existe no LoL (Norra) vem sem arquivoImagem.
 export function paginaListaBuilds(campeoes, versao, destaques = [], { jogo = "lol", patch = versaoPublica(versao).split(".").slice(0, 2).join(".") } = {}) {
   const wr = jogo === "wr";
+  const counter = jogo === "counter";
   const ordenados = campeoes.slice().sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
   const icone = (c) => `${DDRAGON}/cdn/${escapar(versao)}/img/champion/${escapar(c.arquivoImagem)}.png`;
-  const link = (c) => (wr ? `/wild-rift/${encodeURIComponent(c.chave)}` : `/build/${encodeURIComponent(c.arquivoImagem)}`);
+  const link = (c) => (wr ? `/wild-rift/${encodeURIComponent(c.chave)}` : `/${counter ? "counter" : "build"}/${encodeURIComponent(c.arquivoImagem)}`);
   const itens = ordenados
     .map(
       (c) => `<a href="${link(c)}" data-nome="${normalizarNome(c.nome)}" data-classes="${escapar((c.classes ?? []).join(" "))}">
@@ -4489,22 +4529,24 @@ export function paginaListaBuilds(campeoes, versao, destaques = [], { jogo = "lo
 
   return `
     <a class="voltar" href="/">← início</a>
-    <h1 class="titulo-builds">Builds do ${wr ? "Wild Rift" : "League of Legends"}${patch ? ` <span class="selo-patch">Patch ${escapar(patch)}</span>` : ""}</h1>
+    <h1 class="titulo-builds">${counter ? "Counters do League of Legends" : `Builds do ${wr ? "Wild Rift" : "League of Legends"}`}${patch ? ` <span class="selo-patch">Patch ${escapar(patch)}</span>` : ""}</h1>
     ${abasDeJogo(jogo)}
     <p class="aviso">${
       wr
         ? "Só para o Wild Rift, o jogo de celular. Escolha um campeão para ver itens, runas e habilidades."
-        : "Só para o League of Legends do PC. Escolha um campeão para ver itens, runas e habilidades."
+        : counter
+          ? "Quem ganha de quem no LoL do PC. Escolha um campeão para ver contra quem ele sofre e contra quem vai bem."
+          : "Só para o League of Legends do PC. Escolha um campeão para ver itens, runas e habilidades."
     }</p>
-    ${cartoes ? `<h2 class="sub-builds">Em alta neste patch</h2><div class="destaques-rota">${cartoes}</div>` : ""}
-    <input class="busca" id="busca" type="search" placeholder="Buscar campeão..." aria-label="Buscar campeão" autocomplete="off">
+    <input class="busca" id="busca" type="search" placeholder="Buscar campeão..." aria-label="Buscar campeão" autocomplete="off" enterkeyhint="go">
     <div class="filtro-classes" id="classes" role="group" aria-label="Filtrar por classe">${filtros}</div>
+    ${cartoes ? `<section id="em-alta"><h2 class="sub-builds">Em alta neste patch</h2><div class="destaques-rota">${cartoes}</div></section>` : ""}
     <div class="grade-campeoes" id="grade">${itens}</div>
     <p class="sem-resultado" id="vazio" hidden>Nenhum campeão encontrado.</p>
     <script>
       (function () {
         var busca = document.getElementById("busca"), classe = "";
-        var links = document.querySelectorAll("#grade a"), vazio = document.getElementById("vazio");
+        var links = document.querySelectorAll("#grade a"), vazio = document.getElementById("vazio"), alta = document.getElementById("em-alta");
         function filtrar() {
           // Sem acento, espaço, ponto nem apóstrofo, igual ao data-nome.
           var alvo = busca.value.normalize("NFD").replace(/[^a-z0-9]/gi, "").toLowerCase(), visiveis = 0;
@@ -4514,7 +4556,14 @@ export function paginaListaBuilds(campeoes, versao, destaques = [], { jogo = "lo
             if (ok) visiveis++;
           });
           vazio.hidden = visiveis > 0;
+          // Filtrando, o "Em alta" sai do caminho e o resultado sobe.
+          if (alta) alta.hidden = Boolean(alvo || classe);
         }
+        // Enter abre o primeiro resultado.
+        busca.addEventListener("keydown", function (e) {
+          if (e.key !== "Enter" || !busca.value.trim()) return;
+          for (var i = 0; i < links.length; i++) if (links[i].style.display !== "none") return links[i].click();
+        });
         busca.addEventListener("input", filtrar);
         document.getElementById("classes").addEventListener("click", function (e) {
           var b = e.target.closest("button");
@@ -4527,6 +4576,14 @@ export function paginaListaBuilds(campeoes, versao, destaques = [], { jogo = "lo
     </script>
   `;
 }
+
+// Logo abaixo do topo da build: copiar o endereço e o que quer dizer o Tier.
+const barraDaBuild = (caminho, tier = "") => `
+    <div class="barra-build">
+      <button class="copiar" type="button" data-copiar="${SITE}${escapar(caminho)}">🔗 Copiar link</button>
+      ${tier}
+    </div>`;
+const explicarTier = (tier, texto) => `<details class="tier"><summary>O que é Tier ${escapar(tier)}?</summary><p>${texto} Tier baixo não impede de ganhar: quem conhece bem o campeão costuma ir melhor do que com um forte que nunca jogou.</p></details>`;
 
 // Tabela "habilidade por nível". No Wild Rift as teclas viram 1, 2, 3 e 4.
 function tabelaDeNiveis(seq, nomes = {}) {
@@ -4588,7 +4645,11 @@ export function paginaBuildWR({ linha, dados, versao, modo, rota }) {
         <div class="abas">${aba(link("normal"), "Normal", !aram)}${aba(link("aram"), "ARAM", aram)}</div>
         ${b && linha.normal.rotas.length > 1 ? `<div class="abas">${linha.normal.rotas.map((r) => aba(link("normal", r.rota), ROTAS_WR[r.rota] ?? r.rota, r === b)).join("")}</div>` : ""}
       </div>
-    </div>`;
+    </div>
+    ${barraDaBuild(
+      link(aram ? "aram" : "normal", b?.rota),
+      b?.tier && b.vitoria != null ? explicarTier(b.tier, "É a nota de força que o WR-META dá ao campeão nesta rota, baseada principalmente na taxa de vitória. O melhor é <strong>S+</strong>, depois vêm <strong>S, A e B</strong>.") : ""
+    )}`;
   const cartao = (titulo, corpo) => (corpo ? `<div class="cartao"><h2>${titulo}</h2>${corpo}</div>` : "");
   const passo = (rotulo, nomes) => `<div class="passo"><small>${rotulo}</small><div class="passo-itens">${nomes.map((n) => peca(n)).join("")}</div></div>`;
   const seta = '<span class="seta" aria-hidden="true">›</span>';
@@ -4636,6 +4697,116 @@ export function paginaBuildWR({ linha, dados, versao, modo, rota }) {
       <div class="build-hab">${cartao("Habilidades por nível", habilidades)}</div>
     </div>
     ${fim("WR-META")}`;
+}
+
+// Os confrontos de um campeão em página: contra quem sofre e contra quem vai
+// bem. A porcentagem é sempre a vitória do campeão da página.
+export function paginaCounter({ campeao, counters, versao, porId }) {
+  const nome = escapar(campeao.nome);
+  const arquivo = encodeURIComponent(campeao.arquivoImagem);
+  const rota = counters?.rota ?? "";
+  const aba = (href, texto, ativa) => `<a href="${href}"${ativa ? ' aria-current="page"' : ""}><span class="tag${ativa ? " ok" : ""}">${texto}</span></a>`;
+  const total = (counters?.rotas ?? []).reduce((s, r) => s + r.jogos, 0);
+  const rotas = (counters?.rotas ?? [])
+    .filter((r) => NOMES_ROTA[r.rota] && (r.jogos >= total * 0.05 || r.rota === rota))
+    .map((r) => aba(`/counter/${arquivo}?rota=${r.rota}`, NOMES_ROTA[r.rota], r.rota === rota))
+    .join("");
+  const lista = (confrontos, classe) =>
+    confrontos.length
+      ? `<ul class="counter-lista">${confrontos
+          .map((c) => {
+            const rival = porId.get(c.campeaoId);
+            return `<li><a href="/counter/${encodeURIComponent(rival?.arquivoImagem ?? c.nome)}${rota ? `?rota=${rota}` : ""}">
+              ${rival ? `<img src="${DDRAGON}/cdn/${escapar(versao)}/img/champion/${escapar(rival.arquivoImagem)}.png" alt="" width="56" height="56" loading="lazy">` : "<i></i>"}
+              <span><b>${escapar(rival?.nome ?? c.nome)}</b><small>${c.jogos.toLocaleString("pt-BR")} partida${c.jogos === 1 ? "" : "s"}${c.jogos < POUCAS_PARTIDAS ? " · poucas, só referência" : ""}</small></span>
+              <em class="${classe}">${Math.round(c.taxa * 100)}%</em></a></li>`;
+          })
+          .join("")}</ul>`
+      : '<p class="fraco">Ainda não há partidas suficientes nesta rota.</p>';
+  return `
+    <a class="voltar" href="/counter">← counters do League of Legends</a>
+    <div class="build-topo" style="--arte:url(${DDRAGON}/cdn/img/champion/splash/${arquivo}_0.jpg)">
+      <img src="${DDRAGON}/cdn/${escapar(versao)}/img/champion/${escapar(campeao.arquivoImagem)}.png" alt="" width="72" height="72">
+      <div class="build-nome">
+        <p class="build-jogo">Counters · League of Legends</p>
+        <h1>${nome}</h1>
+        <p class="fraco">${NOMES_ROTA[rota] ? `${NOMES_ROTA[rota]} · ` : ""}partida normal · patch ${escapar(versaoPublica(versao))}</p>
+      </div>
+      <div class="build-abas">
+        <div class="abas">${aba(`/build/${arquivo}${rota ? `?rota=${rota}` : ""}`, "Ver a build", false)}${aba(`/counter/${arquivo}`, "Counters", true)}</div>
+        ${rotas ? `<div class="abas">${rotas}</div>` : ""}
+      </div>
+    </div>
+    ${barraDaBuild(`/counter/${arquivo}${rota ? `?rota=${rota}` : ""}`)}
+    ${
+      counters
+        ? `<div class="counters">
+      <div class="cartao"><h2>⚠️ Sofre contra</h2><p class="fraco">Boas escolhas para enfrentar ${nome}.</p>${lista(counters.fracos, "mal")}</div>
+      <div class="cartao"><h2>✅ Vai bem contra</h2><p class="fraco">Quando ${nome} é uma boa resposta.</p>${lista(counters.fortes, "bem")}</div>
+    </div>
+    <p class="aviso">A porcentagem é a vitória de ${nome} em cada confronto. Estatísticas do OP.GG no patch atual. É sugestão, não garantia de vitória.</p>`
+        : `<div class="cartao"><p>Não consegui os counters de ${nome} agora: o OP.GG não respondeu. Tenta de novo em instantes.</p></div>`
+    }
+    ${rodape()}`;
+}
+
+// Todos os comandos e as dúvidas mais comuns.
+export function paginaComandos() {
+  const lista = (itens) => `<dl class="lista-comandos">${itens.map(([c, t]) => `<div><dt><code>${c}</code></dt><dd>${t}</dd></div>`).join("")}</dl>`;
+  const duvida = (pergunta, resposta) => `<details class="duvida"><summary>${pergunta}</summary><p>${resposta}</p></details>`;
+  return `
+    <a class="voltar" href="/">← início</a>
+    <h1>Comandos e ajuda</h1>
+    <p class="aviso">Digite <code>/</code> em qualquer canal do Discord e escolha o comando na lista. Ao escrever o nome do campeão, o Ward completa para você.</p>
+
+    <div class="cartao">
+      <h2>Para todo mundo</h2>
+      ${lista([
+        ["/build Jinx", "A build do meta em partida normal: itens, runas, feitiços e habilidades. Se quiser outra rota, use a opção <strong>rota</strong>. Só você vê a resposta."],
+        ["/build-aram Jinx", "O mesmo para o ARAM. Só você vê a resposta."],
+        ["/counter Fizz", 'Contra quem o campeão vai bem e contra quem sofre. Só você vê a resposta. Também está <a href="/counter">aqui no site</a>.'],
+        ["/patch", "O resumo do patch atual do LoL. Todo o canal vê."],
+      ])}
+    </div>
+
+    <div class="cartao">
+      <h2>📱 Wild Rift</h2>
+      <p>Estes só aparecem nos servidores que ligaram: no painel, abra a aba <strong>Wild Rift</strong> e marque “Mostrar os comandos do Wild Rift neste servidor”.</p>
+      ${lista([
+        ["/wr-build Ahri", 'A build do Wild Rift por rota. Também está <a href="/wild-rift">aqui no site</a>.'],
+        ["/wr-build-aram Ahri", "As builds do ARAM e do AAA ARAM."],
+      ])}
+    </div>
+
+    <div class="cartao">
+      <h2>Para quem cuida do servidor</h2>
+      <p>Só aparecem para quem tem a permissão <strong>Gerenciar servidor</strong>.</p>
+      ${lista([
+        ["/dashboard", "O link do painel, onde você liga os avisos e escolhe o canal, o cargo e o formato."],
+        ["/avisos ver", "Quais avisos estão ligados e em qual canal."],
+        ["/avisos ligar", "Liga um aviso e escolhe o canal, sem sair do Discord."],
+        ["/avisos desligar", "Desliga um aviso."],
+        ["/avisos postar", "Posta agora o último aviso daquele tipo."],
+      ])}
+      <p><a class="botao" href="/dashboard">Abrir o painel</a></p>
+    </div>
+
+    <div class="cartao">
+      <h2>Dúvidas comuns</h2>
+      ${duvida("Adicionei o Ward e nada foi postado", "Os avisos começam desligados. Abra o painel, ligue os que quiser e escolha o canal de cada um. Depois disso, ele posta sozinho quando sair algo novo.")}
+      ${duvida("O aviso está ligado, mas não chega", "Confira se o Ward pode <strong>Ver canal</strong>, <strong>Enviar mensagens</strong> e <strong>Inserir links</strong> no canal escolhido. Para testar, use <code>/avisos postar</code>.")}
+      ${duvida("Os comandos não aparecem para mim", "Espere alguns minutos depois de adicionar o bot e reinicie o Discord. Se continuar, peça para a administração conferir se você pode <strong>Usar comandos de aplicativos</strong> naquele canal.")}
+      ${duvida("O Ward disse que o servidor usou comandos demais", "Há um limite de 20 consultas de build e counter por minuto em cada servidor. Espere um minuto e tente de novo.")}
+      ${duvida("De onde vêm as builds?", "As do LoL vêm do OP.GG; as do Wild Rift, do WR-META e do Wild Rift Tools. São estatísticas de partidas reais: valem como sugestão, não como garantia.")}
+      ${duvida("O Ward é pago?", "Não. É gratuito e não lê as mensagens do seu servidor.")}
+    </div>
+
+    <div class="cartao">
+      <h2>Ainda com dúvida?</h2>
+      <p>Pergunte no nosso servidor de suporte.</p>
+      <a class="botao" href="${SUPORTE}" target="_blank" rel="noopener">Entrar no servidor de suporte</a>
+    </div>
+    ${rodape()}`;
 }
 
 // A build de um campeão em página, com os ícones grandes. É para onde o
@@ -4687,16 +4858,20 @@ export function paginaBuild({ campeao, build, dados, versao, modo, chaveWR = nul
         <p class="fraco">${
           build?.jogos
             ? `${rotaAtual ? `${escapar(rotaAtual)} · ` : ""}<strong class="verde">${porcentagem(build.taxa)}</strong> de vitória${
-                build.tier ? ` · Tier ${escapar(build.tier)}` : ""
+                build.tierRota ? ` · Tier ${escapar(build.tierRota)}` : ""
               } · ${build.jogos.toLocaleString("pt-BR")} partidas`
             : "Build do meta"
         }</p>
       </div>
       <div class="build-abas">
-        <div class="abas">${abaModo("normal", "Normal")}${abaModo("aram", "ARAM")}</div>
+        <div class="abas">${abaModo("normal", "Normal")}${abaModo("aram", "ARAM")}<a href="/counter/${encodeURIComponent(campeao.arquivoImagem)}${modo !== "aram" && build?.rota ? `?rota=${build.rota}` : ""}"><span class="tag">Counters</span></a></div>
         ${abasRota ? `<div class="abas">${abasRota}</div>` : ""}
       </div>
     </div>
+    ${barraDaBuild(
+      `/build/${encodeURIComponent(campeao.arquivoImagem)}${modo === "aram" ? "?modo=aram" : build?.rota ? `?rota=${build.rota}` : ""}`,
+      build?.jogos && build.tierRota ? explicarTier(build.tierRota, `É a nota de força que o OP.GG dá ao campeão ${modo === "aram" ? "no ARAM" : "nesta rota"} no patch atual. O melhor é <strong>OP</strong>, depois vêm <strong>1, 2, 3, 4 e 5</strong>, o mais fraco.`) : ""
+    )}
   `;
 
   if (!build?.jogos) {

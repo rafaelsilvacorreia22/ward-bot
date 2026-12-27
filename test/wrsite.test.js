@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { paginaBuildWR, paginaListaBuilds, paginaMensagens } from "../src/paginas.js";
-import { embedAramWR, embedBuildWR } from "../src/wrcomandos.js";
+import { paginaBuildWR, paginaListaBuilds, paginaMensagens, paginaCounter, paginaComandos } from "../src/paginas.js";
+import { DEFINICOES } from "../src/comandos.js";
+import { DEFINICOES_WR, embedAramWR, embedBuildWR } from "../src/wrcomandos.js";
 import { melhoresWR, patchWR } from "../src/wrbuilds.js";
 
 const dados = { itens: {}, runas: { 8010: { nome: "Conquistador", icone: "perk-images/conq.png" } }, feiticos: { 4: { nome: "Flash", imagem: "SummonerFlash.png" } } };
@@ -63,4 +64,18 @@ test("o título do /wr-build leva à página certa do site", () => {
   const e = embedBuildWR({ linha, rota: "JUNGLE", emojis: null, versao: "16.24.1" });
   assert.equal(e.url, "https://wardbot.com.br/wild-rift/darius?rota=JUNGLE");
   assert.equal(embedAramWR({ linha, emojis: null, versao: null }).url, "https://wardbot.com.br/wild-rift/darius?modo=aram");
+});
+
+test("counter em página: os dois lados, links entre campeões e copiar link", () => {
+  const counters = { rota: "TOP", rotas: [{ rota: "TOP", jogos: 100 }], fracos: [{ campeaoId: 133, nome: "Quinn", taxa: 0.46, jogos: 1006 }], fortes: [{ campeaoId: 999, nome: "Novo", taxa: 0.55, jogos: 12 }] };
+  const html = paginaCounter({ campeao: { nome: "Darius", arquivoImagem: "Darius" }, counters, versao: "16.24.1", porId: new Map([[133, { nome: "Quinn", arquivoImagem: "Quinn" }]]) });
+  assert.match(html, /href="\/counter\/Quinn\?rota=TOP"[\s\S]*46%/);
+  assert.match(html, /poucas, só referência/);
+  assert.match(html, /data-copiar="https:\/\/wardbot\.com\.br\/counter\/Darius\?rota=TOP"/);
+  assert.match(paginaCounter({ campeao: { nome: "Darius", arquivoImagem: "Darius" }, counters: null, versao: "16.24.1", porId: new Map() }), /não respondeu/);
+});
+
+test("a página de comandos cita todos os comandos registrados", () => {
+  const html = paginaComandos();
+  for (const d of [...DEFINICOES, ...DEFINICOES_WR]) assert.match(html, new RegExp(`/${d.name}[ <]`), d.name);
 });
