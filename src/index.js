@@ -2604,7 +2604,7 @@ async function rotear(request, env, ctx) {
     if (url.pathname === "/convite/obrigado" && request.method === "GET") {
       const guildId = url.searchParams.get("guild_id");
       const state = url.searchParams.get("state") ?? "";
-      if (!guildId || !/^d{5,25}$/.test(guildId) || url.searchParams.get("error")) {
+      if (!guildId || !/^\d{5,25}$/.test(guildId) || url.searchParams.get("error")) {
         return paginaHtml("Instalação não concluída — Ward", paginaConviteCancelado(), { indexar: false });
       }
       const origem = (await origemDoConvite(env, state).catch(() => null)) ?? "site";

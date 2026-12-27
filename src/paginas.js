@@ -1718,7 +1718,7 @@ ${corpo}
       if (destino.pathname === location.pathname && destino.hash) return;
       carregando.classList.add("ativo");
     });
-    document.addEventListener("submit", function () { carregando.classList.add("ativo"); });
+    document.addEventListener("submit", function (e) { if (!e.defaultPrevented) carregando.classList.add("ativo"); });
     // Voltar pelo navegador reaproveita a página da memória: sem isto ela
     // voltaria com a tela de carregamento ainda ligada.
     window.addEventListener("pageshow", function (e) {
