@@ -218,7 +218,10 @@ export const ALEGRIA_CSS = `
 .balao.bravo{background:#ff4d3d}
 .balao.bravo span{font-weight:700}
 .tremendo main{animation:treme .16s linear 6}
-.tremendo{overflow-x:clip}
+/* Durante a troca de cena nada cria barra de rolagem. */
+.em-cena{overflow:hidden}
+.desmontando,.desmontando body{overflow-x:clip}
+.desmontando .progresso{opacity:0;transition:opacity .3s}
 @keyframes treme{25%{translate:-4px 2px}75%{translate:4px -2px}}
 .so-convite body>header,.so-convite main.conteudo>:not(.sobre-fins,.sobre-palco,.desculpa),.so-convite .sobre-fins .cartao:not(.convite){display:none}
 .so-convite main.conteudo{min-height:100svh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding-top:24px;padding-bottom:24px}
@@ -226,11 +229,11 @@ export const ALEGRIA_CSS = `
 .so-convite .mascote{width:150px;margin-bottom:-22px;z-index:1}
 .so-convite .balao{width:auto;max-width:240px}
 .so-convite .balao span{font-size:1rem;padding:10px 16px}
-.so-convite main.conteudo .sobre-fins{order:1;display:block;width:min(560px,100%);margin:0;animation:convite-chega .7s cubic-bezier(.3,1.5,.45,1)}
-.so-convite .convite .botao{animation:chama 1.3s ease-in-out infinite}
-@keyframes convite-chega{from{opacity:0;scale:.7}}
+.so-convite main.conteudo .sobre-fins{order:1;display:block;width:min(560px,100%);margin:0}
+.so-convite .convite .botao{animation:chama 1.3s ease-in-out 1.6s infinite}
 @keyframes chama{50%{scale:1.07}}
-.desculpa{order:2;appearance:none;background:none;border:0;padding:12px;font:inherit;font-size:.95rem;color:var(--texto-fraco);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.desculpa{order:2;appearance:none;background:none;border:0;padding:12px;font:inherit;font-size:.95rem;color:var(--texto-fraco);text-decoration:underline;text-underline-offset:3px;cursor:pointer;animation:surge .5s ease 1.7s backwards}
+@keyframes surge{from{opacity:0}}
 .desculpa:hover{color:var(--latao-claro)}
 @media (prefers-reduced-motion:reduce){.mascote{cursor:default}}
 `;
@@ -289,11 +292,12 @@ export const ALEGRIA_JS = String.raw`
     gata.addEventListener("click", clicar);
   }
 
-  // Easter egg: clicar sem parar tira a paciência da gata. Ela avisa, fica
+  // Easter egg: clicar rápido, sem parar, tira a paciência da gata. Ela avisa, fica
   // vermelha e derruba a página peça por peça, até sobrar só o convite. O
   // botão de desculpas (ou Esc) devolve tudo.
   var AVISOS = { 5: "Ei, devagar aí!", 7: "Isso cansa, sabia?", 9: "Última chance, hein..." }, LIMITE = 11;
-  var cliques = 0, ultimo = 0, furia = false, quedas = [], desculpa, esfria;
+  var cliques = 0, ultimo = 0, furia = false, pecas = [], desculpa, esfria, altura = 0;
+  var RAPIDO = 420; // ms entre cliques: mais devagar que isso a conta recomeça
   function dizer(texto, fica) {
     clearTimeout(relogio);
     fala.textContent = texto;
@@ -309,9 +313,10 @@ export const ALEGRIA_JS = String.raw`
   function clicar() {
     if (furia) return;
     var agora = Date.now();
-    cliques = agora - ultimo < 1500 ? cliques + 1 : 1;
+    cliques = agora - ultimo < RAPIDO ? cliques + 1 : 1;
     ultimo = agora;
     clearTimeout(esfria);
+    if (cliques === 1) humor(0);
     if (cliques >= LIMITE) return explodir();
     if (cliques >= 5) {
       if (AVISOS[cliques]) dizer(AVISOS[cliques]);
@@ -321,51 +326,127 @@ export const ALEGRIA_JS = String.raw`
     }
     if (repetir(gata, "pula", 850)) { confete(gata, 22); falar(); }
   }
-  function derrubar(e) {
-    quedas.push(e.animate(
-      [{ transform: "none", opacity: 1 }, { transform: "translateY(-14px) rotate(" + (Math.random() * 6 - 3) + "deg)", opacity: 1, offset: 0.25 }, { transform: "translateY(75vh) rotate(" + (Math.random() * 50 - 25) + "deg)", opacity: 0 }],
-      { duration: 850, easing: "cubic-bezier(.5,0,.9,.6)", fill: "forwards" }
-    ));
+  function naTela(e) {
+    var r = e.getBoundingClientRect();
+    return r.width > 0 && r.bottom > 0 && r.top < window.innerHeight;
+  }
+  // Enquanto a página desmonta, rolar mostraria o que ainda não caiu.
+  function segura(ev) { ev.preventDefault(); }
+  function travar(sim) {
+    ["wheel", "touchmove"].forEach(function (t) {
+      window[sim ? "addEventListener" : "removeEventListener"](t, segura, { passive: false });
+    });
+  }
+  // Cada peça se solta de um lado, balança pendurada e despenca para fora da
+  // tela, com a gravidade acelerando.
+  function derrubar(e, i) {
+    var r = e.getBoundingClientRect(), lado = i % 2 ? 1 : -1, giro = r.width > 500 ? 5 : 11;
+    var chao = window.innerHeight - r.top + r.width * 0.25 + 60;
+    e.style.transformOrigin = lado > 0 ? "0 0" : "100% 0";
+    var t = function (y, g) { return "translateY(" + y + "px) rotate(" + g * lado + "deg)"; };
+    e.animate(
+      [
+        { transform: t(0, 0), easing: "cubic-bezier(.4,0,.6,1)" },
+        { transform: t(0, giro), offset: 0.2, easing: "ease-in-out" },
+        { transform: t(0, giro * 0.45), offset: 0.33, easing: "ease-in-out" },
+        { transform: t(0, giro * 0.8), offset: 0.44, easing: "cubic-bezier(.55,0,.95,.55)" },
+        { transform: t(chao, giro * 2.6) }
+      ],
+      { duration: 1150, fill: "forwards", id: "queda" }
+    );
+    confete(e, 5);
+    // A gata dá um tapa no ar a cada peça.
+    gata.animate([{ transform: "none" }, { transform: "translateY(-16px) rotate(" + 9 * lado + "deg)" }, { transform: "none" }], { duration: 240, easing: "ease-out" });
+  }
+  function centro(e) {
+    var r = e.getBoundingClientRect();
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2, l: r.width };
+  }
+  // Leva a peça de onde estava até onde ficou depois da troca de layout, para
+  // o olho seguir um movimento só. "salto" faz ela ir pelo alto.
+  function levar(e, de, salto, tempo, atraso) {
+    var para = centro(e), dx = de.x - para.x, dy = de.y - para.y, s = de.l / para.l;
+    var t = function (x, y, sx, sy) { return "translate(" + x + "px," + y + "px) scale(" + sx + "," + sy + ")"; };
+    var quadros = salto
+      ? [
+          { transform: t(dx, dy, s, s), easing: "ease-out" },
+          { transform: t(dx, dy + 10, s * 1.1, s * 0.82), offset: 0.16, easing: "cubic-bezier(.2,.6,.4,1)" },
+          { transform: t(dx * 0.42, Math.min(dy, 0) - salto, (1 + s) / 2 * 0.95, (1 + s) / 2 * 1.08), offset: 0.52, easing: "cubic-bezier(.6,0,.8,.5)" },
+          { transform: t(0, 0, 1.12, 0.84), offset: 0.84, easing: "ease-out" },
+          { transform: t(0, -8, 0.97, 1.04), offset: 0.92, easing: "ease-in" },
+          { transform: "none" }
+        ]
+      : [{ transform: t(dx, dy, s, s) }, { transform: "none" }];
+    return e.animate(quadros, { duration: tempo, delay: atraso || 0, fill: "backwards", easing: salto ? "linear" : "cubic-bezier(.3,1.25,.4,1)" });
   }
   function explodir() {
     furia = true;
+    altura = window.scrollY;
     humor(2);
     dizer("CHEGA!", true);
-    raiz.classList.add("tremendo");
-    // Só cai o que está na tela; o resto some junto na cena final.
-    var pecas = todas(".sobre-numero, .sobre-numeros, .voltar, .sobre-topo > *, .sobre-titulo, .perfil-avatar, .perfil-nome, .perfil-cargo, .perfil-texto, .perfil-rodape, .perfil, .sobre-pilar, .sobre-fins .cartao:not(.convite), .sobre-fins ~ footer, body > header").filter(function (e) {
-      var r = e.getBoundingClientRect();
-      return r.bottom > 0 && r.top < window.innerHeight;
+    travar(true);
+    raiz.classList.add("tremendo", "desmontando");
+    // Só cai o que está na tela. O menu fica para o fim.
+    pecas = todas(".sobre-topo > *, .sobre-numeros, .voltar, .sobre-titulo, .perfil, .sobre-pilar, .sobre-fins .cartao:not(.convite), main footer").filter(naTela).concat(todas("body > header"));
+    // Começa devagar e vai acelerando, como quem pega gosto.
+    var quando = 750;
+    pecas.forEach(function (e, i) {
+      setTimeout(function () { derrubar(e, i); }, quando);
+      quando += Math.max(130, 400 - i * 38);
     });
-    var passo = Math.min(260, 3600 / pecas.length);
-    pecas.forEach(function (e, i) { setTimeout(function () { derrubar(e); }, 700 + i * passo); });
-    setTimeout(function () { dizer("Tira isso. E isso. E isso também!", true); }, 1500);
-    setTimeout(cenaFinal, 700 + pecas.length * passo + 900);
+    setTimeout(function () { raiz.classList.remove("tremendo"); dizer("Tira isso. E isso. E isso também!", true); }, 1300);
+    // Cala antes da troca de cena, para o balão velho não aparecer no meio.
+    setTimeout(function () { clearTimeout(relogio); balao.classList.add("quieto"); }, quando + 450);
+    setTimeout(cenaFinal, quando + 950);
   }
   function cenaFinal() {
-    raiz.classList.remove("tremendo");
-    raiz.classList.add("so-convite");
+    var cartao = document.querySelector(".convite"), visivel = naTela(cartao), deGata = centro(gata), deCartao = centro(cartao);
+    raiz.classList.add("so-convite", "em-cena");
     window.scrollTo({ top: 0, behavior: "instant" });
-    dizer("Pronto. Agora é só clicar AQUI.", true);
+    // Se o convite estava na tela, ele desliza dali; se não, sobe de baixo.
+    var fim = centro(cartao);
+    levar(cartao, visivel ? deCartao : { x: fim.x, y: window.innerHeight + 160, l: fim.l }, 0, 850);
+    levar(gata, deGata, 110, 1150, 350);
     desculpa = document.createElement("button");
     desculpa.type = "button";
     desculpa.className = "desculpa";
     desculpa.textContent = "Desculpa, Ward. Traz tudo de volta?";
     desculpa.addEventListener("click", perdoar);
     document.querySelector(".sobre-fins").insertAdjacentElement("afterend", desculpa);
+    // Pousou: o cartão sente o peso, e só então ela fala.
+    setTimeout(function () {
+      if (!desculpa) return;
+      cartao.animate([{ transform: "none" }, { transform: "translateY(9px)" }, { transform: "none" }], { duration: 320, easing: "ease-out" });
+      confete(gata, 20);
+      dizer("Pronto. Agora é só clicar AQUI.", true);
+    }, 1320);
+    setTimeout(function () { raiz.classList.remove("em-cena"); }, 1700);
   }
   function perdoar() {
     if (!desculpa) return;
+    var cartao = document.querySelector(".convite"), deGata = centro(gata), deCartao = centro(cartao);
     desculpa.remove();
     desculpa = null;
-    quedas.forEach(function (q) { q.cancel(); });
-    quedas = [];
-    raiz.classList.remove("so-convite");
+    travar(false);
+    raiz.classList.remove("so-convite", "em-cena");
+    window.scrollTo({ top: altura, behavior: "instant" });
+    // Tudo volta voando para o lugar, na ordem contrária da queda.
+    pecas.slice().reverse().forEach(function (e, i) {
+      e.getAnimations().forEach(function (q) { if (q.id === "queda") q.cancel(); });
+      e.style.transformOrigin = "";
+      e.animate(
+        [{ transform: "translateY(70vh) rotate(" + (i % 2 ? 8 : -8) + "deg)", opacity: 0 }, { transform: "none", opacity: 1 }],
+        { duration: 750, delay: i * 55, fill: "backwards", easing: "cubic-bezier(.25,1.2,.4,1)" }
+      );
+    });
+    pecas = [];
+    if (naTela(cartao)) levar(cartao, deCartao, 0, 700);
+    levar(gata, deGata, 90, 1000);
     humor(0);
     furia = false;
     cliques = 0;
-    dizer("Tá bom, passou. Miau!");
-    confete(gata, 26);
+    balao.classList.add("quieto");
+    setTimeout(function () { if (!furia) { dizer("Tá bom, passou. Miau!"); confete(gata, 26); raiz.classList.remove("desmontando"); } }, 950);
     gata.focus({ preventScroll: true, focusVisible: false });
   }
   document.addEventListener("keydown", function (ev) { if (ev.key === "Escape") perdoar(); });
