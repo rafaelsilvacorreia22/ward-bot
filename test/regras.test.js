@@ -15,7 +15,9 @@ test("cargo: no layout novo vai num texto antes do bloco, e só ele pode ser mar
 });
 
 test("cargo: em mensagem de texto vai no começo", () => {
-  assert.equal(comCargo({ content: "oi" }, "123456789012345678").content, "<@&123456789012345678> oi");
+  assert.equal(comCargo({ content: "oi" }, "123456789012345678").content, "<@&123456789012345678>\noi");
+  // O "-#" do post de vídeo precisa começar a linha, senão aparece escrito.
+  assert.match(comCargo({ content: "-# 📱 Novidades" }, "123456789012345678").content, /^-# /m);
 });
 
 test("cargo: vazio ou inválido não mexe na mensagem", () => {

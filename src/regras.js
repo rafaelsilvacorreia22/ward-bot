@@ -19,7 +19,8 @@ export function comCargo(corpo, cargoId) {
   if (corpo.flags & FLAG_V2) {
     return { ...corpo, components: [{ type: 10, content: `<@&${cargoId}>` }, ...corpo.components], allowed_mentions: mencoes };
   }
-  return { ...corpo, content: `<@&${cargoId}>${corpo.content ? ` ${corpo.content}` : ""}`, allowed_mentions: mencoes };
+  // Em linha própria: o "-#" (letra pequena) só funciona no começo da linha.
+  return { ...corpo, content: `<@&${cargoId}>${corpo.content ? `\n${corpo.content}` : ""}`, allowed_mentions: mencoes };
 }
 
 const NAVEGADOR_ROBO =
