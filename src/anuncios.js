@@ -2,7 +2,7 @@
 // posta pelo /admin/anunciar?id=...&canal=... (cada anúncio sai uma vez só
 // por canal).
 
-import { CORES, texto, galeria, divisoria, mensagemEmBloco } from "./visual.js";
+import { CORES, texto, galeria, divisoria, botaoLink, linhaDeBotoes, mensagemEmBloco } from "./visual.js";
 import { mensagensDoPatch, opcoesDoPatch } from "./patchnotes.js";
 import { mensagemDoVideo } from "./avisos.js";
 import { buscarLojaEA, noticiaDaLojaEA, buscarNoticiasWildRift, mensagensWildRift, buscarNotasWildRift, ehTorneioDaComunidade, ehNotaDeAtualizacao } from "./noticias.js";
@@ -15,6 +15,35 @@ const comLegenda = (legenda, mensagem) => ({ ...mensagem, components: [texto(leg
 // Cada anúncio devolve uma mensagem ou uma lista delas (pode ser assíncrono).
 // `ajuda.patch()` entrega { versao, notas } do patch atual, para exemplos.
 export const ANUNCIOS = {
+  "hotfix-site-novo": () =>
+    mensagemEmBloco(CORES.noticia, [
+      texto(
+        [
+          "## 🛠️ Hotfix: mudanças no site e correção de bugs",
+          "O [wardbot.com.br](https://wardbot.com.br) começou em outubro como uma página simples, com um título e três botões. De lá para cá mudou bastante, e hoje ele fica assim:",
+        ].join("\n")
+      ),
+      galeria([{ url: "https://wardbot.com.br/anuncios/site-trajetoria.png", alt: "O site do Ward em três momentos: 2 de outubro, 5 de outubro e 28 de dezembro de 2026" }]),
+      texto(
+        [
+          "### ✨ O que tem de novo",
+          "• **Página inicial** com animações, mostrando o que está no ar agora: patch, promoções e skins.",
+          "• **Builds** de League of Legends e de **Wild Rift**, com busca no topo e botão para copiar o link.",
+          "• **Counters** de cada campeão, em uma página só deles.",
+          "• **Comandos e ajuda**, com tudo o que dá para digitar no Discord.",
+          "• **Quem somos** com o ícone do Ward, agora mascote oficial. Só não abuse da paciência dele... (tente clicar várias vezes, bem rápido: tem um easter egg por trás 👀)",
+          "",
+          "### 🔧 O que foi corrigido",
+          "• No celular, botões e textos estavam grandes demais. Agora está tudo no tamanho certo.",
+          "• A busca de campeão funciona com ou sem acento.",
+          "• Nos vídeos do Wild Rift, um **-#** aparecia escrito no post quando havia cargo marcado. Não aparece mais.",
+          "",
+          "Você não precisa fazer nada: as configurações do seu servidor continuam iguais. Achou algo estranho no site? Conta pra gente aqui no suporte. 💙",
+        ].join("\n")
+      ),
+      linhaDeBotoes(botaoLink("Ver o site novo", "https://wardbot.com.br"), botaoLink("Conhecer a mascote", "https://wardbot.com.br/quem-somos")),
+    ]),
+
   "hotfix-promocoes": () => [
     mensagemEmBloco(CORES.promocao, [
       texto(
