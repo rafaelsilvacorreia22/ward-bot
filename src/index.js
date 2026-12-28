@@ -1136,7 +1136,7 @@ function mensagemFaltaConfigurar(servidor, config, origin) {
               `acompanhe as novidades do bot.\n**👉 ${SUPORTE}**`,
           },
         ],
-        thumbnail: { url: `${origin}/favicon.webp` },
+        thumbnail: { url: `${origin}/icone-512.png` },
         footer: { text: "Você recebeu isto por ser dono do servidor onde o Ward foi adicionado." },
       },
     ],

@@ -1560,7 +1560,45 @@ const DESCRICAO_PADRAO =
 
 // O Discord e o WhatsApp guardam a imagem da prévia pelo endereço. Ao trocar
 // a og.png, suba este número: o endereço muda e eles baixam a imagem nova.
-const VERSAO_OG = 2;
+const VERSAO_OG = 3;
+// Mesma ideia para o ícone (gerado por scripts/icones.mjs).
+const ICONE = "/favicon.webp?v=2";
+
+// Diz a buscadores e assistentes, em formato que eles leem, o que é o Ward e
+// qual é o logo dele. Só na página inicial.
+export function identificacao() {
+  const dados = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Organization",
+        "@id": SITE + "/#ward",
+        name: "Ward",
+        alternateName: ["Ward Bot", "WardBot"],
+        url: SITE + "/",
+        logo: { "@type": "ImageObject", url: SITE + "/icone-512.png", width: 512, height: 512 },
+        image: SITE + "/icone-512.png",
+        description: DESCRICAO_PADRAO,
+        sameAs: [SUPORTE],
+        contactPoint: { "@type": "ContactPoint", contactType: "customer support", url: SUPORTE, availableLanguage: "Portuguese" },
+      },
+      { "@type": "WebSite", "@id": SITE + "/#site", name: "Ward", url: SITE + "/", inLanguage: "pt-BR", publisher: { "@id": SITE + "/#ward" } },
+      {
+        "@type": "SoftwareApplication",
+        name: "Ward",
+        url: SITE + "/",
+        image: SITE + "/icone-512.png",
+        description: DESCRICAO_PADRAO,
+        applicationCategory: "GameApplication",
+        operatingSystem: "Discord",
+        inLanguage: "pt-BR",
+        offers: { "@type": "Offer", price: "0", priceCurrency: "BRL" },
+        publisher: { "@id": SITE + "/#ward" },
+      },
+    ],
+  };
+  return '<script type="application/ld+json">' + JSON.stringify(dados).replace(/</g, "\\u003c") + "</script>";
+}
 
 function layout(titulo, corpo, opcoes = {}) {
   const classeMain = opcoes.cheio ? "cheio" : opcoes.largo ? "conteudo largo" : opcoes.medio ? "conteudo medio" : "conteudo";
@@ -1586,7 +1624,10 @@ ${opcoes.caminho ? `<link rel="canonical" href="${SITE}${escapar(opcoes.caminho)
 ${opcoes.caminho ? `<meta property="og:url" content="${SITE}${escapar(opcoes.caminho)}">` : ""}
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#c8a24a">
-<link rel="icon" href="/favicon.webp" type="image/webp">
+<link rel="icon" href="/favicon.ico?v=2" sizes="48x48">
+<link rel="icon" href="/icone-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+${opcoes.caminho === "/" ? identificacao() : ""}
 <!-- Sem preconnect nem stylesheet de terceiro: as fontes são servidas por
      este mesmo domínio, então não há handshake externo antes do texto
      aparecer. Só o Data Dragon continua de fora, para os ícones. -->
@@ -1601,13 +1642,13 @@ ${opcoes.caminho ? `<meta property="og:url" content="${SITE}${escapar(opcoes.cam
 </head>
 <body>
 <div class="carregando" id="carregando" aria-hidden="true">
-  <div class="carregando-logo"><img src="/favicon.webp" alt="" width="96" height="96"></div>
+  <div class="carregando-logo"><img src="${ICONE}" alt="" width="96" height="96"></div>
   <p class="carregando-texto">${[..."WARD"].map((l, i) => `<span style="animation-delay:${i * 0.12}s">${l}</span>`).join("")}</p>
 </div>
 <div class="brasas" aria-hidden="true">${BRASAS}</div>
 <div class="progresso" aria-hidden="true"></div>
 <header class="topo">
-  <a class="marca" href="/"><img src="/favicon.webp" alt=""> Ward</a>
+  <a class="marca" href="/"><img src="${ICONE}" alt=""> Ward</a>
   <div class="topo-dir">
     <a class="topo-link" href="/build">Builds</a>
     <a class="topo-link so-pc" href="/comandos">Comandos</a>
@@ -2268,7 +2309,7 @@ export function landing(clientId, vitrine) {
             avisos-lol
           </div>
           <div class="previa-msg">
-            <img class="previa-avatar" src="/favicon.webp" alt="" width="38" height="38">
+            <img class="previa-avatar" src="${ICONE}" alt="" width="38" height="38">
             <div>
               <p class="previa-nome">Ward <span class="previa-tag">BOT</span><span class="previa-hora">hoje às 09:00</span></p>
               <p class="previa-comando">usou <code>/build ${escapar(build.campeao.nome)}</code></p>
@@ -3552,7 +3593,7 @@ export function paginaMensagens(conversas, aberta, mensagens = [], { erro = null
           tocar();
           if (!document.hidden || !window.Notification || Notification.permission !== "granted") return;
           try {
-            var n = new Notification("Mensagem nova para o Ward", { body: de ? "De " + de : "", icon: "/favicon.webp", tag: "ward-dm" });
+            var n = new Notification("Mensagem nova para o Ward", { body: de ? "De " + de : "", icon: "/icone-192.png", tag: "ward-dm" });
             n.onclick = function () { window.focus(); n.close(); };
           } catch (e) { semNotificacao = true; pintarSino(); }
         }

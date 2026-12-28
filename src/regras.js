@@ -72,14 +72,12 @@ export function origemDaVisita(busca, referer) {
 }
 
 // Endereço escrito de outro jeito que leva à mesma página: http, barra no fim,
-// "/BUILD" e o /favicon.ico que os navegadores pedem sozinhos. Devolve para onde
-// mandar, ou null se já está certo.
+// "/BUILD". Devolve para onde mandar, ou null se já está certo.
 const PAGINAS = ["/build", "/counter", "/comandos", "/wild-rift", "/promocoes", "/quem-somos", "/dashboard", "/privacidade", "/termos"];
 export function enderecoCerto(url) {
   let caminho = url.pathname.replace(/\/+$/, "") || "/";
   if (PAGINAS.includes(caminho.toLowerCase())) caminho = caminho.toLowerCase();
   if (caminho === "/ajuda") caminho = "/comandos";
-  if (caminho === "/favicon.ico") caminho = "/favicon.webp";
   const oficial = url.hostname === new URL(SITE).hostname;
   if (caminho === url.pathname && !(oficial && url.protocol === "http:")) return null;
   return `${oficial ? SITE : url.origin}${caminho}${url.search}`;

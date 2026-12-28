@@ -30,7 +30,7 @@ test("página inexistente tem saída, e endereço torto vai para o certo", async
   const r = await pedir("/nao-existe");
   assert.equal(r.status, 404);
   assert.match(await r.text(), /Não achei essa página[\s\S]*href="\/wild-rift"/);
-  for (const [de, para] of [["/build/?x=1", "/build?x=1"], ["/BUILD", "/build"], ["/favicon.ico", "/favicon.webp"], ["//outro.com/", "//outro.com"]]) {
+  for (const [de, para] of [["/build/?x=1", "/build?x=1"], ["/BUILD", "/build"], ["//outro.com/", "//outro.com"]]) {
     const v = await pedir(de);
     assert.equal(v.status, 301, de);
     assert.equal(v.headers.get("Location"), `https://wardbot.com.br${para}`);

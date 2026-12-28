@@ -87,17 +87,14 @@ const fundo = await sharp({ create: { width: W, height: H, channels: 3, backgrou
 const svgLoja = (await baixar(LOJA_SVG)).toString().replace(/#f0e6d2/gi, "#e7c66b");
 const iconeLoja = await sharp(Buffer.from(svgLoja), { density: 600 }).resize(50, 50, { fit: "contain", background: { r: 0, g: 0, b: 0, alpha: 0 } }).png().toBuffer();
 const G = 84;
-const mascara = Buffer.from(`<svg width="${G}" height="${G}"><circle cx="${G / 2}" cy="${G / 2}" r="${G / 2}" fill="#fff"/></svg>`);
-const gato = await sharp("public/favicon.webp").resize(G, G).composite([{ input: mascara, blend: "dest-in" }]).png().toBuffer();
-const aro = Buffer.from(`<svg width="${G + 10}" height="${G + 10}"><circle cx="${(G + 10) / 2}" cy="${(G + 10) / 2}" r="${(G + 6) / 2}" fill="#0b1530" stroke="#c8a24a" stroke-width="3"/></svg>`);
+const gato = await sharp("public/icone-512.png").resize(G + 10, G + 10).png().toBuffer();
 const GX = W - 48 - G, GY = H - 48 - G;
 
 await sharp(fundo)
   .composite([
     { input: Buffer.from(sobre), left: 0, top: 0 },
     { input: iconeLoja, left: 104 - 25, top: 112 - 25 },
-    { input: aro, left: GX - 5, top: GY - 5 },
-    { input: gato, left: GX, top: GY },
+    { input: gato, left: GX - 5, top: GY - 5 },
   ])
   .png()
   .toFile(saida);
