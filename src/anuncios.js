@@ -23,7 +23,8 @@ export const ANUNCIOS = {
           "O [wardbot.com.br](https://wardbot.com.br) começou em outubro como uma página simples, com um título e três botões. De lá para cá mudou bastante, e hoje ele fica assim:",
         ].join("\n")
       ),
-      galeria([{ url: "https://wardbot.com.br/anuncios/site-trajetoria.png", alt: "O site do Ward em três momentos: 2 de outubro, 5 de outubro e 28 de dezembro de 2026" }]),
+      // Uma por galeria: assim cada foto ocupa a largura toda do post.
+      ...[1, 2, 3].map((n) => galeria([{ url: `https://wardbot.com.br/anuncios/site-${n}.png` }])),
       texto(
         [
           "### ✨ O que tem de novo",
