@@ -3,7 +3,7 @@
 
 import { FRAGMENTOS } from "./builds.js";
 import { faltaConfigurar } from "./db.js";
-import { EFEITOS_CSS, EFEITOS_JS } from "./efeitos.js";
+import { ALEGRIA_CSS, ALEGRIA_JS, EFEITOS_CSS, EFEITOS_JS } from "./efeitos.js";
 import { temWildRiftCompleto } from "./regras.js";
 import { SITE } from "./discord.js";
 import { normalizarNome, versaoPublica } from "./riot.js";
@@ -1722,7 +1722,7 @@ ${corpo}
 
       // Nas páginas internas não há marcação própria: os cartões entram na
       // revelação automaticamente.
-      document.querySelectorAll("main.conteudo .cartao").forEach(function (e) {
+      document.querySelectorAll("main.conteudo .cartao:not(.emergir)").forEach(function (e) {
         e.classList.add("revelar");
       });
 
@@ -4382,8 +4382,11 @@ export function paginaConviteObrigado(guildId) {
 export const SUPORTE = "https://discord.gg/RcTKhsbpRC";
 
 export function paginaQuemSomos(vitrine) {
-  const pilar = (titulo, texto) => `
-      <div class="sobre-pilar">
+  const icone = (miolo) =>
+    `<span class="pilar-icone" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round">${miolo}</svg></span>`;
+  const pilar = (titulo, texto, desenho) => `
+      <div class="sobre-pilar" data-sobe="0">
+        ${icone(desenho)}
         <h2>${titulo}</h2>
         <p>${texto}</p>
       </div>`;
@@ -4490,18 +4493,19 @@ export function paginaQuemSomos(vitrine) {
       }
     </style>
 
+    <style>${EFEITOS_CSS}${ALEGRIA_CSS}</style>
     <a class="voltar" href="/">← início</a>
     <div class="sobre-abre${numeros ? "" : " so"}">
       <div class="sobre-topo">
-        <h1>Quem somos</h1>
+        <h1 data-sobe="0">Quem somos</h1>
         <div class="ornamento"><i></i></div>
-        <p>O Ward leva o League of Legends e o Wild Rift para dentro do seu Discord: patch, notícias, promoções, builds e counters, em português e sem sair da call.</p>
+        <p data-sobe="0.15">O Ward leva o League of Legends e o Wild Rift para dentro do seu Discord: patch, notícias, promoções, builds e counters, em português e sem sair da call.</p>
       </div>
       ${numeros}
     </div>
 
-    <h2 class="sobre-titulo">Quem cuida do Ward</h2>
-    <article class="perfil">
+    <h2 class="sobre-titulo" data-sobe="0">Quem cuida do Ward</h2>
+    <article class="perfil" data-sobe="0.1">
       <div class="perfil-avatar">
         <img src="/criador.webp" alt="Fantasma de capuz verde, o personagem do criador do Ward" width="128" height="128">
       </div>
@@ -4525,24 +4529,29 @@ export function paginaQuemSomos(vitrine) {
     </article>
 
     <div class="sobre-pilares">
-      ${pilar("Feito no Brasil", "Projeto brasileiro e independente, pensado para as comunidades daqui.")}
-      ${pilar("Sem vínculo com a Riot", "Usa as fontes públicas do jogo, organizadas para chegar mais rápido.")}
-      ${pilar("Gratuito e aberto", "Não custa nada, e o código é aberto no <a href=\"https://github.com/rafaelsilvacorreia22/ward-bot\" target=\"_blank\" rel=\"noopener\">GitHub</a>.")}
+      ${pilar("Feito no Brasil", "Projeto brasileiro e independente, pensado para as comunidades daqui.", '<path class="ic-coracao" d="M12 20.5S3.5 15.6 3.5 9.4A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 8.500 2.400C20.500 15.600 12 20.500 12 20.500Z"/>')}
+      ${pilar("Sem vínculo com a Riot", "Usa as fontes públicas do jogo, organizadas para chegar mais rápido.", '<path class="ic-raio" d="M13.500 2.500 5 13.500h6l-1.500 8L19 10h-6.500Z"/>')}
+      ${pilar("Gratuito e aberto", "Não custa nada, e o código é aberto no <a href=\"https://github.com/rafaelsilvacorreia22/ward-bot\" target=\"_blank\" rel=\"noopener\">GitHub</a>.", '<path d="M4.500 11.500v9h15v-9M12 11.500v9"/><g class="ic-tampa"><path d="M3 7.500h18v4H3zM12 7.500C9 7.500 6.500 6 7.500 4s4 0 4.500 3.500C12.500 4 15.500 2 16.500 4S15 7.500 12 7.500Z"/></g>')}
     </div>
 
     <div class="sobre-fins">
-      <div class="cartao">
+      <div class="cartao" data-sobe="0">
         <h2>Servidor de suporte</h2>
         <p>Dúvidas, erros e ideias para o Ward, cada assunto no seu fórum. As novidades do bot saem por lá.</p>
         <a class="botao vazado" href="${SUPORTE}" target="_blank" rel="noopener">Entrar no servidor ↗</a>
       </div>
-      <div class="cartao">
+      <div class="cartao convite" data-sobe="0">
         <h2>Leve o Ward para a sua comunidade</h2>
         <p>Leva menos de um minuto para adicionar e escolher os canais.</p>
         <a class="botao destaque" href="/convidar?ref=quem-somos">Adicionar ao Discord</a>
       </div>
     </div>
-    ${rodape()}`;
+    ${rodape()}
+    <div class="sobre-palco">
+      <p class="balao" aria-hidden="true"><span>Miau! Eu sou a mascote do Ward.</span></p>
+      <button class="mascote" type="button" aria-label="Fazer a gata do Ward pular"><img src="/arte/gata.webp" alt="" width="460" height="490"><svg class="veia" viewBox="0 0 32 32" fill="none" stroke="#ff4d3d" stroke-width="4" stroke-linecap="round" aria-hidden="true"><path d="M12 3c0 6-3 9-9 9M20 3c0 6 3 9 9 9M12 29c0-6-3-9-9-9M20 29c0-6 3-9 9-9"/></svg></button>
+    </div>
+    <script>${EFEITOS_JS}${ALEGRIA_JS}</script>`;
 }
 
 export function paginaConviteCancelado() {

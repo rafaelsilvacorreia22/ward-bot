@@ -73,7 +73,7 @@ test("poucas comunidades ficam paradas e sem repetir; muitas rolam", async () =>
 test("página quem somos tem o cartão do criador", async () => {
   const { paginaQuemSomos } = await import("../src/paginas.js");
   const html = paginaQuemSomos();
-  assert.match(html, /<h1>Quem somos<\/h1>/);
+  assert.match(html, /<h1[^>]*>Quem somos<\/h1>/);
   assert.match(html, /src="\/criador\.webp"/);
   assert.match(html, /Sem vínculo com a Riot/);
   assert.match(html, /href="https:\/\/discord\.gg\/RcTKhsbpRC"/);

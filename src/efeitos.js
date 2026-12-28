@@ -87,7 +87,11 @@ export const EFEITOS_JS = String.raw`
     var passo = g.matches(".comandos") ? 0.12 : 0;
     Array.prototype.forEach.call(g.children, function (f, i) { sobe(f, i * passo); });
   });
-  todos(".faixa .ornamento").forEach(function (o) { o.classList.add("risca"); });
+  // Outras páginas marcam no HTML: data-sobe="atraso em segundos".
+  todos("[data-sobe]").forEach(function (e) { sobe(e, Number(e.getAttribute("data-sobe")) || 0); });
+  todos(".faixa .ornamento, .sobre-topo .ornamento").forEach(function (o) { o.classList.add("risca"); });
+
+  var NUMEROS = ".numero-ward strong, .sobre-numero strong";
 
   // Os números contam de zero até o valor. O texto final é o que veio pronto.
   function contar(e) {
@@ -105,14 +109,14 @@ export const EFEITOS_JS = String.raw`
     lista.forEach(function (x) {
       if (!x.isIntersecting) return;
       olho.unobserve(x.target);
-      if (x.target.matches(".numero-ward strong")) contar(x.target);
+      if (x.target.matches(NUMEROS)) contar(x.target);
       else x.target.classList.add("chegou");
       if (x.target.matches(".previa")) setTimeout(function () { x.target.classList.add("itens-on"); }, 700);
       // Terminou: volta ao estilo normal, sem deixar camada extra na página.
       if (x.target.matches(".emergir")) setTimeout(function () { x.target.classList.remove("emergir", "chegou"); }, 2600);
     });
   }, { rootMargin: "0px 0px -10% 0px", threshold: 0.05 });
-  todos(".emergir, .risca, .numero-ward strong").forEach(function (e) { olho.observe(e); });
+  todos(".emergir, .risca, " + NUMEROS).forEach(function (e) { olho.observe(e); });
 
   // A capa fica presa enquanto o celular sobe: o título desfoca e encolhe,
   // as artes abrem para os lados e as skins entram pelas laterais.
@@ -147,5 +151,231 @@ export const EFEITOS_JS = String.raw`
   window.addEventListener("scroll", agendar, { passive: true });
   window.addEventListener("resize", agendar);
   mexer();
+})();
+`;
+
+// Quem somos: a gata mascote, o fantasma que flutua, ícones vivos e confete.
+export const ALEGRIA_CSS = `
+/* Fixa no canto de baixo; só a gata recebe clique, o resto deixa passar. */
+.sobre-palco{position:fixed;right:6px;bottom:12px;z-index:30;display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none}
+.mascote{appearance:none;background:none;border:0;padding:0;margin:0;cursor:pointer;pointer-events:auto;width:112px;flex:none;position:relative;display:block;-webkit-tap-highlight-color:transparent}
+.mascote img{display:block;width:100%;height:auto;transform-origin:50% 96%;filter:drop-shadow(0 10px 12px #0007)}
+.mascote:focus-visible{outline:2px solid var(--verde);outline-offset:4px}
+.balao{position:relative;margin:0;width:114px;transition:opacity .35s ease,translate .35s ease;padding:1.5px;clip-path:var(--degrau-p);background:var(--latao);color:var(--texto)}
+.balao span{display:block;padding:8px 8px;clip-path:var(--degrau-p);background:var(--superficie-2);font-size:.85rem;line-height:1.3;text-align:center}
+.pilar-icone{display:block;width:40px;height:40px;margin-bottom:10px;color:var(--verde)}
+.pilar-icone svg{width:100%;height:100%;display:block;overflow:visible}
+.confete{position:fixed;z-index:70;pointer-events:none;width:9px;height:9px;left:0;top:0}
+
+.com-efeitos .mascote{animation:gata-chega 1s cubic-bezier(.3,1.5,.45,1) .25s both}
+.com-efeitos .mascote img{animation:gata-respira 3.4s ease-in-out infinite}
+.com-efeitos .mascote.pula img{animation:gata-pula .85s cubic-bezier(.3,.7,.4,1)}
+.com-efeitos .mascote:hover:not(.pula) img{animation-duration:1.5s}
+@keyframes gata-chega{from{opacity:0;translate:0 90px;scale:.7}}
+@keyframes gata-respira{0%,100%{transform:scale(1,1) rotate(0)}50%{transform:scale(1.015,.975) rotate(-1.4deg)}}
+@keyframes gata-pula{0%{transform:scale(1.08,.86)}30%{transform:translateY(-44px) scale(.95,1.07) rotate(-7deg)}55%{transform:translateY(-24px) rotate(6deg)}78%{transform:translateY(0) scale(1.1,.86)}90%{transform:translateY(-9px) scale(.98,1.02)}100%{transform:none}}
+@media (min-width:1341px){.com-efeitos .balao{animation:balao-abre .6s cubic-bezier(.3,1.7,.5,1) 1.1s backwards}}
+@keyframes balao-abre{from{opacity:0;scale:.4;translate:0 30px}}
+.com-efeitos .balao span{transition:opacity .22s ease,translate .3s ease}
+.com-efeitos .balao.troca span{opacity:0;translate:0 9px}
+.balao.quieto{opacity:0;translate:0 8px}
+
+/* o fantasma só flutua */
+.com-efeitos .perfil-avatar img{animation:fantasma 4.2s ease-in-out infinite}
+@keyframes fantasma{0%,100%{transform:scale(1.12) translateY(5px)}50%{transform:scale(1.12) translateY(-11px)}}
+
+/* selos e ícones vivos */
+.com-efeitos .perfil-selos li{transition:translate .25s cubic-bezier(.3,1.7,.5,1),border-color .2s,color .2s}
+.com-efeitos .perfil-selos li:hover{translate:0 -5px;border-color:var(--latao);color:var(--latao-claro)}
+.com-efeitos .ic-coracao{animation:bate 1.5s ease-in-out infinite;transform-origin:50% 60%}
+@keyframes bate{0%,40%,100%{transform:scale(1)}12%{transform:scale(1.2)}24%{transform:scale(1.02)}32%{transform:scale(1.13)}}
+.com-efeitos .ic-raio{animation:raio 2.6s ease-in-out infinite;transform-origin:50% 50%}
+@keyframes raio{0%,70%,100%{transform:none}76%{transform:rotate(-11deg) scale(1.14)}84%{transform:rotate(9deg) scale(1.14)}92%{transform:rotate(-4deg)}}
+.com-efeitos .ic-tampa{animation:tampa 2.8s cubic-bezier(.3,1.4,.5,1) infinite;transform-origin:10% 40%}
+@keyframes tampa{0%,55%,100%{transform:none}68%,82%{transform:translateY(-4px) rotate(-13deg)}}
+.com-efeitos .sobre-pilar{transition:translate .3s cubic-bezier(.3,1.6,.5,1)}
+.com-efeitos .sobre-pilar:not(.emergir):hover{translate:0 -6px}
+.com-efeitos .sobre-numero.pop strong{animation:numero-pop .5s cubic-bezier(.3,1.7,.5,1)}
+@keyframes numero-pop{40%{transform:scale(1.16)}}
+.sobre-numero strong{transform-origin:0 60%}
+
+/* Sem margem livre ao lado do conteúdo, o balão começa recolhido. */
+@media (max-width:1340px){.balao:not(.falou){opacity:0}}
+@media (max-width:760px){
+ .sobre-palco{right:4px;bottom:8px;gap:2px;align-items:flex-end}
+ .mascote{width:78px}
+ main.conteudo{padding-bottom:96px}
+ .pilar-icone{width:32px;height:32px;margin-bottom:7px}
+}
+/* Easter egg: a gata perde a paciência */
+.mascote{touch-action:manipulation;user-select:none}
+.veia{position:absolute;right:4%;top:0;width:27%;height:auto;opacity:0;scale:.3;transition:opacity .2s,scale .3s cubic-bezier(.3,1.7,.5,1)}
+.mascote.irritada .veia,.mascote.furiosa .veia{opacity:1;scale:1}
+.com-efeitos .mascote.irritada img{animation:brava .28s linear infinite;filter:saturate(1.3) drop-shadow(0 0 8px #ff4d3d99)}
+.com-efeitos .mascote.furiosa img{animation:brava .14s linear infinite;filter:sepia(.35) saturate(2.4) hue-rotate(-28deg) drop-shadow(0 0 16px #ff4d3d)}
+.com-efeitos.so-convite .mascote.furiosa img{animation-duration:.5s}
+@keyframes brava{0%,100%{transform:translateX(-2px) rotate(-2deg)}50%{transform:translateX(2px) rotate(2deg)}}
+.balao.bravo{background:#ff4d3d}
+.balao.bravo span{font-weight:700}
+.tremendo main{animation:treme .16s linear 6}
+.tremendo{overflow-x:clip}
+@keyframes treme{25%{translate:-4px 2px}75%{translate:4px -2px}}
+.so-convite body>header,.so-convite main.conteudo>:not(.sobre-fins,.sobre-palco,.desculpa),.so-convite .sobre-fins .cartao:not(.convite){display:none}
+.so-convite main.conteudo{min-height:100svh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding-top:24px;padding-bottom:24px}
+.so-convite .sobre-palco{position:static;order:0;align-items:center}
+.so-convite .mascote{width:150px;margin-bottom:-22px;z-index:1}
+.so-convite .balao{width:auto;max-width:240px}
+.so-convite .balao span{font-size:1rem;padding:10px 16px}
+.so-convite main.conteudo .sobre-fins{order:1;display:block;width:min(560px,100%);margin:0;animation:convite-chega .7s cubic-bezier(.3,1.5,.45,1)}
+.so-convite .convite .botao{animation:chama 1.3s ease-in-out infinite}
+@keyframes convite-chega{from{opacity:0;scale:.7}}
+@keyframes chama{50%{scale:1.07}}
+.desculpa{order:2;appearance:none;background:none;border:0;padding:12px;font:inherit;font-size:.95rem;color:var(--texto-fraco);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.desculpa:hover{color:var(--latao-claro)}
+@media (prefers-reduced-motion:reduce){.mascote{cursor:default}}
+`;
+
+export const ALEGRIA_JS = String.raw`
+(function () {
+  var raiz = document.documentElement;
+  if (!raiz.classList.contains("com-efeitos")) return;
+  var todas = function (s) { return Array.prototype.slice.call(document.querySelectorAll(s)); };
+  var gata = document.querySelector(".mascote"), balao = document.querySelector(".balao"), fala = balao && balao.firstElementChild;
+
+  // Confete em losangos, como o enfeite dos títulos, nas cores do site.
+  function confete(e, quantos) {
+    if (!e.animate) return;
+    var r = e.getBoundingClientRect(), cores = ["--latao", "--latao-claro", "--verde"], estilo = getComputedStyle(raiz);
+    for (var i = 0; i < quantos; i++) (function () {
+      var c = document.createElement("i");
+      c.className = "confete";
+      c.style.background = estilo.getPropertyValue(cores[i % 3]);
+      document.body.appendChild(c);
+      var x = r.left + r.width / 2, y = r.top + r.height * 0.4, ang = Math.random() * Math.PI * 2, f = 70 + Math.random() * 130;
+      var dx = Math.cos(ang) * f, dy = Math.sin(ang) * f - 70, g = Math.random() * 720 - 360, t = 0.6 + Math.random() * 0.9;
+      var em = function (px, py, s, rot) { return "translate(" + (x + px) + "px," + (y + py) + "px) rotate(" + (45 + rot) + "deg) scale(" + s + ")"; };
+      c.animate(
+        [{ transform: em(0, 0, 0, 0), opacity: 1 }, { transform: em(dx, dy, t, g * 0.5), opacity: 1, offset: 0.4 }, { transform: em(dx * 1.25, dy + 230, t * 0.7, g), opacity: 0 }],
+        { duration: 1300 + Math.random() * 700, easing: "cubic-bezier(.15,.7,.4,1)", fill: "both" }
+      ).onfinish = function () { c.remove(); };
+    })();
+  }
+
+  // O balão fala um pouco e se recolhe. Com margem livre ao lado do conteúdo
+  // ele volta de tempos em tempos; em tela estreita, só com um clique.
+  var falas = ["Miau! Eu sou a mascote do Ward.", "Patch novo? Eu aviso no seu canal!", "Digite /build e bora pra partida.", "Skin em promoção? Já vi!", "GG! Clica em mim de novo."], vez = 0, relogio;
+  var pequeno = window.matchMedia("(max-width: 1340px)");
+  function calar() {
+    balao.classList.add("quieto");
+    clearTimeout(relogio);
+    if (!pequeno.matches) relogio = setTimeout(falar, 9000);
+  }
+  function falar() {
+    clearTimeout(relogio);
+    vez = (vez + 1) % falas.length;
+    balao.classList.add("troca", "falou");
+    setTimeout(function () { fala.textContent = falas[vez]; balao.classList.remove("troca", "quieto"); }, 230);
+    relogio = setTimeout(calar, 4800);
+  }
+  function repetir(e, classe, tempo) {
+    if (e.classList.contains(classe)) return false;
+    e.classList.add(classe);
+    setTimeout(function () { e.classList.remove(classe); }, tempo);
+    return true;
+  }
+  if (gata && fala) {
+    relogio = setTimeout(calar, 5600);
+    setTimeout(function () { if (!document.hidden) confete(gata, 26); }, 950);
+    gata.addEventListener("click", clicar);
+  }
+
+  // Easter egg: clicar sem parar tira a paciência da gata. Ela avisa, fica
+  // vermelha e derruba a página peça por peça, até sobrar só o convite. O
+  // botão de desculpas (ou Esc) devolve tudo.
+  var AVISOS = { 5: "Ei, devagar aí!", 7: "Isso cansa, sabia?", 9: "Última chance, hein..." }, LIMITE = 11;
+  var cliques = 0, ultimo = 0, furia = false, quedas = [], desculpa, esfria;
+  function dizer(texto, fica) {
+    clearTimeout(relogio);
+    fala.textContent = texto;
+    balao.classList.remove("troca", "quieto");
+    balao.classList.add("falou");
+    if (!fica) relogio = setTimeout(calar, 4800);
+  }
+  function humor(nivel) {
+    gata.classList.toggle("irritada", nivel === 1);
+    gata.classList.toggle("furiosa", nivel === 2);
+    balao.classList.toggle("bravo", nivel > 0);
+  }
+  function clicar() {
+    if (furia) return;
+    var agora = Date.now();
+    cliques = agora - ultimo < 1500 ? cliques + 1 : 1;
+    ultimo = agora;
+    clearTimeout(esfria);
+    if (cliques >= LIMITE) return explodir();
+    if (cliques >= 5) {
+      if (AVISOS[cliques]) dizer(AVISOS[cliques]);
+      humor(1);
+      esfria = setTimeout(function () { humor(0); dizer("Ufa. Assim está melhor."); }, 3500);
+      return;
+    }
+    if (repetir(gata, "pula", 850)) { confete(gata, 22); falar(); }
+  }
+  function derrubar(e) {
+    quedas.push(e.animate(
+      [{ transform: "none", opacity: 1 }, { transform: "translateY(-14px) rotate(" + (Math.random() * 6 - 3) + "deg)", opacity: 1, offset: 0.25 }, { transform: "translateY(75vh) rotate(" + (Math.random() * 50 - 25) + "deg)", opacity: 0 }],
+      { duration: 850, easing: "cubic-bezier(.5,0,.9,.6)", fill: "forwards" }
+    ));
+  }
+  function explodir() {
+    furia = true;
+    humor(2);
+    dizer("CHEGA!", true);
+    raiz.classList.add("tremendo");
+    // Só cai o que está na tela; o resto some junto na cena final.
+    var pecas = todas(".sobre-numero, .sobre-numeros, .voltar, .sobre-topo > *, .sobre-titulo, .perfil-avatar, .perfil-nome, .perfil-cargo, .perfil-texto, .perfil-rodape, .perfil, .sobre-pilar, .sobre-fins .cartao:not(.convite), .sobre-fins ~ footer, body > header").filter(function (e) {
+      var r = e.getBoundingClientRect();
+      return r.bottom > 0 && r.top < window.innerHeight;
+    });
+    var passo = Math.min(260, 3600 / pecas.length);
+    pecas.forEach(function (e, i) { setTimeout(function () { derrubar(e); }, 700 + i * passo); });
+    setTimeout(function () { dizer("Tira isso. E isso. E isso também!", true); }, 1500);
+    setTimeout(cenaFinal, 700 + pecas.length * passo + 900);
+  }
+  function cenaFinal() {
+    raiz.classList.remove("tremendo");
+    raiz.classList.add("so-convite");
+    window.scrollTo({ top: 0, behavior: "instant" });
+    dizer("Pronto. Agora é só clicar AQUI.", true);
+    desculpa = document.createElement("button");
+    desculpa.type = "button";
+    desculpa.className = "desculpa";
+    desculpa.textContent = "Desculpa, Ward. Traz tudo de volta?";
+    desculpa.addEventListener("click", perdoar);
+    document.querySelector(".sobre-fins").insertAdjacentElement("afterend", desculpa);
+  }
+  function perdoar() {
+    if (!desculpa) return;
+    desculpa.remove();
+    desculpa = null;
+    quedas.forEach(function (q) { q.cancel(); });
+    quedas = [];
+    raiz.classList.remove("so-convite");
+    humor(0);
+    furia = false;
+    cliques = 0;
+    dizer("Tá bom, passou. Miau!");
+    confete(gata, 26);
+    gata.focus({ preventScroll: true, focusVisible: false });
+  }
+  document.addEventListener("keydown", function (ev) { if (ev.key === "Escape") perdoar(); });
+
+  // Quando a contagem termina, cada número dá um pulinho, um atrás do outro.
+  var quadro = document.querySelector(".sobre-numeros");
+  if (quadro) new IntersectionObserver(function (l, o) {
+    if (!l[0].isIntersecting) return;
+    o.disconnect();
+    Array.prototype.forEach.call(quadro.children, function (n, i) { setTimeout(function () { repetir(n, "pop", 520); }, 1750 + i * 160); });
+  }).observe(quadro);
 })();
 `;
