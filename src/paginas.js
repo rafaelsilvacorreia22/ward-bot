@@ -3,6 +3,7 @@
 
 import { FRAGMENTOS } from "./builds.js";
 import { faltaConfigurar } from "./db.js";
+import { EFEITOS_CSS, EFEITOS_JS } from "./efeitos.js";
 import { temWildRiftCompleto } from "./regras.js";
 import { SITE } from "./discord.js";
 import { normalizarNome, versaoPublica } from "./riot.js";
@@ -2185,7 +2186,45 @@ export function landing(clientId, vitrine) {
         </article>`;
   const tiras = (lista) => (lista.length ? lista.slice(0, 4) : null);
 
+  // O celular que sobe por cima da capa ao rolar, com avisos de verdade e
+  // artes de skins dos lados. É enfeite: escondido de leitores de tela, e só
+  // aparece com os efeitos ligados (efeitos.js). Sem patch na vitrine, não sai.
+  const lados = [skinsNovas[0], promocoes[1], promocoes[2], skinsNovas[1]]
+    .filter(Boolean)
+    .map((s) => `<div class="caco">${arteSkin(s.img ?? s.arquivoCampeao, s.skinId, "")}</div>`)
+    .join("");
+  const avisoCelular = (hora, titulo, texto, arte) => `
+          <div class="celular-msg"><img src="${ICONE}" alt="" width="36" height="36"><div>
+            <p class="celular-nome">Ward<i>BOT</i><small>hoje às ${hora}</small></p>
+            <div class="celular-embed"><b>${escapar(titulo)}</b>${texto}${arte}</div>
+          </div></div>`;
+  const subida = vitrine?.patch
+    ? `
+      <div class="subida" aria-hidden="true">
+        ${lados}
+        <div class="celular"><div class="celular-tela">
+          <div class="celular-topo"><span>#</span>avisos-lol</div>${avisoCelular(
+            "09:00",
+            `Patch ${versaoPublica(patch)} no ar`,
+            "Resumo oficial em português, com o link das notas completas.",
+            notasPatch?.imagem ? fotoRiot(notasPatch.imagem) : ""
+          )}${
+            promocoes.length
+              ? avisoCelular(
+                  "12:00",
+                  "Skins em promoção",
+                  "As ofertas desta semana na loja.",
+                  `<div class="celular-skins">${promocoes.slice(0, 4).map((s) => arteSkin(s.img, s.skinId, "")).join("")}</div>`
+                )
+              : ""
+          }
+        </div></div>
+      </div>`
+    : "";
+
   return `
+    <style>${EFEITOS_CSS}</style>
+    <div class="palco">
     <section class="heroi">
       <canvas class="particulas" id="particulas" aria-hidden="true" data-logo="${CAMINHO_DISCORD}"></canvas>
       <div class="heroi-arte" aria-hidden="true"></div>
@@ -2215,6 +2254,8 @@ export function landing(clientId, vitrine) {
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
       </a>
     </section>
+    ${subida}
+    </div>
 
     <section class="faixa escura" id="funcoes">
       <div class="limite">
@@ -2341,6 +2382,7 @@ export function landing(clientId, vitrine) {
     ${secaoNumeros(vitrine)}
 
     ${rodape()}
+    <script>${EFEITOS_JS}</script>
   `;
 }
 
