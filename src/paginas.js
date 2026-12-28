@@ -1383,10 +1383,16 @@ main.conteudo .lista-servidores .cartao{margin:0;display:flex;flex-wrap:wrap;ali
 /* Wild Rift na inicial */
 .faixa-wr{padding-bottom:0}
 .wr-inicial{padding:clamp(28px,4vw,52px)}
-.wr-inicial::before{content:"";position:absolute;inset:1.5px;z-index:-1;clip-path:var(--degrau);background:linear-gradient(90deg,#0b0d0e 24%,#0b0d0eb3 52%,#0b0d0e1a),var(--arte) 60% 18%/cover #0b0d0e}
+.wr-inicial::before{content:"";position:absolute;inset:1.5px;z-index:-1;clip-path:var(--degrau);background:linear-gradient(90deg,#0b0d0e 30%,#0b0d0ecc 54%,#0b0d0e1a 78%),var(--arte) 60% 18%/cover #0b0d0e}
 .wr-inicial h2{margin:0 0 10px;color:#f2dfab}.wr-inicial p{max-width:460px;margin:0 0 20px;color:#e9e2d4;font-size:1.08rem;line-height:1.55}
 .wr-inicial .acoes{justify-content:flex-start;margin:0}
-@media(max-width:620px){.wr-inicial::before{background:linear-gradient(90deg,#0b0d0ef2 40%,#0b0d0e99),var(--arte) 60% 18%/cover #0b0d0e}}
+.wr-inicial p{max-width:560px}
+.wr-lista{list-style:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 28px;max-width:580px;margin:0 0 22px;padding:0;color:#d9d2c4;font-size:.98rem;line-height:1.4}
+.wr-lista li{position:relative;padding-left:20px}
+.wr-lista li::before{content:"";position:absolute;left:2px;top:.5em;width:7px;height:7px;background:#3fd0ae;transform:rotate(45deg)}
+.wr-lista b{display:block;color:#f2dfab;font-size:1.05rem}
+.wr-inicial p.wr-nota{margin:16px 0 0;font-size:.92rem;color:#bdb6a8}
+@media(max-width:620px){.wr-lista{grid-template-columns:minmax(0,1fr);gap:10px}.wr-inicial::before{background:linear-gradient(180deg,#0b0d0ed9,#0b0d0ef2 35%,#0b0d0ee0),var(--arte) 60% 18%/cover #0b0d0e}}
 /* só para leitor de tela */
 .so-leitor{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .poucas{display:block;color:var(--texto-fraco)}
@@ -2318,11 +2324,20 @@ export function landing(clientId, vitrine) {
     <section class="faixa faixa-wr">
       <div class="limite">
         <article class="moldura wr-inicial revelar" style="--arte:url(${DDRAGON}/cdn/img/champion/splash/Jinx_0.jpg)">
-          <h2>Joga no celular? Tem Wild Rift</h2>
-          <p>Novidades, patch, vídeos e skins do Wild Rift no seu canal, e a build de cada campeão em partida normal e ARAM.</p>
+          <h2>O Ward também tem para o Wild Rift</h2>
+          <p>Joga no celular? Além do LoL do PC, o Ward também avisa tudo do Wild Rift no canal que você escolher:</p>
+          <ul class="wr-lista" data-sobe="0.4">
+            <li><b>Patch novo</b>O que mudou no jogo</li>
+            <li><b>Novidades</b>Campeões, eventos e comunicados</li>
+            <li><b>Skins novas</b>Como cada uma fica no jogo</li>
+            <li><b>Vídeos</b>Os lançamentos do canal oficial</li>
+            <li><b>Builds</b>Itens e runas, normal e ARAM</li>
+          </ul>
           <div class="acoes">
-            <a class="botao destaque" href="/wild-rift">Ver builds do Wild Rift</a>
+            <a class="botao destaque" href="/convidar">Adicionar ao Discord</a>
+            <a class="botao vazado" href="/wild-rift">Ver builds do Wild Rift</a>
           </div>
+          <p class="wr-nota">Já tem o Ward? Ligue no painel, na aba Wild Rift.</p>
         </article>
       </div>
     </section>
