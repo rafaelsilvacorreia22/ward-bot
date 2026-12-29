@@ -4533,7 +4533,6 @@ export function paginaQuemSomos(vitrine) {
           <ul class="perfil-selos">
             <li>Desenvolvedor</li>
             <li>Jogador de LoL</li>
-            <li>Feito no Brasil</li>
           </ul>
           <div class="perfil-links">
             <a href="https://discord.com/users/360283677139402752" target="_blank" rel="noopener">Discord ↗</a>
