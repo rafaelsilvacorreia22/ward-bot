@@ -22,3 +22,9 @@ test("Quem somos funciona com e sem números e o script é válido", () => {
   assert.match(vazio, /class="mascote"/);
   assert.doesNotMatch(vazio, /class="sobre-numeros"/);
 });
+
+test("Quem somos leva ao portfólio sem mostrar os apps", () => {
+  const html = paginaQuemSomos(null);
+  assert.doesNotMatch(html, /ROMAN|TurboFPS/);
+  assert.match(html, /href="https:\/\/portfolio-rafaelcorreia\.pages\.dev\/"/);
+});

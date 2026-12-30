@@ -387,7 +387,7 @@ export const ALEGRIA_JS = String.raw`
     travar(true);
     raiz.classList.add("tremendo", "desmontando");
     // Só cai o que está na tela. O menu fica para o fim.
-    pecas = todas(".sobre-topo > *, .sobre-numeros, .voltar, .sobre-titulo, .perfil, .sobre-pilar, .sobre-fins .cartao:not(.convite), main footer").filter(naTela).concat(todas("body > header"));
+    pecas = todas(".sobre-topo > *, .sobre-numeros, .voltar, .sobre-abre ~ .sobre-titulo, .perfil, .outros, .sobre-pilar, .sobre-fins .cartao:not(.convite), main footer").filter(naTela).concat(todas("body > header"));
     // Começa devagar e vai acelerando, como quem pega gosto.
     var quando = 750;
     pecas.forEach(function (e, i) {

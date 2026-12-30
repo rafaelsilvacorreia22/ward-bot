@@ -4396,6 +4396,9 @@ export function paginaConviteObrigado(guildId) {
 // Convite permanente do servidor de ajuda e sugestões do Ward.
 export const SUPORTE = "https://discord.gg/RcTKhsbpRC";
 
+// Portfólio do criador, com os outros projetos dele.
+const PORTFOLIO = "https://portfolio-rafaelcorreia.pages.dev/";
+
 export function paginaQuemSomos(vitrine) {
   const icone = (miolo) =>
     `<span class="pilar-icone" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round">${miolo}</svg></span>`;
@@ -4496,6 +4499,14 @@ export function paginaQuemSomos(vitrine) {
         .sobre-abre { grid-template-columns: minmax(0, 1fr); gap: 20px; margin-bottom: 28px; }
         .sobre-pilares .sobre-pilar, .sobre-pilares .sobre-pilar:first-child { padding: 14px 0 0; border-left: 0; border-top: 1px solid var(--latao-escuro); }
       }
+      .outros{display:flex;align-items:center;justify-content:space-between;gap:16px 32px;margin:0 0 40px;padding:24px 32px}
+      .outros::before{content:"";position:absolute;inset:1.5px;z-index:-1;clip-path:var(--degrau);background:linear-gradient(180deg,var(--superficie-2),var(--superficie))}
+      .outros h2{margin:0 0 4px;color:var(--latao-claro)}
+      .outros p{margin:0;line-height:1.5}
+      .outros .botao{flex:none}
+      @media (max-width: 720px) {
+        .outros{flex-direction:column;align-items:center;text-align:center;padding:20px 18px;margin-bottom:28px}
+      }
       .sobre-numeros{gap:0;padding:4px 0}.sobre-numero{background:none;border:0;border-radius:0;padding:26px 10px}.sobre-numero+.sobre-numero{border-left:1px solid var(--latao-escuro)}
       .sobre-numero strong{font-size:clamp(1.9rem,5vw,3.8rem)}.sobre-numero span{font-size:1rem}
       .sobre-pilar h2{font-size:1.4rem;color:var(--latao-claro)}.sobre-pilar p{font-size:1rem}
@@ -4541,6 +4552,14 @@ export function paginaQuemSomos(vitrine) {
         </div>
       </div>
     </article>
+
+    <section class="moldura outros" data-sobe="0">
+      <div>
+        <h2>Outros projetos</h2>
+        <p>O Ward não é o único. Veja no meu portfólio o que mais eu ando criando.</p>
+      </div>
+      <a class="botao vazado" href="${PORTFOLIO}" target="_blank" rel="noopener">Conhecer ↗</a>
+    </section>
 
     <div class="sobre-pilares">
       ${pilar("Feito no Brasil", "Projeto brasileiro e independente, pensado para as comunidades daqui.", '<path class="ic-coracao" d="M12 20.5S3.5 15.6 3.5 9.4A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 8.500 2.400C20.500 15.600 12 20.500 12 20.500Z"/>')}
