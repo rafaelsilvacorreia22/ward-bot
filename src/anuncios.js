@@ -15,6 +15,24 @@ const comLegenda = (legenda, mensagem) => ({ ...mensagem, components: [texto(leg
 // Cada anúncio devolve uma mensagem ou uma lista delas (pode ser assíncrono).
 // `ajuda.patch()` entrega { versao, notas } do patch atual, para exemplos.
 export const ANUNCIOS = {
+  "hotfix-spotlight": () =>
+    mensagemEmBloco(CORES.video, [
+      texto(
+        [
+          "## 🛠️ Hotfix: vídeos do Spotlight Brasil",
+          "Hoje (31/12) o Ward postou no canal de skins o vídeo **\"1 ANO Sem abrir ESPÓLIOS\"**, que não é de skin. Foi um erro nosso, e já está corrigido:",
+          "",
+          "• **O post foi apagado** dos canais de skins. Se ele ainda aparecer no seu servidor, pode apagar sem problema.",
+          "• **Agora só sai vídeo de skin:** Skin Spotlight, cromas e falas em português.",
+          "• **Gameplay, abertura de espólios e outros vídeos do canal** não são mais postados.",
+          "",
+          "Você não precisa fazer nada: as configurações do seu servidor continuam iguais. Se preferir não receber os vídeos do Spotlight, dá para desligar no painel, no cartão **Skins novas**.",
+          "",
+          "Desculpa pelo incômodo, e um ótimo ano novo para todo mundo! 💙",
+        ].join("\n")
+      ),
+    ]),
+
   "hotfix-site-novo": () =>
     mensagemEmBloco(CORES.noticia, [
       texto(
