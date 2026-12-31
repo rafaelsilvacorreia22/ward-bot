@@ -134,6 +134,7 @@ import {
   mensagemDoVideo,
   comCapa,
   CANAL_SPOTLIGHT,
+  ehVideoDeSkin,
 } from "./avisos.js";
 import { traduzirParaPtBr } from "./traducao.js";
 import { buscarNoticiasWildRift, mensagensWildRift, buscarNotasWildRift, ehTorneioDaComunidade, ehNotaDeAtualizacao } from "./noticias.js";
@@ -1465,8 +1466,8 @@ async function apagarPostPendente(env, POR_RODADA = 4) {
   await salvarEstado(env, "apagar_post_resultado", JSON.stringify(feitos.slice(-40)));
 }
 
-// Spotlight Brasil: quase todo vídeo do canal é skin nova ou falas de skin,
-// então vai para o canal de Skins novas (de quem tem Skins ligado e não
+// Spotlight Brasil: só os vídeos de skin (ver ehVideoDeSkin). O que não é de
+// skin conta como visto e não sai. Vai para o canal de Skins novas (de quem tem Skins ligado e não
 // desligou a opção), no formato escolhido no cartão de Skins, com o cargo de Skins. Na
 // primeira vez só guarda o que já existe.
 async function checarSpotlight(env) {
@@ -1479,9 +1480,10 @@ async function checarSpotlight(env) {
     await salvarEstado(env, "spotlight_vistos", JSON.stringify(videos.map((v) => v.id)));
     return { primeiraVez: true };
   }
-  const novos = await Promise.all(videos.filter((v) => !vistos.includes(v.id)).slice(0, MAXIMO_VIDEOS_POR_RODADA).reverse().map(comCapa));
-  if (!novos.length) return { novos: 0 };
-  const alvos = (await listarComAvisoLigado(env, "skins")).filter((c) => Number(c.youtube_spotlight ?? 1));
+  const ineditos = videos.filter((v) => !vistos.includes(v.id));
+  if (!ineditos.length) return { novos: 0 };
+  const novos = await Promise.all(ineditos.filter((v) => ehVideoDeSkin(v.titulo)).slice(0, MAXIMO_VIDEOS_POR_RODADA).reverse().map(comCapa));
+  const alvos = !novos.length ? [] : (await listarComAvisoLigado(env, "skins")).filter((c) => Number(c.youtube_spotlight ?? 1));
   for (const formato of ["cartao", "player"]) {
     const grupo = alvos.filter((c) => (c.spotlight_formato === "player" ? "player" : "cartao") === formato);
     if (grupo.length) await enfileirar(env, grupo, (c) => c.canal_do_aviso, novos.map((v) => mensagemDoVideo(v, formato, "spotlight")), "skins");

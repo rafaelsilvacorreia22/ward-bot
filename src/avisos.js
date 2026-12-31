@@ -328,6 +328,10 @@ const PAGINA_VIDEOS = "https://www.youtube.com/@leagueoflegends/videos";
 // em tempos.
 // Spotlight Brasil: skins novas por completo e falas em PT-BR.
 export const CANAL_SPOTLIGHT = { id: "UCfmC6SVii-_Fvz35LrU4Ttw", pagina: "https://www.youtube.com/@SpotlightBrasil/videos" };
+// O canal também posta abertura de espólios, gameplay e conversa. Só passa o
+// que o título diz ser de skin: o spotlight, os cromas e as falas. Na dúvida,
+// fica de fora: melhor perder um vídeo do que postar o que não é skin.
+export const ehVideoDeSkin = (titulo) => /skin spotlight|\bcromas?\b|\bfalas\b/i.test(titulo ?? "");
 
 // Feed RSS do canal: leve, mas o YouTube já o deixou fora do ar antes.
 async function videosDoFeed(canalId) {

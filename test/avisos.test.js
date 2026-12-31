@@ -1,7 +1,7 @@
 // Montagem dos avisos (promoções, skins novas, vídeo) e as peças do layout.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mensagemPromocoes, mensagensSkinsNovas, mensagemVideo, assinaturaPromocoes, urlSplashSkin } from "../src/avisos.js";
+import { ehVideoDeSkin, mensagemPromocoes, mensagensSkinsNovas, mensagemVideo, assinaturaPromocoes, urlSplashSkin } from "../src/avisos.js";
 import { mensagemEmBloco, texto, divisoria, galeria, resumir, FLAG_V2 } from "../src/visual.js";
 
 const promo = [
@@ -106,4 +106,9 @@ test("promoções: a mesma semana das duas fontes não sai duas vezes", () => {
   assert.equal(promocaoNova(`1,2@${s}`, `1,2@${s + 1}`), true);
   assert.equal(juntarAssinaturas(`1,3@${s}`, `2,3@${s}`), `1,2,3@${s}`);
   assert.equal(juntarAssinaturas(`1@${s}`, `2@${s + 1}`), `2@${s + 1}`);
+});
+
+test("Spotlight Brasil: só passa vídeo de skin", () => {
+  for (const t of ["Chogath Maldibula - Skin Spotlight COMPLETO", "Nilah Cosmos Negro - Skin Spotlight PREVIA", "Smolder Estrela Negra - Croma VIVIDO", "Yorick Noel Cromas", "Nilah Cosmos Negro Falas - Voz PT BR"]) assert.ok(ehVideoDeSkin(t), t);
+  for (const t of ["1 ANO Sem abrir ESPÓLIOS", "Iconoclasta - Aatrox, Vayne e Warwick - Apresentações", "Gameplay de Smolder", "", undefined]) assert.ok(!ehVideoDeSkin(t), String(t));
 });
